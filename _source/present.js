@@ -12,16 +12,18 @@ function size() { const r = Math.min(devicePixelRatio || 1, 2); W = innerWidth; 
 size(); addEventListener('resize', size);
 const rnd = (a, b) => a + Math.random() * (b - a);
 function spawn(m) {
-  let n = { snow: 140, snowlite: 50, stars: 170, sparks: 60, fireflies: 40 }[m] || 0;
+  let n = { snow: 140, snowlite: 50, stars: 170, sparks: 60, fireflies: 40 , confetti: 150 }[m] || 0;
   if (small()) n = Math.round(n * .45);
   parts = Array.from({ length: n }, () =>
-    m === 'stars' ? { x: rnd(0, W), y: rnd(0, H * .75), r: rnd(.4, 1.8), p: rnd(0, 6.28), s: rnd(.01, .04) }
+    m === 'confetti' ? { x: rnd(0, W), y: rnd(-H * 1.2, -10), w: rnd(6, 11), h: rnd(10, 18), vy: rnd(1.6, 3.6), vx: rnd(-.6, .6), r: rnd(0, 6.28), vr: rnd(-.12, .12), p: rnd(0, 6.28), c: ['#E2B86B', '#E0782A', '#E8505B', '#C8437E', '#F5EFE6', '#5BD08A', '#5AA9E6'][Math.floor(rnd(0, 7))] }
+    : m === 'stars' ? { x: rnd(0, W), y: rnd(0, H * .75), r: rnd(.4, 1.8), p: rnd(0, 6.28), s: rnd(.01, .04) }
     : m === 'sparks' || m === 'fireflies' ? { x: rnd(0, W), y: rnd(0, H), r: rnd(.6, 2.4), vy: rnd(-.5, -.12), vx: rnd(-.2, .2), a: rnd(.2, .9), p: rnd(0, 6.28) }
     : { x: rnd(0, W), y: rnd(-H, H), r: rnd(1, m === 'snow' ? 3.2 : 2.3), vy: rnd(.4, 1.4), vx: rnd(-.3, .3), p: rnd(0, 6.28) });
 }
 function tick() {
   cx.clearRect(0, 0, W, H);
   for (const q of parts) {
+    if (mode === 'confetti') { q.p += .05; q.r += q.vr; q.x += q.vx + Math.sin(q.p) * .6; q.y += q.vy; if (q.y > H + 20) { q.y = rnd(-80, -10); q.x = rnd(0, W); } cx.save(); cx.translate(q.x, q.y); cx.rotate(q.r); cx.scale(1, Math.cos(q.p * 1.6)); cx.globalAlpha = .95; cx.fillStyle = q.c; cx.fillRect(-q.w / 2, -q.h / 2, q.w, q.h); cx.restore(); continue; }
     if (mode === 'stars') { q.p += q.s; cx.globalAlpha = .35 + .65 * Math.abs(Math.sin(q.p)); cx.fillStyle = '#FFF6E0'; cx.beginPath(); cx.arc(q.x, q.y, q.r, 0, 7); cx.fill(); }
     else if (mode === 'sparks' || mode === 'fireflies') { q.p += .03; q.x += q.vx + (mode === 'fireflies' ? Math.sin(q.p) * .4 : 0); q.y += q.vy; if (q.y < -10) { q.y = H + 10; q.x = rnd(0, W); } cx.globalAlpha = mode === 'fireflies' ? q.a * (.5 + .5 * Math.sin(q.p * 2)) : q.a; cx.fillStyle = mode === 'fireflies' ? '#FFD98A' : '#E2B86B'; cx.beginPath(); cx.arc(q.x, q.y, q.r, 0, 7); cx.fill(); }
     else { q.p += .02; q.x += q.vx + Math.sin(q.p) * .3; q.y += q.vy; if (q.y > H + 5) { q.y = -5; q.x = rnd(0, W); } cx.globalAlpha = .8; cx.fillStyle = '#FFFFFF'; cx.beginPath(); cx.arc(q.x, q.y, q.r, 0, 7); cx.fill(); }
@@ -40,7 +42,7 @@ let flyTimer, cueTimer, settled = false;
 const cue = $('cue'), cueT = cue.querySelector('.cue-t'), cueI = cue.querySelector('i');
 const touch = matchMedia('(pointer: coarse)').matches;
 // More to read below? (A few pixels of slack doesn't count.)
-const more = (sc) => sc.scrollHeight - sc.clientHeight - sc.scrollTop > 40;
+const more = (sc) => sc.scrollHeight - sc.clientHeight - sc.scrollTop > 8;
 function updateCue() {
   const sc = scenes[cur];
   if (!settled) { cue.classList.remove('show'); return; }
