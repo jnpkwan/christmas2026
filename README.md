@@ -45,7 +45,7 @@ The key in `config.js` is meant to be public. The rules protect the data:
 
 - Open `admin.html`, start round 1, vote from your phone, close it, run a head-to-head, and announce a winner.
 - **Start over** wipes all the test votes.
-- After you change a file on GitHub, hard refresh: ⌘⌥R in Safari, ⌘⇧R in Chrome.
+- After you change a script, bump the `?v=` number on its `<script>` tags so phones don't keep the old copy.
 
 ## Editing the scripts (optional)
 
