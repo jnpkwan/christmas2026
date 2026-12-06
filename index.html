@@ -27,6 +27,12 @@ body{font:clamp(19px,1.7vw,26px)/1.5 -apple-system,"Segoe UI",Roboto,Helvetica,A
 .scene{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;padding:clamp(24px,7vh,90px) clamp(20px,8vw,140px);opacity:0;visibility:hidden;transition:opacity .9s ease,visibility 0s .9s;overflow:hidden}
 .scene.on{opacity:1;visibility:visible;transition:opacity .9s ease}
 @media(max-width:700px),(max-height:560px){.scene{justify-content:flex-start;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(28px + env(safe-area-inset-top)) 22px calc(84px + env(safe-area-inset-bottom))}}
+/* Phones: center short slides; long ones still start at the top and scroll. */
+@media(max-width:700px),(max-height:560px){.scene::before,.scene::after{content:"";flex:1 1 0;min-height:0}}
+/* One-message slides sit dead center. */
+.solo{align-items:center;text-align:center}
+.solo .stakes{align-self:center}
+.solo .hop{justify-content:center}
 .scene>*{position:relative;z-index:2}
 /* Decorations sit on the screen, not in the scroll, so they never make a slide scroll. */
 .scene>[aria-hidden="true"]{position:fixed!important}
@@ -52,7 +58,7 @@ h2{font-size:clamp(38px,5.8vw,96px);margin-top:.2em}
 <canvas id="fx"></canvas>
 
 <!-- 0 · TITLE -->
-<section class="scene" data-fx="sparks" style="background:radial-gradient(120% 90% at 50% 110%,#3a2219 0%,var(--dark) 60%)">
+<section class="scene solo" data-fx="sparks" style="background:radial-gradient(120% 90% at 50% 110%,#3a2219 0%,var(--dark) 60%)">
   <p class="eyebrow r" style="--d:.2">Our family Christmas · December 24</p>
   <h1 class="r" style="--d:.5">Where will Christmas<br>take us this year?</h1>
   <p class="lede r" style="--d:1">Five Christmases. One family vote.</p>
@@ -470,7 +476,7 @@ h2{font-size:clamp(38px,5.8vw,96px);margin-top:.2em}
   </div>
 </section>
 <!-- CLOSING -->
-<section class="scene" data-fx="snow" style="background:radial-gradient(120% 90% at 50% 110%,#3a2219 0%,var(--dark) 60%)">
+<section class="scene solo" data-fx="snow" style="background:radial-gradient(120% 90% at 50% 110%,#3a2219 0%,var(--dark) 60%)">
   <p class="eyebrow r" style="--d:.2">Our family Christmas · December 24</p>
   <h1 class="r" style="--d:.5">Five Christmases.<br>One table. <span class="em">🎄</span></h1>
   <p class="lede r" style="--d:1">See you on Christmas Eve.</p>
@@ -502,7 +508,7 @@ h2{font-size:clamp(38px,5.8vw,96px);margin-top:.2em}
 .chips span{border:1px solid rgba(226,184,107,.6);color:var(--gold);border-radius:30px;padding:5px 14px;font-size:clamp(18px,1.5vw,23px)}
 @media(max-width:700px){.teams{grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.team{padding:12px 14px}}
 </style>
-<section class="scene ck ck-twist" data-fx="confetti">
+<section class="scene solo ck ck-twist" data-fx="confetti">
   <h1 class="r" style="--d:.4">Oh wait… <span class="em">👀</span></h1>
   <h1 class="r gold" style="--d:1.4">there’s more.</h1>
   <p class="big r" style="--d:2.6">This is a <span class="gold">Cooketition</span>! <span class="em">🍳</span></p>
@@ -545,7 +551,7 @@ h2{font-size:clamp(38px,5.8vw,96px);margin-top:.2em}
   <p class="stakes r" style="--d:2.2">No trades. No take-backs.</p>
 </section>
 
-<section class="scene ck ck-final" data-fx="confetti">
+<section class="scene solo ck ck-final" data-fx="confetti">
   <h1 class="r" style="--d:.4">Voting is now open in <span class="gold">Messenger</span>! <span class="em">📱</span></h1>
   <p class="lede r" style="--d:1.4">May the best team win! 🏆</p>
 </section>
