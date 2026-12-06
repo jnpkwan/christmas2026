@@ -47,7 +47,7 @@ h2{font-size:clamp(34px,5.6vw,92px);margin-top:.2em}
   <p class="eyebrow r" style="--d:.2">Our family Christmas · December 24</p>
   <h1 class="r" style="--d:.5">Where will Christmas<br>take us this year?</h1>
   <p class="lede r" style="--d:1">Five Christmases. One family vote.</p>
-  <p class="hint">Swipe or tap → to begin the journey</p>
+  <p class="hint">Swipe or tap to begin the journey</p>
 </section>
 
 <!-- VISION SLIDES -->
@@ -495,22 +495,14 @@ h2{font-size:clamp(34px,5.6vw,92px);margin-top:.2em}
 
 <!-- NAV -->
 <style>
-.nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:12px clamp(14px,3vw,36px);pointer-events:none}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:12px clamp(14px,3vw,36px);pointer-events:none}
 .dots{display:flex;gap:8px;pointer-events:auto}
 .dot{width:10px;height:10px;border-radius:50%;border:1px solid rgba(20,15,12,.35);background:rgba(170,150,130,.55);cursor:pointer;padding:0}
 .dot.on{background:var(--gold);transform:scale(1.25)}
-.arrows{display:flex;gap:8px;pointer-events:auto}
-.btn{font:inherit;font-size:.9em;min-height:44px;min-width:44px;padding:0 16px;border-radius:12px;border:2px solid rgba(245,239,230,.35);background:rgba(20,15,12,.45);color:var(--cream);cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-.btn:hover,.btn:focus-visible{border-color:var(--gold);outline:none}
-.btn:disabled{opacity:.3;cursor:default}
-#skip{border-color:var(--gold);color:var(--gold);white-space:nowrap}
-@media(max-width:700px){#skip{padding:0 10px;font-size:.85em}}
-.at-end #skip{visibility:hidden}
 @media(max-width:700px){.dots{gap:5px}.dot{width:7px;height:7px}.nav{padding:10px 12px calc(10px + env(safe-area-inset-bottom))}}
 </style>
 <nav class="nav" aria-label="Slides">
   <div class="dots" id="dots"></div>
-  <div class="arrows"><button class="btn" id="skip" type="button">Skip to vote</button><button class="btn" id="prev" type="button" aria-label="Previous">←</button><button class="btn" id="next" type="button" aria-label="Next">→</button></div>
 </nav>
 
 <script src="config.js"></script>

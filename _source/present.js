@@ -53,17 +53,12 @@ function go(i) {
   clearTimeout(flyTimer);
   if (am) flyTimer = setTimeout(() => { try { am.beginElement(); } catch {} }, 1000);
   dotEls.forEach((d, k) => d.classList.toggle('on', k === cur));
-  $('prev').disabled = cur === 0;
-  $('next').disabled = cur === last;
   document.body.classList.toggle('at-end', cur === last);
   try { history.replaceState(null, '', cur ? '#scene-' + (cur + 1) : location.pathname); } catch {}
 }
-$('next').onclick = () => go(cur + 1);
-$('prev').onclick = () => go(cur - 1);
 dotEls.forEach((d, k) => d.onclick = () => go(k));
-$('skip').onclick = () => go(last);
 
-// Mouse: click anywhere to advance. Touch: swipe left or right.
+// Mouse: click anywhere to advance. Touch: swipe either way, or tap (left edge goes back).
 document.addEventListener('pointerup', (e) => {
   if (e.pointerType !== 'mouse' || e.button !== 0) return;
   if (e.target.closest('button,a,.ballot')) return;
@@ -73,8 +68,9 @@ let sx = 0, sy = 0, st = 0;
 document.addEventListener('touchstart', (e) => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; st = Date.now(); }, { passive: true });
 document.addEventListener('touchend', (e) => {
   const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+  if (e.target.closest && e.target.closest('button,a,input,summary,.ballot')) return;
+  if (Date.now() - st < 400 && Math.abs(dx) < 10 && Math.abs(dy) < 10) { go(cur + (t.clientX < innerWidth * 0.25 ? -1 : 1)); return; }
   if (Date.now() - st > 800 || Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
-  if (e.target.closest && e.target.closest('.ballot .opt')) return;
   go(cur + (dx < 0 ? 1 : -1));
 }, { passive: true });
 document.addEventListener('keydown', (e) => {
