@@ -2,8 +2,7 @@
   "name": "pick-the-theme-source",
   "private": true,
   "scripts": {
-    "build": "for f in present vote results admin; do esbuild $f.js --bundle --minify --format=iife --target=es2019 --outfile=../js/$f.js || exit 1; done"
+    "build": "esbuild present.js --bundle --minify --format=iife --target=es2019 --outfile=../js/present.js"
   },
-  "dependencies": { "firebase": "10.14.1" },
   "devDependencies": { "esbuild": "0.24.0" }
 }

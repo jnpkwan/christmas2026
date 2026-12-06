@@ -1,6 +1,3 @@
-import { connect } from './shared.js';
-import { mountBallot } from './ballot.js';
-
 const $ = (id) => document.getElementById(id);
 const scenes = [...document.querySelectorAll('.scene')];
 const last = scenes.length - 1;
@@ -61,14 +58,14 @@ dotEls.forEach((d, k) => d.onclick = () => go(k));
 // Mouse: click anywhere to advance. Touch: swipe either way, or tap (left edge goes back).
 document.addEventListener('pointerup', (e) => {
   if (e.pointerType !== 'mouse' || e.button !== 0) return;
-  if (e.target.closest('button,a,.ballot')) return;
+  if (e.target.closest('button,a')) return;
   go(cur + 1);
 });
 let sx = 0, sy = 0, st = 0;
 document.addEventListener('touchstart', (e) => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; st = Date.now(); }, { passive: true });
 document.addEventListener('touchend', (e) => {
   const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
-  if (e.target.closest && e.target.closest('button,a,input,summary,.ballot')) return;
+  if (e.target.closest && e.target.closest('button,a')) return;
   if (Date.now() - st < 400 && Math.abs(dx) < 10 && Math.abs(dy) < 10) { go(cur + (t.clientX < innerWidth * 0.25 ? -1 : 1)); return; }
   if (Date.now() - st > 800 || Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
   go(cur + (dx < 0 ? 1 : -1));
@@ -77,9 +74,6 @@ document.addEventListener('keydown', (e) => {
   if (['ArrowRight', ' ', 'PageDown'].includes(e.key)) { e.preventDefault(); go(cur + 1); }
   if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); go(cur - 1); }
 });
-
-/* ---------------- ballot at the end ---------------- */
-mountBallot($('ballot'), connect());
 
 const start = /^#scene-(\d+)$/.exec(location.hash);
 go(start ? Number(start[1]) - 1 : 0);

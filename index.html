@@ -459,38 +459,11 @@ h2{font-size:clamp(34px,5.6vw,92px);margin-top:.2em}
     </div>
   </div>
 </section>
-
-<!-- BALLOT -->
-<style>
-.ballot-scene{background:radial-gradient(120% 90% at 50% 0%,#3a2219 0%,var(--dark) 65%);justify-content:flex-start}
-.ballot{max-width:560px;width:100%;margin:auto}
-.b-title{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-weight:500;font-size:clamp(34px,5vw,64px);line-height:1.06;margin-top:.2em}
-.b-status{color:var(--soft);margin-top:.5em;font-size:20px}
-.b-status:empty{display:none}
-.b-list{display:grid;gap:12px;margin-top:20px}
-.opt{display:flex;align-items:center;gap:14px;width:100%;text-align:left;font:inherit;font-size:18px;color:var(--ink);background:var(--paper);border:2px solid transparent;border-radius:20px;padding:18px 18px;min-height:88px;cursor:pointer;transition:transform .15s,border-color .2s,box-shadow .2s}
-.opt:active:not(:disabled){transform:scale(.98)}
-.opt:disabled{cursor:default;opacity:.55}
-.opt:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-.sw{flex:none;width:12px;align-self:stretch;border-radius:8px;background:var(--c)}
-.tx{flex:1}
-.tx b{display:block;font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-weight:600;font-size:26px;line-height:1.15}
-.tx small{display:block;color:var(--muted);font-size:16px;margin-top:2px}
-.tick{flex:none;width:40px;height:40px;font-size:20px;border-radius:50%;display:grid;place-items:center;border:2px solid #D8CDBA;color:transparent;font-weight:700}
-.opt.picked{border-color:var(--c);box-shadow:0 0 0 4px rgba(226,184,107,.25)}
-.opt.picked .tick{background:var(--c);border-color:var(--c);color:#fff}
-.opt.picked:disabled{opacity:1}
-.b-mine{margin-top:20px;font-family:"Iowan Old Style",Palatino,Georgia,serif;font-size:23px;min-height:1.4em}
-.b-results{display:flex;justify-content:center;align-items:center;min-height:60px;margin-top:12px;padding:0 22px;border-radius:16px;font-size:20px;background:var(--gold);color:var(--dark);font-weight:600;text-decoration:none}
-.b-results[hidden]{display:none}
-</style>
-<section class="scene ballot-scene" data-fx="sparks">
-  <div class="ballot" id="ballot">
-    <h2 class="b-title r" style="--d:.3">Cast your vote</h2>
-    <p class="b-status" role="status" aria-live="polite"></p>
-    <div class="b-list r" style="--d:.7"></div>
-    <a class="b-results" href="results.html" hidden>See the results →</a>
-  </div>
+<!-- CLOSING -->
+<section class="scene" data-fx="snow" style="background:radial-gradient(120% 90% at 50% 110%,#3a2219 0%,var(--dark) 60%)">
+  <p class="eyebrow r" style="--d:.2">Our family Christmas · December 24</p>
+  <h1 class="r" style="--d:.5">Five Christmases.<br>One table.</h1>
+  <p class="lede r" style="--d:1">See you on Christmas Eve.</p>
 </section>
 
 <!-- NAV -->
@@ -505,7 +478,6 @@ h2{font-size:clamp(34px,5.6vw,92px);margin-top:.2em}
   <div class="dots" id="dots"></div>
 </nav>
 
-<script src="config.js?v=2612061924"></script>
-<script src="js/present.js?v=2612061924"></script>
+<script src="js/present.js?v=2612071"></script>
 </body>
 </html>
