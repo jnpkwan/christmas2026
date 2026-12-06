@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Results · Pick the Theme</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+/* VOICE: the envelope moment at an awards night, at family scale.
+   IDEA: a results card that stays sealed until each round closes, then the bars race up.
+   PICTURE: the bars themselves and the winner banner in the winning theme's colors.
+   COLOUR and TYPE: the party's dark ground, cream text, gold labels; serif names.
+   LAYOUT: one phone column: winner, current round, earlier rounds folded. */
+:root{--dark:#1F1815;--cream:#F5EFE6;--soft:#E3D8C3;--gold:#E2B86B;--muted:#B9AC9E;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;margin:0;padding:0}
+html{background:#1F1815}
+[hidden]{display:none!important}
+body{background:radial-gradient(120% 70% at 50% 0%,#3a2219 0%,var(--dark) 60%) fixed;color:var(--cream);font:18px/1.5 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;min-height:100vh}
+.wrap{max-width:560px;margin:0 auto;padding:32px 18px 56px}
+.eyebrow{font-size:13px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
+h1{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-weight:500;font-size:42px;line-height:1.08;margin-top:8px}
+#stage{color:var(--soft);margin-top:10px}
+#stage:empty{display:none}
+section{margin-top:30px;padding-top:16px;border-top:1px solid rgba(245,239,230,.3)}
+h2{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-weight:500;font-size:28px;display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+h2 span{font-family:inherit;font-size:17px;color:var(--gold);font-weight:600;white-space:nowrap}
+.sealed{margin-top:14px;padding:22px 18px;border:2px dashed rgba(245,239,230,.3);border-radius:18px;text-align:center;color:var(--soft)}
+.sealed b{display:block;font-family:"Iowan Old Style",Palatino,Georgia,serif;font-weight:500;font-size:26px;color:var(--cream)}
+.sealed::before{content:"";display:block;width:12px;height:12px;border-radius:50%;background:#5BD08A;margin:0 auto 10px;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.3}}
+.bars{display:grid;gap:14px;margin-top:16px}
+.bar .lbl{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.bar .nm{font-family:"Iowan Old Style",Palatino,Georgia,serif;font-size:22px}
+.bar .ct{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar .ct small{font-weight:400;color:var(--muted)}
+.bar:not(.hi){opacity:.72}
+.tag{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:20px;background:var(--gold);color:var(--dark);font:600 11px/1.6 -apple-system,"Segoe UI",Roboto,Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;vertical-align:3px}
+.track{height:18px;border-radius:20px;background:rgba(245,239,230,.12);overflow:hidden;margin-top:6px}
+.fill{height:100%;width:0;border-radius:20px;transition:width 1.8s cubic-bezier(.2,.8,.2,1);transition-delay:calc(var(--i,0) * .12s)}
+.bar{--i:0}
+.bar .fill{transition-delay:calc(var(--i) * .12s)}
+#winner{border-radius:22px;padding:30px 22px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+#winner.late{animation:land 1.1s .3s cubic-bezier(.2,.8,.2,1) both}
+@keyframes land{from{opacity:0;transform:translateY(20px) scale(.96)}to{opacity:1;transform:none}}
+#winner .eyebrow{color:var(--soft)}
+#wName{font-family:"Iowan Old Style",Palatino,Georgia,serif;font-weight:500;font-size:46px;line-height:1.1;margin-top:6px}
+#wLine{font-family:"Iowan Old Style",Palatino,Georgia,serif;font-style:italic;font-size:20px;color:var(--soft);margin-top:10px}
+.vs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;margin-top:14px;text-align:center}
+.vs .t{border-radius:18px;padding:22px 10px;font-family:"Iowan Old Style",Palatino,Georgia,serif;font-size:24px;line-height:1.15;color:#fff}
+.vs i{font-style:italic;color:var(--gold);font-family:"Iowan Old Style",Palatino,Georgia,serif;font-size:20px}
+details{margin-top:26px;border-top:1px solid rgba(245,239,230,.3);padding-top:14px}
+summary{cursor:pointer;font-family:"Iowan Old Style",Palatino,Georgia,serif;font-size:23px;list-style:none;display:flex;justify-content:space-between;align-items:baseline;gap:12px;min-height:44px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"＋";color:var(--gold);font-size:18px}
+details[open] summary::after{content:"－"}
+summary span{margin-left:auto;font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:16px;color:var(--gold);font-weight:600}
+#winner{margin-top:22px}
+h2 span.rt{font-size:inherit;color:inherit;font-weight:500}
+.vs.many{grid-template-columns:1fr 1fr}
+.vs.many .t{padding:16px 10px;font-size:21px}
+.vs.many .t:last-child:nth-child(odd){grid-column:1/-1}
+#past details:first-child{margin-top:30px}
+.foot{margin-top:30px;font-size:14px;color:var(--muted)}
+.foot a{color:var(--gold)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>Results</h1>
+  <p id="stage" role="status" aria-live="polite"></p>
+
+  <div id="winner" hidden>
+    <p class="eyebrow">Our Christmas</p>
+    <p id="wName"></p>
+  </div>
+
+  <section id="cur" hidden>
+    <h2><span class="rt" id="curT">Round 1</span> <span id="curN">0 votes</span></h2>
+    <div id="curLine"></div>
+    <div class="sealed" id="sealed"><b>Sealed</b></div>
+    <div class="bars" id="curBars" hidden></div>
+  </section>
+
+  <div id="past"></div>
+</main>
+<script src="config.js"></script>
+<script src="js/results.js"></script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vote · Pick the Theme</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+/* VOICE: a warm paper ballot handed out at the party.
+   IDEA: ticket stubs, one per Christmas; tap one to drop it in the box.
+   PICTURE: the cards themselves, each with its theme's color.
+   COLOUR and TYPE: the party's dark ground, cream cards, gold accents; serif names.
+   LAYOUT: one calm column, thumb-sized cards, status line on top. */
+:root{--dark:#1F1815;--cream:#F5EFE6;--paper:#FBF8F3;--ink:#2B211D;--muted:#6F635A;--soft:#E3D8C3;--gold:#E2B86B;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;margin:0;padding:0}
+html{background:#1F1815}
+body{background:radial-gradient(120% 70% at 50% 0%,#3a2219 0%,var(--dark) 60%) fixed;color:var(--cream);font:18px/1.45 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;min-height:100vh;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:520px;margin:0 auto;padding:32px 18px 48px}
+.eyebrow{font-size:13px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
+.b-title{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-weight:500;font-size:44px;line-height:1.08;margin-top:8px}
+.b-status{margin-top:10px;color:var(--soft);font-size:20px}
+.b-status:empty{display:none}
+.b-list{display:grid;gap:12px;margin-top:20px}
+.opt{display:flex;align-items:center;gap:14px;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--paper);border:2px solid transparent;border-radius:20px;padding:18px 18px;min-height:88px;cursor:pointer;transition:transform .15s,border-color .2s,box-shadow .2s}
+.opt:active:not(:disabled){transform:scale(.98)}
+.opt:disabled{cursor:default;opacity:.55}
+.opt:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.sw{flex:none;width:12px;align-self:stretch;border-radius:8px;background:var(--c)}
+.tx{flex:1}
+.tx b{display:block;font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-weight:600;font-size:26px;line-height:1.15}
+.tx small{display:block;color:var(--muted);font-size:16px;margin-top:3px}
+.tick{flex:none;width:40px;height:40px;font-size:20px;border-radius:50%;display:grid;place-items:center;border:2px solid #D8CDBA;color:transparent;font-weight:700}
+.opt.picked{border-color:var(--c);box-shadow:0 0 0 4px rgba(226,184,107,.25)}
+.opt.picked .tick{background:var(--c);border-color:var(--c);color:#fff}
+.opt.picked:disabled{opacity:1}
+.b-mine{margin-top:20px;font-family:"Iowan Old Style",Palatino,Georgia,serif;font-size:23px;min-height:1.4em}
+.b-results{display:flex;justify-content:center;align-items:center;min-height:60px;margin-top:12px;padding:0 22px;border-radius:16px;font-size:20px;background:var(--gold);color:var(--dark);font-weight:600;text-decoration:none}
+.b-results[hidden]{display:none}
+.foot{margin-top:26px;font-size:13px;color:#B9AC9E}
+.foot a{color:var(--gold)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main class="wrap ballot" id="ballot">
+  <h1 class="b-title">Cast your vote</h1>
+  <p class="b-status" role="status" aria-live="polite"></p>
+  <div class="b-list"></div>
+  <a class="b-results" href="results.html" hidden>See the results →</a>
+</main>
+<script src="config.js"></script>
+<script src="js/vote.js"></script>
+</body>
+</html>

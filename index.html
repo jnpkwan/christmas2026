@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pick the Theme</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+/* VOICE: warm, theatrical, family storytime — a travel show that ends in a vote.
+   IDEA: a night journey by star-map to three Christmases, each stop its own lit scene.
+   PICTURE: full-screen scenes — rising paper lanterns, falling snow over peaks, a desert star.
+   COLOUR and TYPE: the party palette (burgundy, forest, olive, cream, camel); Georgia-style serif titles, clean sans body.
+   LAYOUT: one scene per screen, click / tap / arrow keys to travel, progress dots, live tally at the end. */
+:root{--dark:#1F1815;--cream:#F5EFE6;--paper:#FBF8F3;--ink:#3E3430;--muted:#6F635A;--soft:#E3D8C3;
+--burg:#5C1520;--forest:#2E4A3A;--olive:#3F4720;--camel:#C48A4A;--gold:#E2B86B;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--dark)}
+body{font:clamp(15px,1.5vw,22px)/1.5 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--cream);-webkit-tap-highlight-color:transparent}
+.serif{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.scene{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;padding:clamp(24px,7vh,90px) clamp(20px,8vw,140px);opacity:0;visibility:hidden;transition:opacity .9s ease,visibility 0s .9s;overflow:hidden}
+.scene.on{opacity:1;visibility:visible;transition:opacity .9s ease}
+@media(max-width:700px),(max-height:560px){.scene{justify-content:flex-start;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(28px + env(safe-area-inset-top)) 22px 96px}}
+.scene>*{position:relative;z-index:2}
+.eyebrow{font-size:clamp(12px,1.1vw,17px);font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--gold)}
+h1,h2{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-weight:500;line-height:1.04;text-wrap:balance}
+h1{font-size:clamp(42px,8vw,132px);margin-top:.18em}
+h2{font-size:clamp(34px,5.6vw,92px);margin-top:.2em}
+.lede{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-style:italic;font-size:clamp(19px,2.4vw,38px);line-height:1.3;margin-top:.6em;max-width:28em;color:var(--soft);text-wrap:balance}
+.r{opacity:0}
+.on .r{animation:rise 1s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--d,0) * 1s)}
+@keyframes rise{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+.hint{margin-top:3em;font-size:clamp(13px,1.1vw,17px);color:var(--soft);opacity:.75}
+.on .hint{animation:rise 1s 1.8s both,pulse 2.4s 2.8s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+</style>
+
+<canvas id="fx"></canvas>
+
+<!-- 0 · TITLE -->
+<section class="scene" data-fx="sparks" style="background:radial-gradient(120% 90% at 50% 110%,#3a2219 0%,var(--dark) 60%)">
+  <p class="eyebrow r" style="--d:.2">Our family Christmas · December 24</p>
+  <h1 class="r" style="--d:.5">Where will Christmas<br>take us this year?</h1>
+  <p class="lede r" style="--d:1">Five Christmases. One family vote.</p>
+  <p class="hint">Swipe or tap → to begin the journey</p>
+</section>
+
+<!-- VISION SLIDES -->
+<style>
+.vision{justify-content:center}
+.vision .glow{position:absolute;inset:-20%;z-index:1;pointer-events:none;background:radial-gradient(40% 40% at 30% 40%,rgba(255,214,150,.16),rgba(255,214,150,0) 70%)}
+.on .vision .glow,.vision.on .glow{animation:drift 14s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(8%,6%) scale(1.1)}}
+.vision h2{font-size:clamp(30px,4.4vw,72px);line-height:1.14;max-width:22ch;margin-top:.35em}
+.vision h2 .w{display:inline-block;opacity:0;white-space:pre}
+.vision.on h2 .w{animation:word .9s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(.5s + var(--i) * .055s)}
+@keyframes word{from{opacity:0;filter:blur(8px);transform:translateY(.35em)}to{opacity:1;filter:none;transform:none}}
+.vision h2 em{font-style:italic;color:var(--gold)}
+.moments{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2.6vw,44px);margin-top:clamp(26px,6vh,64px);max-width:1300px}
+.moments div{position:relative;padding-top:.9em}
+.moments div::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:rgba(245,239,230,.45);transform-origin:left;transform:scaleX(0)}
+.vision.on .moments div::before{animation:line 1s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--d,0) * 1s)}
+.moments b{display:block;font-size:clamp(11px,.95vw,15px);font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--gold)}
+.moments p{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:clamp(17px,1.7vw,27px);line-height:1.3;margin-top:.35em;color:var(--cream)}
+@media(max-width:800px){.moments{grid-template-columns:1fr}}
+</style>
+<!-- 2 · THE MAP -->
+<style>
+.map{background:radial-gradient(110% 80% at 50% 0%,#24304a 0%,#121521 70%)}
+.route{width:100%;max-width:1400px;margin:clamp(18px,4vh,48px) auto 0;aspect-ratio:1300/420}
+.route svg{width:100%;height:100%;overflow:visible}
+.path{fill:none;stroke:var(--gold);stroke-width:3;stroke-dasharray:10 14;opacity:.6}
+.trail{fill:none;stroke:var(--gold);stroke-width:3;stroke-dasharray:2000;stroke-dashoffset:2000}
+.on .trail{animation:draw 5s 1s ease-in-out forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.stop{opacity:0}
+.on .stop{animation:pop .7s cubic-bezier(.3,1.6,.5,1) both}
+.on .s1{animation-delay:1.2s}.on .s2{animation-delay:2.2s}.on .s3{animation-delay:3.3s}.on .s4{animation-delay:4.4s}.on .s5{animation-delay:5.5s}
+@keyframes pop{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}
+.stop text{font-family:"Iowan Old Style",Palatino,Georgia,serif;font-size:32px;fill:var(--cream);text-anchor:middle}
+.stop .sub{font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:17px;fill:var(--soft);letter-spacing:.12em}
+.star{opacity:0}
+.on .star{animation:rise .3s 1s both,starOut .6s 5.9s forwards}
+@keyframes starOut{to{opacity:0}}
+</style>
+<section class="scene map" data-fx="stars">
+  <p class="eyebrow r" style="--d:.2">Tonight’s itinerary</p>
+  <h2 class="r" style="--d:.4">Five stops. Five Christmases.</h2>
+  <ol class="stops">
+    <li class="r" style="--d:.6;--c:#E0782A"><small>STOP 1</small>Seville</li>
+    <li class="r" style="--d:.85;--c:#C9A54E"><small>STOP 2</small>Bethlehem</li>
+    <li class="r" style="--d:1.1;--c:#C0392B"><small>STOP 3</small>Kyoto</li>
+    <li class="r" style="--d:1.35;--c:#C8437E"><small>STOP 4</small>Pampanga</li>
+    <li class="r" style="--d:1.6;--c:#C2672E"><small>STOP 5</small>Old GenSan</li>
+  </ol>
+  <div class="route r" style="--d:.6">
+    <svg viewBox="0 0 1300 420" aria-label="A route through Seville, Bethlehem, Kyoto, Pampanga and Old GenSan">
+      <path class="path" d="M100 300 C 200 140, 300 120, 380 150 S 560 330, 650 300 S 820 110, 920 150 S 1120 300, 1200 260"/>
+      <path class="trail" d="M100 300 C 200 140, 300 120, 380 150 S 560 330, 650 300 S 820 110, 920 150 S 1120 300, 1200 260"/>
+      <g class="stop s1" style="transform-origin:100px 300px"><circle cx="100" cy="300" r="15" fill="#E0782A" stroke="#F5EFE6" stroke-width="4"/><text x="100" y="355">Seville</text><text class="sub" x="100" y="382">STOP 1</text></g>
+      <g class="stop s2" style="transform-origin:380px 150px"><circle cx="380" cy="150" r="15" fill="#C9A54E" stroke="#F5EFE6" stroke-width="4"/><text x="380" y="100">Bethlehem</text><text class="sub" x="380" y="72">STOP 2</text></g>
+      <g class="stop s3" style="transform-origin:650px 300px"><circle cx="650" cy="300" r="15" fill="#C0392B" stroke="#F5EFE6" stroke-width="4"/><text x="650" y="355">Kyoto</text><text class="sub" x="650" y="382">STOP 3</text></g>
+      <g class="stop s4" style="transform-origin:920px 150px"><circle cx="920" cy="150" r="15" fill="#C8437E" stroke="#F5EFE6" stroke-width="4"/><text x="920" y="100">Pampanga</text><text class="sub" x="920" y="72">STOP 4</text></g>
+      <g class="stop s5" style="transform-origin:1200px 260px"><circle cx="1200" cy="260" r="15" fill="#C2672E" stroke="#F5EFE6" stroke-width="4"/><text x="1200" y="315">Old GenSan</text><text class="sub" x="1200" y="342">STOP 5</text></g>
+      <g class="star"><path d="M0 -18 L5 -5 L18 0 L5 5 L0 18 L-5 5 L-18 0 L-5 -5Z" fill="#FFF3D6"/><animateMotion dur="5s" begin="indefinite" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".45 0 .55 1" path="M100 300 C 200 140, 300 120, 380 150 S 560 330, 650 300 S 820 110, 920 150 S 1120 300, 1200 260"/></g>
+    </svg>
+  </div>
+</section>
+
+<style>
+@media(max-width:700px){.dunes,.grill,.court{height:14vh;opacity:.7}.bulbs{height:10vh}.lanterns .lan{opacity:.5}.bigstar{opacity:.5!important;top:3vh;right:6%}}
+.stops{display:none;list-style:none;margin-top:28px;position:relative;padding-left:34px}
+.stops::before{content:"";position:absolute;left:11px;top:10px;bottom:10px;border-left:3px dashed rgba(226,184,107,.6)}
+.stops li{position:relative;padding:12px 0;font-family:"Iowan Old Style",Palatino,Georgia,serif;font-size:26px}
+.stops li small{display:block;font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:12px;letter-spacing:.16em;color:var(--soft)}
+.stops li::before{content:"";position:absolute;left:-31px;top:22px;width:16px;height:16px;border-radius:50%;background:var(--c);border:3px solid var(--cream)}
+@media(max-width:700px){.route{display:none}.stops{display:block}}
+</style>
+<!-- shared destination + menu styles -->
+<style>
+.dest h1{font-size:clamp(44px,8.4vw,140px)}
+.why{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(14px,2.4vw,40px);margin-top:clamp(26px,6vh,70px);max-width:1000px}
+.why div{border-top:2px solid rgba(245,239,230,.45);padding-top:.9em}
+.why h3{font-family:"Iowan Old Style",Palatino,Georgia,serif;font-weight:600;font-size:clamp(18px,1.9vw,30px)}
+.why p{color:var(--soft);margin-top:.3em}
+@media(max-width:700px){.why{grid-template-columns:1fr;gap:12px}}
+.menu{display:grid;grid-template-columns:minmax(0,.75fr) minmax(0,1.5fr);gap:clamp(24px,5vw,100px);align-items:center}
+.card{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(18px,3.4vh,40px) clamp(22px,3.4vw,56px);color:var(--cream)}
+.card h4,.card .rule{display:none}
+.row{position:relative;padding-top:clamp(10px,1.4vh,16px)}
+.row::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:rgba(245,239,230,.45);transform-origin:left;transform:scaleX(0)}
+.on .row::before{animation:line 1s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--d,0) * 1s)}
+@keyframes line{to{transform:scaleX(1)}}
+.row b{display:block;font-size:clamp(11px,.95vw,15px);font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--gold)}
+.row span{display:block;hyphens:manual;margin-top:.3em;font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:clamp(18px,1.9vw,30px);line-height:1.25;color:var(--cream);text-wrap:balance}
+.row:last-child{grid-column:1/-1}
+.menu .note{margin-top:1.2em;color:var(--soft);font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-style:italic;font-size:clamp(16px,1.6vw,24px)}
+@media(max-width:800px){.card{grid-template-columns:1fr}}
+@media(max-width:800px){.menu{grid-template-columns:1fr}.row b{width:6.2em}}
+</style>
+
+<!-- SEVILLE -->
+<style>
+.sev{background:linear-gradient(180deg,#141a2e 0%,#2b2441 42%,#7a3e1f 82%,#9a5426 100%)}
+.court{position:absolute;left:0;right:0;bottom:0;height:23vh;z-index:1;pointer-events:none}
+.court svg{width:100%;height:100%}
+.on .court .arch{animation:rise 1.8s .3s both}
+.on .court .tree{animation:rise 1.8s .6s both}
+.court .lit{fill:#FFC66B;animation:flick 3.2s ease-in-out infinite}
+.court .lit:nth-child(2n){animation-delay:-1.4s}
+.court .fruit{fill:#F08A2C}
+@keyframes flick{50%{opacity:.6}}
+@keyframes steam{0%{opacity:0;transform:translateY(30px)}30%{opacity:.22}100%{opacity:0;transform:translateY(-50px)}}
+.sev .bulbs{height:16vh}
+@media(max-width:700px){.court{height:16vh;opacity:.75}.sev .bulbs{height:8vh}}
+</style>
+<section class="scene dest sev" data-fx="fireflies">
+  <div class="bulbs" aria-hidden="true">
+    <svg viewBox="0 0 1440 160" preserveAspectRatio="none">
+      <path d="M0 20 Q 360 120 720 30 T 1440 30" fill="none" stroke="#120c08" stroke-width="3"/>
+      <g><circle cx="80" cy="44" r="7"/><circle cx="200" cy="72" r="7"/><circle cx="320" cy="82" r="7"/><circle cx="440" cy="74" r="7"/><circle cx="560" cy="54" r="7"/><circle cx="680" cy="36" r="7"/><circle cx="800" cy="28" r="7"/><circle cx="920" cy="42" r="7"/><circle cx="1040" cy="56" r="7"/><circle cx="1160" cy="52" r="7"/><circle cx="1280" cy="40" r="7"/><circle cx="1400" cy="32" r="7"/></g>
+    </svg>
+  </div>
+  <div class="court" aria-hidden="true">
+    <svg viewBox="0 0 1440 300" preserveAspectRatio="none">
+      <g class="arch">
+        <rect x="0" y="120" width="1440" height="180" fill="#2a1710"/>
+        <g fill="#3d2216"><path d="M60 300 V190 a70 70 0 0 1 140 0 V300Z"/><path d="M260 300 V190 a70 70 0 0 1 140 0 V300Z"/><path d="M1040 300 V190 a70 70 0 0 1 140 0 V300Z"/><path d="M1240 300 V190 a70 70 0 0 1 140 0 V300Z"/></g>
+        <g><path class="lit" d="M90 300 V200 a40 40 0 0 1 80 0 V300Z" opacity=".55"/><path class="lit" d="M290 300 V200 a40 40 0 0 1 80 0 V300Z" opacity=".55"/><path class="lit" d="M1070 300 V200 a40 40 0 0 1 80 0 V300Z" opacity=".55"/><path class="lit" d="M1270 300 V200 a40 40 0 0 1 80 0 V300Z" opacity=".55"/></g>
+        <rect x="0" y="112" width="1440" height="10" fill="#8a4a24"/>
+      </g>
+      <g class="tree">
+        <rect x="596" y="200" width="14" height="100" fill="#2a1a10"/><circle cx="603" cy="170" r="62" fill="#26361f"/>
+        <circle class="fruit" cx="575" cy="160" r="7"/><circle class="fruit" cx="620" cy="140" r="7"/><circle class="fruit" cx="640" cy="185" r="7"/><circle class="fruit" cx="590" cy="198" r="7"/><circle class="fruit" cx="605" cy="125" r="6"/>
+        <rect x="830" y="210" width="12" height="90" fill="#2a1a10"/><circle cx="836" cy="185" r="50" fill="#26361f"/>
+        <circle class="fruit" cx="815" cy="175" r="6"/><circle class="fruit" cx="852" cy="165" r="6"/><circle class="fruit" cx="840" cy="205" r="6"/>
+      </g>
+    </svg>
+  </div>
+  <p class="eyebrow r" style="--d:.3">Stop 1 · Option 1</p>
+  <h1 class="r" style="--d:.6">A Seville Christmas</h1>
+  <p class="lede r" style="--d:1.1">Late nights, long tables and the feast that gave us Noche Buena.</p>
+  <div class="why">
+    <div class="r" style="--d:1.6"><h3>The story</h3><p>Spain gave us Noche Buena: the late-night family feast after Christmas Eve mass.</p></div>
+    <div class="r" style="--d:1.85"><h3>The food</h3><p>Grand and generous: jamón, paella, slow-cooked callos and turrón.</p></div>
+  </div>
+</section>
+<section class="scene vision sev" data-fx="fireflies">
+  <div class="glow" aria-hidden="true"></div>
+  <p class="eyebrow r" style="--d:.2">Seville · imagine it</p>
+  <h2 aria-label="Picture this: the whole family at one long table, a ham glazed till it shines, and the feast that started Noche Buena."><span class="w" style="--i:0">Picture </span><span class="w" style="--i:1">this: </span><span class="w" style="--i:2">the </span><span class="w" style="--i:3">whole </span><span class="w" style="--i:4">family </span><span class="w" style="--i:5">at </span><span class="w" style="--i:6">one </span><span class="w" style="--i:7">long </span><span class="w" style="--i:8">table, </span><span class="w" style="--i:9">a </span><span class="w" style="--i:10">ham </span><span class="w" style="--i:11">glazed </span><span class="w" style="--i:12">till </span><span class="w" style="--i:13">it </span><span class="w" style="--i:14">shines, </span><span class="w" style="--i:15">and </span><em><span class="w" style="--i:16">the </span></em><em><span class="w" style="--i:17">feast </span></em><em><span class="w" style="--i:18">that </span></em><em><span class="w" style="--i:19">started </span></em><em><span class="w" style="--i:20">Noche </span></em><em><span class="w" style="--i:21">Buena. </span></em></h2>
+  <div class="moments"><div style="--d:2.0" class="r"><b>You’ll feel</b><p>The warmth of a big family sitting down to eat at midnight.</p></div><div style="--d:2.3" class="r"><b>You’ll taste</b><p>Glazed ham, saffron paella, garlicky gambas and churros.</p></div><div style="--d:2.6" class="r"><b>You’ll remember</b><p>The year Noche Buena went back to where it began.</p></div></div>
+</section>
+<section class="scene sev" data-fx="fireflies" style="--acc:#8A3A14">
+  <div class="menu">
+    <div>
+      <p class="eyebrow r" style="--d:.2">Seville · on the table</p>
+      <h2 class="r" style="--d:.4">What we could cook</h2>
+      <p class="note r" style="--d:.7">A taste of what this Christmas could look like.</p>
+    </div>
+    <div class="card r" style="--d:.6">
+      <h4>A Seville Christmas</h4><div class="rule"></div>
+      <div class="row r" style="--d:1.00"><b>Pork</b><span>Glazed Christmas ham<br>Jamón and chorizo platter</span></div>
+      <div class="row r" style="--d:1.15"><b>Beef</b><span>Callos<br>Beef estofado in red wine</span></div>
+      <div class="row r" style="--d:1.30"><b>Chicken</b><span>Garlic and sherry chicken<br>Chicken with peppers and olives</span></div>
+      <div class="row r" style="--d:1.45"><b>Seafood</b><span>Garlic gambas<br>Seafood paella</span></div>
+      <div class="row r" style="--d:1.60"><b>Vegetables</b><span>Patatas bravas<br>Pisto, the Spanish ratatouille</span></div>
+      <div class="row r" style="--d:1.75"><b>Dessert</b><span>Churros with chocolate<br>Turrón</span></div>
+      <div class="row r" style="--d:1.90"><b>Snack</b><span>Croquetas<br>Queso de bola and olives</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 · BETHLEHEM -->
+<style>
+.beth{background:linear-gradient(180deg,#0f1424 0%,#1e2433 45%,var(--olive) 100%)}
+.dunes{position:absolute;left:0;right:0;bottom:0;height:24vh;z-index:1;pointer-events:none}
+.dunes svg{width:100%;height:100%}
+.on .dunes path{animation:rise 2s .3s both}
+.bigstar{position:absolute;right:16%;top:12vh;z-index:1;width:clamp(70px,9vw,150px);aspect-ratio:1;opacity:0}
+.on .bigstar{animation:dawn 2.4s .5s ease-out both}
+@keyframes dawn{from{opacity:0;transform:translateY(40px) scale(.6)}to{opacity:1;transform:none}}
+.bigstar::before{content:"";position:absolute;inset:-120%;border-radius:50%;background:radial-gradient(circle,rgba(255,228,160,.45) 0%,rgba(255,228,160,0) 60%)}
+.on .bigstar::before{animation:glow 4s ease-in-out infinite}
+@keyframes glow{50%{opacity:.55}}
+.bigstar svg{position:relative;width:100%;height:100%}
+</style>
+<section class="scene dest beth" data-fx="stars">
+  <div class="bigstar" aria-hidden="true"><svg viewBox="-50 -50 100 100"><path d="M0 -48 L8 -8 L48 0 L8 8 L0 48 L-8 8 L-48 0 L-8 -8Z" fill="#FFF1CC"/><path d="M0 -26 L5 -5 L26 0 L5 5 L0 26 L-5 5 L-26 0 L-5 -5Z" fill="#FFF8E6" transform="rotate(45)"/></svg></div>
+  <div class="dunes" aria-hidden="true">
+    <svg viewBox="0 0 1440 300" preserveAspectRatio="none">
+      <path d="M0 300 L0 170 C 220 90, 420 120, 620 170 S 1020 100, 1200 140 S 1380 130, 1440 120 L1440 300Z" fill="#6a6a3a" opacity=".6"/>
+      <path d="M0 300 L0 230 C 260 170, 520 200, 760 240 S 1180 190, 1440 220 L1440 300Z" fill="#2c3317"/>
+      <path d="M180 232 l0 -26 l14 -10 l14 10 l0 26z M215 236 l0 -18 l10 -8 l10 8 l0 18z M245 238 l0 -34 a12 12 0 0 1 24 0 l0 34z" fill="#1b2010"/>
+    </svg>
+  </div>
+  <p class="eyebrow r" style="--d:.3">Stop 2 · Option 2</p>
+  <h1 class="r" style="--d:.6">A Bethlehem Christmas</h1>
+  <p class="lede r" style="--d:1.1">The food of the land where Christmas began.</p>
+  <div class="why">
+    <div class="r" style="--d:1.6"><h3>The story</h3><p>Where the first Christmas happened, tying straight into our Bible-story Secret Santa.</p></div>
+    <div class="r" style="--d:1.85"><h3>The food</h3><p>Spiced and grilled, with dips on the side: kebabs, kofta, shawarma and falafel.</p></div>
+  </div>
+</section>
+
+<!-- 8 · BETHLEHEM MENU -->
+<section class="scene vision beth" data-fx="stars">
+  <div class="glow" aria-hidden="true"></div>
+  <p class="eyebrow r" style="--d:.2">Bethlehem · imagine it</p>
+  <h2 aria-label="Picture this: warm bread passed hand to hand, platters of grilled meat and dips, on the night the first Christmas began."><span class="w" style="--i:0">Picture </span><span class="w" style="--i:1">this: </span><span class="w" style="--i:2">warm </span><span class="w" style="--i:3">bread </span><span class="w" style="--i:4">passed </span><span class="w" style="--i:5">hand </span><span class="w" style="--i:6">to </span><span class="w" style="--i:7">hand, </span><span class="w" style="--i:8">platters </span><span class="w" style="--i:9">of </span><span class="w" style="--i:10">grilled </span><span class="w" style="--i:11">meat </span><span class="w" style="--i:12">and </span><span class="w" style="--i:13">dips, </span><span class="w" style="--i:14">on </span><span class="w" style="--i:15">the </span><span class="w" style="--i:16">night </span><em><span class="w" style="--i:17">the </span></em><em><span class="w" style="--i:18">first </span></em><em><span class="w" style="--i:19">Christmas </span></em><em><span class="w" style="--i:20">began. </span></em></h2>
+  <div class="moments"><div style="--d:2.0" class="r"><b>You’ll feel</b><p>Close to the very first Christmas, all night long.</p></div><div style="--d:2.3" class="r"><b>You’ll taste</b><p>Smoky kebabs, warm pita and honey-soaked baklava.</p></div><div style="--d:2.6" class="r"><b>You’ll remember</b><p>The year dinner told the Christmas story.</p></div></div>
+</section>
+<section class="scene beth" data-fx="stars" style="--acc:#5E6A2B">
+  <div class="menu">
+    <div>
+      <p class="eyebrow r" style="--d:.2">Bethlehem · on the table</p>
+      <h2 class="r" style="--d:.4">What we could cook</h2>
+      <p class="note r" style="--d:.7">A taste of what this Christmas could look like.</p>
+    </div>
+    <div class="card r" style="--d:.6">
+      <h4>A Bethlehem Christmas</h4><div class="rule"></div>
+      <div class="row r" style="--d:1.0"><b>Pork</b><span>Spiced pork kebabs</span></div>
+      <div class="row r" style="--d:1.15"><b>Beef</b><span>Kofta<br>Beef shawarma</span></div>
+      <div class="row r" style="--d:1.3"><b>Chicken</b><span>Lemon-spice roast chicken<br>Chicken kebabs</span></div>
+      <div class="row r" style="--d:1.45"><b>Seafood</b><span>Fish baked with tomato and olives</span></div>
+      <div class="row r" style="--d:1.6"><b>Vegetables</b><span>Falafel<br>Stuffed peppers</span></div>
+      <div class="row r" style="--d:1.75"><b>Dessert</b><span>Baklava<br>Date bars</span></div>
+      <div class="row r" style="--d:1.9"><b>Snack</b><span>Hummus and pita<br>Pomegranate bites</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 · KYOTO -->
+<style>
+.kyoto{background:radial-gradient(120% 90% at 50% 100%,#7a1f2a 0%,var(--burg) 45%,#2c0a10 100%)}
+.lanterns{position:absolute;inset:0;z-index:1;pointer-events:none}
+.lan{position:absolute;bottom:-160px;width:var(--w);height:calc(var(--w)*1.25);border-radius:46%;background:radial-gradient(60% 60% at 50% 45%,#ffd59a 0%,#e0482f 45%,#a01d1d 100%);box-shadow:0 0 50px 12px rgba(255,150,80,.35);opacity:.9}
+.lan::before,.lan::after{content:"";position:absolute;left:22%;right:22%;height:10%;background:#2a1410;border-radius:3px}
+.lan::before{top:-5%}.lan::after{bottom:-5%}
+.lan i{position:absolute;left:0;right:0;top:46%;height:9%;background:rgba(255,255,255,.85)}
+.on .lan{animation:float var(--t) linear var(--dl) infinite}
+@keyframes float{0%{transform:translate(0,0) rotate(-3deg)}50%{transform:translate(18px,-60vh) rotate(3deg)}100%{transform:translate(-10px,-125vh) rotate(-2deg)}}
+</style>
+<section class="scene dest kyoto" data-fx="snowlite">
+  <div class="lanterns" aria-hidden="true">
+    <div class="lan" style="left:6%;--w:70px;--t:16s;--dl:0s"><i></i></div>
+    <div class="lan" style="left:22%;--w:46px;--t:21s;--dl:3s"><i></i></div>
+    <div class="lan" style="left:68%;--w:84px;--t:18s;--dl:1s"><i></i></div>
+    <div class="lan" style="left:84%;--w:52px;--t:23s;--dl:6s"><i></i></div>
+    <div class="lan" style="left:47%;--w:38px;--t:26s;--dl:9s"><i></i></div>
+    <div class="lan" style="left:91%;--w:34px;--t:20s;--dl:12s"><i></i></div>
+  </div>
+  <p class="eyebrow r" style="--d:.3">Stop 3 · Option 3</p>
+  <h1 class="r" style="--d:.6">A Kyoto Christmas</h1>
+  <p class="lede r" style="--d:1.1">Crispy, glossy, beautifully made: the way Japan celebrates.</p>
+  <div class="why">
+    <div class="r" style="--d:1.6"><h3>The story</h3><p>How Japan celebrates: a bucket of fried chicken and a strawberry Christmas cake.</p></div>
+    <div class="r" style="--d:1.85"><h3>The food</h3><p>Crispy, glazed and bite-size: katsu, karaage, gyoza and teriyaki.</p></div>
+  </div>
+</section>
+
+<!-- 4 · KYOTO MENU -->
+<section class="scene vision kyoto" data-fx="snowlite">
+  <div class="glow" aria-hidden="true"></div>
+  <p class="eyebrow r" style="--d:.2">Kyoto · imagine it</p>
+  <h2 aria-label="Picture this: crackling katsu, golden karaage, and a strawberry Christmas cake waiting at the end."><span class="w" style="--i:0">Picture </span><span class="w" style="--i:1">this: </span><span class="w" style="--i:2">crackling </span><span class="w" style="--i:3">katsu, </span><span class="w" style="--i:4">golden </span><span class="w" style="--i:5">karaage, </span><span class="w" style="--i:6">and </span><span class="w" style="--i:7">a </span><em><span class="w" style="--i:8">strawberry </span></em><em><span class="w" style="--i:9">Christmas </span></em><em><span class="w" style="--i:10">cake </span></em><span class="w" style="--i:11">waiting </span><span class="w" style="--i:12">at </span><span class="w" style="--i:13">the </span><span class="w" style="--i:14">end.</span></h2>
+  <div class="moments"><div style="--d:2.0" class="r"><b>You’ll feel</b><p>The fun of a Christmas that’s new to everyone.</p></div><div style="--d:2.3" class="r"><b>You’ll taste</b><p>Glossy teriyaki, crispy gyoza and sweet tamagoyaki.</p></div><div style="--d:2.6" class="r"><b>You’ll remember</b><p>The year we had Christmas in Japan without leaving home.</p></div></div>
+</section>
+<section class="scene kyoto" data-fx="snowlite" style="--acc:#9C2230">
+  <div class="menu">
+    <div>
+      <p class="eyebrow r" style="--d:.2">Kyoto · on the table</p>
+      <h2 class="r" style="--d:.4">What we could cook</h2>
+      <p class="note r" style="--d:.7">A taste of what this Christmas could look like.</p>
+    </div>
+    <div class="card r" style="--d:.6">
+      <h4>A Kyoto Christmas</h4><div class="rule"></div>
+      <div class="row r" style="--d:1.0"><b>Pork</b><span>Tonkatsu<br>Gyoza</span></div>
+      <div class="row r" style="--d:1.15"><b>Beef</b><span>Hamburg steak<br>Gyudon-style beef</span></div>
+      <div class="row r" style="--d:1.3"><b>Chicken</b><span>Karaage<br>Yakitori</span></div>
+      <div class="row r" style="--d:1.45"><b>Seafood</b><span>Salmon teriyaki<br>Ebi tempura</span></div>
+      <div class="row r" style="--d:1.6"><b>Vegetables</b><span>Korokke<br>Vegetable tempura</span></div>
+      <div class="row r" style="--d:1.75"><b>Dessert</b><span>Strawberry Christmas cake<br>Matcha anything</span></div>
+      <div class="row r" style="--d:1.9"><b>Snack</b><span>Takoyaki<br>Onigiri</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- PAMPANGA -->
+<style>
+.pamp{background:radial-gradient(110% 90% at 75% 30%,#5a1f45 0%,#3A1530 45%,#140812 100%)}
+.parol{position:absolute;right:8%;top:50%;width:clamp(180px,30vw,460px);aspect-ratio:1;z-index:1;pointer-events:none;opacity:0;transform:translateY(-50%)}
+.on .parol{animation:parolIn 1.6s .4s cubic-bezier(.2,.8,.2,1) both}
+@keyframes parolIn{from{opacity:0;transform:translateY(-44%) scale(.7)}to{opacity:.95;transform:translateY(-50%)}}
+.parol::before{content:"";position:absolute;inset:-25%;border-radius:50%;background:radial-gradient(circle,rgba(255,200,120,.35) 0%,rgba(255,200,120,0) 60%)}
+.parol svg{position:relative;width:100%;height:100%;overflow:visible}
+.parol .spin{transform-origin:0 0;animation:turn 40s linear infinite}
+@keyframes turn{to{transform:rotate(360deg)}}
+.parol .seg{animation:cycle 3s ease-in-out infinite}
+.parol .seg:nth-of-type(2){animation-delay:-.5s}.parol .seg:nth-of-type(3){animation-delay:-1s}.parol .seg:nth-of-type(4){animation-delay:-1.5s}.parol .seg:nth-of-type(5){animation-delay:-2s}
+@keyframes cycle{0%,100%{fill:#E2B86B}33%{fill:#C0392B}66%{fill:#4E8A68}}
+.pamp .why,.pamp .lede,.pamp.dest h1{max-width:62%}
+@media(max-width:800px){.parol{opacity:.35!important;right:-10%}.pamp .why,.pamp .lede{max-width:none}}
+</style>
+<section class="scene dest pamp" data-fx="sparks">
+  <div class="parol" aria-hidden="true">
+    <svg viewBox="-100 -100 200 200">
+      <g class="spin">
+        <path class="seg" d="M0 -95 L14 -20 L0 -30 L-14 -20Z"/>
+        <path class="seg" d="M0 -95 L14 -20 L0 -30 L-14 -20Z" transform="rotate(72)"/>
+        <path class="seg" d="M0 -95 L14 -20 L0 -30 L-14 -20Z" transform="rotate(144)"/>
+        <path class="seg" d="M0 -95 L14 -20 L0 -30 L-14 -20Z" transform="rotate(216)"/>
+        <path class="seg" d="M0 -95 L14 -20 L0 -30 L-14 -20Z" transform="rotate(288)"/>
+      </g>
+      <circle r="34" fill="none" stroke="#FFE3A8" stroke-width="5"/>
+      <circle r="22" fill="#FFE3A8"/>
+      <circle r="58" fill="none" stroke="#E2B86B" stroke-width="3" stroke-dasharray="4 8"/>
+    </svg>
+  </div>
+  <p class="eyebrow r" style="--d:.3">Stop 4 · Option 4</p>
+  <h1 class="r" style="--d:.6">A Pampanga Christmas</h1>
+  <p class="lede r" style="--d:1.1">Favorites from the Christmas capital and the kitchen of the Philippines.</p>
+  <div class="why">
+    <div class="r" style="--d:1.6"><h3>The story</h3><p>Home of the Giant Lantern Festival, and the province every Filipino trusts to cook.</p></div>
+    <div class="r" style="--d:1.85"><h3>The food</h3><p>Bold and proudly Kapampangan: sisig, tocino, asado, morcon and tibok-tibok.</p></div>
+  </div>
+</section>
+<section class="scene vision pamp" data-fx="sparks">
+  <div class="glow" aria-hidden="true"></div>
+  <p class="eyebrow r" style="--d:.2">Pampanga · imagine it</p>
+  <h2 aria-label="Picture this: sisig still sizzling as it hits the table, and the food that made Pampanga famous."><span class="w" style="--i:0">Picture </span><span class="w" style="--i:1">this: </span><span class="w" style="--i:2">sisig </span><span class="w" style="--i:3">still </span><span class="w" style="--i:4">sizzling </span><span class="w" style="--i:5">as </span><span class="w" style="--i:6">it </span><span class="w" style="--i:7">hits </span><span class="w" style="--i:8">the </span><span class="w" style="--i:9">table, </span><span class="w" style="--i:10">and </span><span class="w" style="--i:11">the </span><span class="w" style="--i:12">food </span><span class="w" style="--i:13">that </span><span class="w" style="--i:14">made </span><em><span class="w" style="--i:15">Pampanga </span></em><em><span class="w" style="--i:16">famous. </span></em></h2>
+  <div class="moments"><div style="--d:2.0" class="r"><b>You’ll feel</b><p>Pure fiesta: loud, proud and very Kapampangan.</p></div><div style="--d:2.3" class="r"><b>You’ll taste</b><p>Sweet tocino, rich morcon and tibok-tibok for dessert.</p></div><div style="--d:2.6" class="r"><b>You’ll remember</b><p>The year the Christmas Capital came to our table.</p></div></div>
+</section>
+<section class="scene pamp" data-fx="sparks" style="--acc:#8E2A5C">
+  <div class="menu">
+    <div>
+      <p class="eyebrow r" style="--d:.2">Pampanga · on the table</p>
+      <h2 class="r" style="--d:.4">What we could cook</h2>
+      <p class="note r" style="--d:.7">A taste of what this Christmas could look like.</p>
+    </div>
+    <div class="card r" style="--d:.6">
+      <h4>A Pampanga Christmas</h4><div class="rule"></div>
+      <div class="row r" style="--d:1.00"><b>Pork</b><span>Sizzling sisig<br>Pampanga tocino</span></div>
+      <div class="row r" style="--d:1.15"><b>Beef</b><span>Kapampangan beef asado<br>Morcon</span></div>
+      <div class="row r" style="--d:1.30"><b>Chicken</b><span>Chicken asado<br>Chicken pastel</span></div>
+      <div class="row r" style="--d:1.45"><b>Seafood</b><span>Rellenong bangus<br>Garlic sugpo, peeled</span></div>
+      <div class="row r" style="--d:1.60"><b>Vegetables</b><span>Lumpiang sariwa<br>Ensaladang talong</span></div>
+      <div class="row r" style="--d:1.75"><b>Dessert</b><span>Tibok-tibok<br>Sans rival</span></div>
+      <div class="row r" style="--d:1.90"><b>Snack</b><span>San Nicolas cookies<br>Chicharon</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- GENSAN -->
+<style>
+.gensan{background:linear-gradient(180deg,#1e140d 0%,#5A3A22 55%,#8a5a34 100%)}
+.bulbs{position:absolute;left:0;right:0;top:0;height:22vh;z-index:1;pointer-events:none}
+.bulbs svg{width:100%;height:100%}
+.bulbs circle{fill:#FFD28A;filter:drop-shadow(0 0 8px rgba(255,200,120,.9));animation:twinkle 3.2s ease-in-out infinite}
+.bulbs circle:nth-child(2n){animation-delay:-1.1s}.bulbs circle:nth-child(3n){animation-delay:-2.2s}
+@keyframes twinkle{50%{opacity:.45}}
+.grill{position:absolute;left:0;right:0;bottom:0;height:12vh;z-index:1;pointer-events:none}
+.grill svg{width:100%;height:100%}
+.smoke path{fill:none;stroke:#E3D8C3;stroke-width:10;stroke-linecap:round;opacity:0}
+.on .smoke path{animation:steam 5s ease-in-out infinite}
+.on .smoke path:nth-child(2){animation-delay:1.6s}.on .smoke path:nth-child(3){animation-delay:3.2s}
+.sepia{position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(120% 120% at 50% 50%,rgba(0,0,0,0) 55%,rgba(20,10,4,.55) 100%)}
+</style>
+<section class="scene dest gensan" data-fx="sparks">
+  <div class="sepia" aria-hidden="true"></div>
+  <div class="bulbs" aria-hidden="true">
+    <svg viewBox="0 0 1440 160" preserveAspectRatio="none">
+      <path d="M0 30 Q 360 130 720 40 T 1440 40" fill="none" stroke="#2a1a10" stroke-width="3"/>
+      <g><circle cx="90" cy="62" r="8"/><circle cx="210" cy="86" r="8"/><circle cx="330" cy="92" r="8"/><circle cx="450" cy="82" r="8"/><circle cx="570" cy="62" r="8"/><circle cx="690" cy="44" r="8"/><circle cx="810" cy="36" r="8"/><circle cx="930" cy="50" r="8"/><circle cx="1050" cy="64" r="8"/><circle cx="1170" cy="60" r="8"/><circle cx="1290" cy="48" r="8"/><circle cx="1400" cy="40" r="8"/></g>
+    </svg>
+  </div>
+  <div class="grill" aria-hidden="true">
+    <svg viewBox="0 0 1440 200" preserveAspectRatio="none">
+      <g class="smoke"><path d="M300 150 C 270 110, 330 90, 300 50 S 320 0, 300 -20"/><path d="M720 150 C 690 110, 750 90, 720 50 S 740 0, 720 -20"/><path d="M1140 150 C 1110 110, 1170 90, 1140 50 S 1160 0, 1140 -20"/></g>
+      <rect x="0" y="150" width="1440" height="50" fill="#1a110b"/>
+      <rect x="0" y="146" width="1440" height="6" fill="#C2672E" opacity=".7"/>
+    </svg>
+  </div>
+  <p class="eyebrow r" style="--d:.3">Stop 5 · Option 5</p>
+  <h1 class="r" style="--d:.6">An Old GenSan Christmas</h1>
+  <p class="lede r" style="--d:1.1">A trip back to the restaurants and tastes we grew up with.</p>
+  <div class="why">
+    <div class="r" style="--d:1.6"><h3>The story</h3><p>The GenSan of our childhood: smoky barbecue, sticky ribs and garlicky chicken from the places we loved.</p></div>
+    <div class="r" style="--d:1.85"><h3>The food</h3><p>Grilled, garlicky and saucy: the family-favorite dishes, recreated at home.</p></div>
+  </div>
+</section>
+<section class="scene vision gensan" data-fx="sparks">
+  <div class="glow" aria-hidden="true"></div>
+  <p class="eyebrow r" style="--d:.2">Old GenSan · imagine it</p>
+  <h2 aria-label="Picture this: barbecue smoke, sticky ribs, and the stories that only come out over the food we grew up on."><span class="w" style="--i:0">Picture </span><span class="w" style="--i:1">this: </span><span class="w" style="--i:2">barbecue </span><span class="w" style="--i:3">smoke, </span><span class="w" style="--i:4">sticky </span><span class="w" style="--i:5">ribs, </span><span class="w" style="--i:6">and </span><span class="w" style="--i:7">the </span><span class="w" style="--i:8">stories </span><span class="w" style="--i:9">that </span><span class="w" style="--i:10">only </span><span class="w" style="--i:11">come </span><span class="w" style="--i:12">out </span><span class="w" style="--i:13">over </span><em><span class="w" style="--i:14">the </span></em><em><span class="w" style="--i:15">food </span></em><em><span class="w" style="--i:16">we </span></em><em><span class="w" style="--i:17">grew </span></em><em><span class="w" style="--i:18">up </span></em><em><span class="w" style="--i:19">on. </span></em></h2>
+  <div class="moments"><div style="--d:2.0" class="r"><b>You’ll feel</b><p>Like a kid again, back at your favorite table in town.</p></div><div style="--d:2.3" class="r"><b>You’ll taste</b><p>Barbecue, garlic chicken and siopao, just like back then.</p></div><div style="--d:2.6" class="r"><b>You’ll remember</b><p>The year the grown-ups told every story at once.</p></div></div>
+</section>
+<section class="scene gensan" data-fx="sparks" style="--acc:#9A4A1C">
+  <div class="menu">
+    <div>
+      <p class="eyebrow r" style="--d:.2">Old GenSan · on the table</p>
+      <h2 class="r" style="--d:.4">What we could cook</h2>
+      <p class="note r" style="--d:.7">A taste of what this Christmas could look like.</p>
+    </div>
+    <div class="card r" style="--d:.6">
+      <h4>An Old GenSan Christmas</h4><div class="rule"></div>
+      <div class="row r" style="--d:1.00"><b>Pork</b><span>Grilled pork barbecue<br>Baby back ribs</span></div>
+      <div class="row r" style="--d:1.15"><b>Beef</b><span>T-bone steak<br>Beef steak with mushroom gravy</span></div>
+      <div class="row r" style="--d:1.30"><b>Chicken</b><span>Garlic chicken<br>Buttered chicken</span></div>
+      <div class="row r" style="--d:1.45"><b>Seafood</b><span>Grilled tuna belly<br>Sizzling bihod</span></div>
+      <div class="row r" style="--d:1.60"><b>Vegetables</b><span>Old-school pancit<br>Buttered vegetables</span></div>
+      <div class="row r" style="--d:1.75"><b>Dessert</b><span>Mini cakes<br>Leche flan</span></div>
+      <div class="row r" style="--d:1.90"><b>Snack</b><span>Siopao<br>Barbecue skewers</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- BALLOT -->
+<style>
+.ballot-scene{background:radial-gradient(120% 90% at 50% 0%,#3a2219 0%,var(--dark) 65%);justify-content:flex-start}
+.ballot{max-width:560px;width:100%;margin:auto}
+.b-title{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-weight:500;font-size:clamp(34px,5vw,64px);line-height:1.06;margin-top:.2em}
+.b-status{color:var(--soft);margin-top:.5em;font-size:20px}
+.b-status:empty{display:none}
+.b-list{display:grid;gap:12px;margin-top:20px}
+.opt{display:flex;align-items:center;gap:14px;width:100%;text-align:left;font:inherit;font-size:18px;color:var(--ink);background:var(--paper);border:2px solid transparent;border-radius:20px;padding:18px 18px;min-height:88px;cursor:pointer;transition:transform .15s,border-color .2s,box-shadow .2s}
+.opt:active:not(:disabled){transform:scale(.98)}
+.opt:disabled{cursor:default;opacity:.55}
+.opt:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.sw{flex:none;width:12px;align-self:stretch;border-radius:8px;background:var(--c)}
+.tx{flex:1}
+.tx b{display:block;font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-weight:600;font-size:26px;line-height:1.15}
+.tx small{display:block;color:var(--muted);font-size:16px;margin-top:2px}
+.tick{flex:none;width:40px;height:40px;font-size:20px;border-radius:50%;display:grid;place-items:center;border:2px solid #D8CDBA;color:transparent;font-weight:700}
+.opt.picked{border-color:var(--c);box-shadow:0 0 0 4px rgba(226,184,107,.25)}
+.opt.picked .tick{background:var(--c);border-color:var(--c);color:#fff}
+.opt.picked:disabled{opacity:1}
+.b-mine{margin-top:20px;font-family:"Iowan Old Style",Palatino,Georgia,serif;font-size:23px;min-height:1.4em}
+.b-results{display:flex;justify-content:center;align-items:center;min-height:60px;margin-top:12px;padding:0 22px;border-radius:16px;font-size:20px;background:var(--gold);color:var(--dark);font-weight:600;text-decoration:none}
+.b-results[hidden]{display:none}
+</style>
+<section class="scene ballot-scene" data-fx="sparks">
+  <div class="ballot" id="ballot">
+    <h2 class="b-title r" style="--d:.3">Cast your vote</h2>
+    <p class="b-status" role="status" aria-live="polite"></p>
+    <div class="b-list r" style="--d:.7"></div>
+    <a class="b-results" href="results.html" hidden>See the results →</a>
+  </div>
+</section>
+
+<!-- NAV -->
+<style>
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:12px clamp(14px,3vw,36px);pointer-events:none}
+.dots{display:flex;gap:8px;pointer-events:auto}
+.dot{width:10px;height:10px;border-radius:50%;border:1px solid rgba(20,15,12,.35);background:rgba(170,150,130,.55);cursor:pointer;padding:0}
+.dot.on{background:var(--gold);transform:scale(1.25)}
+.arrows{display:flex;gap:8px;pointer-events:auto}
+.btn{font:inherit;font-size:.9em;min-height:44px;min-width:44px;padding:0 16px;border-radius:12px;border:2px solid rgba(245,239,230,.35);background:rgba(20,15,12,.45);color:var(--cream);cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.btn:hover,.btn:focus-visible{border-color:var(--gold);outline:none}
+.btn:disabled{opacity:.3;cursor:default}
+#skip{border-color:var(--gold);color:var(--gold);white-space:nowrap}
+@media(max-width:700px){#skip{padding:0 10px;font-size:.85em}}
+.at-end #skip{visibility:hidden}
+@media(max-width:700px){.dots{gap:5px}.dot{width:7px;height:7px}.nav{padding:10px 12px calc(10px + env(safe-area-inset-bottom))}}
+</style>
+<nav class="nav" aria-label="Slides">
+  <div class="dots" id="dots"></div>
+  <div class="arrows"><button class="btn" id="skip" type="button">Skip to vote</button><button class="btn" id="prev" type="button" aria-label="Previous">←</button><button class="btn" id="next" type="button" aria-label="Next">→</button></div>
+</nav>
+
+<script src="config.js"></script>
+<script src="js/present.js"></script>
+</body>
+</html>

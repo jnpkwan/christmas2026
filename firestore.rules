@@ -1,0 +1,35 @@
+rules_version = '2';
+// Paste into Firebase console → Firestore Database → Rules, then Publish.
+// Replace host@example.com with the Google account you'll use on admin.html.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function current() {
+      return get(/databases/$(database)/documents/state/current).data;
+    }
+    function isHost() {
+      return request.auth != null && request.auth.token.email in ['host@example.com'];
+    }
+
+    // The vote state: { r, rounds: [{ids:[...]}, ...], open, winner }. Only the host can change it.
+    match /state/current {
+      allow read: if true;
+      allow write: if isHost()
+                   && request.resource.data.keys().hasOnly(['r', 'rounds', 'open', 'winner'])
+                   && request.resource.data.rounds is list
+                   && request.resource.data.open is bool;
+    }
+
+    // One vote per phone per round, only while the round is open, only for a theme in that round.
+    match /votes/{voteId} {
+      allow read: if true;
+      allow create, update: if request.resource.data.keys().hasOnly(['choice', 'stage', 'r', 'at'])
+        && current().open == true
+        && request.resource.data.r == current().r
+        && request.resource.data.stage == 'round' + string(current().rounds.size())
+        && request.resource.data.choice in current().rounds[current().rounds.size() - 1].ids
+        && voteId.matches(request.resource.data.r + '_' + request.resource.data.stage + '_.+');
+      allow delete: if false;
+    }
+  }
+}
