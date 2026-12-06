@@ -25,8 +25,10 @@ body{font:clamp(15px,1.5vw,22px)/1.5 -apple-system,"Segoe UI",Roboto,Helvetica,A
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
 .scene{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;padding:clamp(24px,7vh,90px) clamp(20px,8vw,140px);opacity:0;visibility:hidden;transition:opacity .9s ease,visibility 0s .9s;overflow:hidden}
 .scene.on{opacity:1;visibility:visible;transition:opacity .9s ease}
-@media(max-width:700px),(max-height:560px){.scene{justify-content:flex-start;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(28px + env(safe-area-inset-top)) 22px 96px}}
+@media(max-width:700px),(max-height:560px){.scene{justify-content:flex-start;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(28px + env(safe-area-inset-top)) 22px calc(52px + env(safe-area-inset-bottom))}}
 .scene>*{position:relative;z-index:2}
+/* Decorations sit on the screen, not in the scroll, so they never make a slide scroll. */
+.scene>[aria-hidden="true"]{position:fixed!important}
 .eyebrow{font-size:clamp(12px,1.1vw,17px);font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--gold)}
 h1,h2{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-weight:500;line-height:1.04;text-wrap:balance}
 h1{font-size:clamp(42px,8vw,132px);margin-top:.18em}
@@ -96,17 +98,17 @@ h2{font-size:clamp(34px,5.6vw,92px);margin-top:.2em}
     <li class="r" style="--d:.85;--c:#C9A54E"><small>STOP 2</small>Bethlehem</li>
     <li class="r" style="--d:1.1;--c:#C0392B"><small>STOP 3</small>Kyoto</li>
     <li class="r" style="--d:1.35;--c:#C8437E"><small>STOP 4</small>Pampanga</li>
-    <li class="r" style="--d:1.6;--c:#C2672E"><small>STOP 5</small>Old GenSan</li>
+    <li class="r" style="--d:1.6;--c:#C2672E"><small>STOP 5</small>Dadiangas</li>
   </ol>
   <div class="route r" style="--d:.6">
-    <svg viewBox="0 0 1300 420" aria-label="A route through Seville, Bethlehem, Kyoto, Pampanga and Old GenSan">
+    <svg viewBox="0 0 1300 420" aria-label="A route through Seville, Bethlehem, Kyoto, Pampanga and Dadiangas">
       <path class="path" d="M100 300 C 200 140, 300 120, 380 150 S 560 330, 650 300 S 820 110, 920 150 S 1120 300, 1200 260"/>
       <path class="trail" d="M100 300 C 200 140, 300 120, 380 150 S 560 330, 650 300 S 820 110, 920 150 S 1120 300, 1200 260"/>
       <g class="stop s1" style="transform-origin:100px 300px"><circle cx="100" cy="300" r="15" fill="#E0782A" stroke="#F5EFE6" stroke-width="4"/><text x="100" y="355">Seville</text><text class="sub" x="100" y="382">STOP 1</text></g>
       <g class="stop s2" style="transform-origin:380px 150px"><circle cx="380" cy="150" r="15" fill="#C9A54E" stroke="#F5EFE6" stroke-width="4"/><text x="380" y="100">Bethlehem</text><text class="sub" x="380" y="72">STOP 2</text></g>
       <g class="stop s3" style="transform-origin:650px 300px"><circle cx="650" cy="300" r="15" fill="#C0392B" stroke="#F5EFE6" stroke-width="4"/><text x="650" y="355">Kyoto</text><text class="sub" x="650" y="382">STOP 3</text></g>
       <g class="stop s4" style="transform-origin:920px 150px"><circle cx="920" cy="150" r="15" fill="#C8437E" stroke="#F5EFE6" stroke-width="4"/><text x="920" y="100">Pampanga</text><text class="sub" x="920" y="72">STOP 4</text></g>
-      <g class="stop s5" style="transform-origin:1200px 260px"><circle cx="1200" cy="260" r="15" fill="#C2672E" stroke="#F5EFE6" stroke-width="4"/><text x="1200" y="315">Old GenSan</text><text class="sub" x="1200" y="342">STOP 5</text></g>
+      <g class="stop s5" style="transform-origin:1200px 260px"><circle cx="1200" cy="260" r="15" fill="#C2672E" stroke="#F5EFE6" stroke-width="4"/><text x="1200" y="315">Dadiangas</text><text class="sub" x="1200" y="342">STOP 5</text></g>
       <g class="star"><path d="M0 -18 L5 -5 L18 0 L5 5 L0 18 L-5 5 L-18 0 L-5 -5Z" fill="#FFF3D6"/><animateMotion dur="5s" begin="indefinite" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".45 0 .55 1" path="M100 300 C 200 140, 300 120, 380 150 S 560 330, 650 300 S 820 110, 920 150 S 1120 300, 1200 260"/></g>
     </svg>
   </div>
@@ -427,28 +429,28 @@ h2{font-size:clamp(34px,5.6vw,92px);margin-top:.2em}
     </svg>
   </div>
   <p class="eyebrow r" style="--d:.3">Stop 5 · Option 5</p>
-  <h1 class="r" style="--d:.6">An Old GenSan Christmas</h1>
+  <h1 class="r" style="--d:.6">A Dadiangas Christmas</h1>
   <p class="lede r" style="--d:1.1">A trip back to the restaurants and tastes we grew up with.</p>
   <div class="why">
-    <div class="r" style="--d:1.6"><h3>The story</h3><p>The GenSan of our childhood: smoky barbecue, sticky ribs and garlicky chicken from the places we loved.</p></div>
+    <div class="r" style="--d:1.6"><h3>The story</h3><p>The Dadiangas of our childhood: smoky barbecue, sticky ribs and garlicky chicken from the places we loved.</p></div>
     <div class="r" style="--d:1.85"><h3>The food</h3><p>Grilled, garlicky and saucy: the family-favorite dishes, recreated at home.</p></div>
   </div>
 </section>
 <section class="scene vision gensan" data-fx="sparks">
   <div class="glow" aria-hidden="true"></div>
-  <p class="eyebrow r" style="--d:.2">Old GenSan · imagine it</p>
+  <p class="eyebrow r" style="--d:.2">Dadiangas · imagine it</p>
   <h2 aria-label="Picture this: barbecue smoke, sticky ribs, and the stories that only come out over the food we grew up on."><span class="w" style="--i:0">Picture </span><span class="w" style="--i:1">this: </span><span class="w" style="--i:2">barbecue </span><span class="w" style="--i:3">smoke, </span><span class="w" style="--i:4">sticky </span><span class="w" style="--i:5">ribs, </span><span class="w" style="--i:6">and </span><span class="w" style="--i:7">the </span><span class="w" style="--i:8">stories </span><span class="w" style="--i:9">that </span><span class="w" style="--i:10">only </span><span class="w" style="--i:11">come </span><span class="w" style="--i:12">out </span><span class="w" style="--i:13">over </span><em><span class="w" style="--i:14">the </span></em><em><span class="w" style="--i:15">food </span></em><em><span class="w" style="--i:16">we </span></em><em><span class="w" style="--i:17">grew </span></em><em><span class="w" style="--i:18">up </span></em><em><span class="w" style="--i:19">on. </span></em></h2>
   <div class="moments"><div style="--d:2.0" class="r"><b>You’ll feel</b><p>Like a kid again, back at your favorite table in town.</p></div><div style="--d:2.3" class="r"><b>You’ll taste</b><p>Barbecue, garlic chicken and siopao, just like back then.</p></div><div style="--d:2.6" class="r"><b>You’ll remember</b><p>The year the grown-ups told every story at once.</p></div></div>
 </section>
 <section class="scene gensan" data-fx="sparks" style="--acc:#9A4A1C">
   <div class="menu">
     <div>
-      <p class="eyebrow r" style="--d:.2">Old GenSan · on the table</p>
+      <p class="eyebrow r" style="--d:.2">Dadiangas · on the table</p>
       <h2 class="r" style="--d:.4">What we could cook</h2>
       <p class="note r" style="--d:.7">A taste of what this Christmas could look like.</p>
     </div>
     <div class="card r" style="--d:.6">
-      <h4>An Old GenSan Christmas</h4><div class="rule"></div>
+      <h4>A Dadiangas Christmas</h4><div class="rule"></div>
       <div class="row r" style="--d:1.00"><b>Pork</b><span>Grilled pork barbecue<br>Baby back ribs</span></div>
       <div class="row r" style="--d:1.15"><b>Beef</b><span>T-bone steak<br>Beef steak with mushroom gravy</span></div>
       <div class="row r" style="--d:1.30"><b>Chicken</b><span>Garlic chicken<br>Buttered chicken</span></div>
@@ -466,6 +468,56 @@ h2{font-size:clamp(34px,5.6vw,92px);margin-top:.2em}
   <p class="lede r" style="--d:1">See you on Christmas Eve.</p>
 </section>
 
+<!-- COOKETITION -->
+<style>
+.ck{background:radial-gradient(120% 90% at 50% 110%,#4a1a22 0%,var(--dark) 62%)}
+.ck .gold{color:var(--gold)}
+.ck-twist h1+h1{margin-top:0}
+.ck-twist .big{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:clamp(30px,4.6vw,72px);line-height:1.1;margin-top:1em;text-wrap:balance}
+.teams{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,1.4vw,20px);margin-top:clamp(18px,3vh,36px);max-width:1100px}
+.team{background:rgba(245,239,230,.07);border:1px solid rgba(245,239,230,.18);border-radius:18px;padding:clamp(14px,1.6vw,24px)}
+.team b{display:block;font-size:clamp(12px,1vw,15px);letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
+.team p{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:clamp(19px,1.9vw,30px);line-height:1.3;margin-top:.35em}
+.team.judges{background:var(--gold);border-color:var(--gold);color:var(--dark)}
+.team.judges b{color:var(--burg)}
+.draws{display:grid;gap:clamp(14px,2vh,24px);margin-top:clamp(20px,4vh,44px);max-width:900px}
+.draw{display:flex;gap:18px;align-items:flex-start;border-top:1px solid rgba(245,239,230,.2);padding-top:clamp(14px,2vh,24px)}
+.draw .n{flex:none;font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:clamp(30px,3.4vw,56px);line-height:1;color:var(--gold)}
+.draw h3{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-weight:500;font-size:clamp(26px,3vw,48px);line-height:1.1}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chips span{border:1px solid rgba(226,184,107,.6);color:var(--gold);border-radius:30px;padding:5px 14px;font-size:clamp(15px,1.3vw,20px)}
+@media(max-width:700px){.teams{grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.team{padding:12px 14px}}
+</style>
+<section class="scene ck ck-twist" data-fx="sparks">
+  <h1 class="r" style="--d:.4">Oh wait…</h1>
+  <h1 class="r gold" style="--d:1.4">there’s more.</h1>
+  <p class="big r" style="--d:2.6">This is a <span class="gold">Cooketition</span>.</p>
+  <p class="lede r" style="--d:3.4">The best food and dessert wins!</p>
+</section>
+
+<section class="scene ck" data-fx="sparks">
+  <p class="eyebrow r" style="--d:.1">Cooketition</p>
+  <h2 class="r" style="--d:.25">The teams</h2>
+  <div class="teams">
+    <div class="team r" style="--d:0.50"><b>Team 1</b><p>Bingbing<br>Kathy<br>Johann<br>Bren</p></div>
+    <div class="team r" style="--d:0.68"><b>Team 2</b><p>Toto<br>Me’an<br>Bop<br>Joelle</p></div>
+    <div class="team r" style="--d:0.86"><b>Team 3</b><p>Maw<br>Kitan<br>Oshie<br>Yzzie</p></div>
+    <div class="team r" style="--d:1.04"><b>Team 4</b><p>Joseph<br>Paula<br>Paul<br>Lucas</p></div>
+    <div class="team r" style="--d:1.22"><b>Team 5</b><p>Nida<br>Tata<br>Mai Mai<br>Let Let<br>Micah</p></div>
+    <div class="team judges r" style="--d:1.40"><b>The judges</b><p>Lolo<br>Benjo<br>Keila</p></div>
+  </div>
+</section>
+
+<section class="scene ck" data-fx="sparks">
+  <p class="eyebrow r" style="--d:.1">Cooketition</p>
+  <h2 class="r" style="--d:.25">Every team draws.</h2>
+  <div class="draws">
+    <div class="draw r" style="--d:.7"><span class="n">1</span><div><h3>Your protein</h3>
+      <div class="chips"><span>Pork</span><span>Beef</span><span>Chicken</span><span>Seafood</span><span>Vegetables</span></div></div></div>
+    <div class="draw r" style="--d:1.3"><span class="n">2</span><div><h3>Your dessert or snack</h3></div></div>
+  </div>
+</section>
+
 <!-- NAV -->
 <style>
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:12px clamp(14px,3vw,36px);pointer-events:none}
@@ -478,6 +530,6 @@ h2{font-size:clamp(34px,5.6vw,92px);margin-top:.2em}
   <div class="dots" id="dots"></div>
 </nav>
 
-<script src="js/present.js?v=2612071"></script>
+<script src="js/present.js?v=2612072"></script>
 </body>
 </html>
