@@ -15,7 +15,7 @@
 --burg:#5C1520;--forest:#2E4A3A;--olive:#3F4720;--camel:#C48A4A;--gold:#E2B86B;color-scheme:dark}
 *{box-sizing:border-box;min-width:0;margin:0;padding:0}
 html,body{height:100%;overflow:hidden;background:var(--dark)}
-body{font:clamp(15px,1.5vw,22px)/1.5 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--cream);-webkit-tap-highlight-color:transparent}
+body{font:clamp(19px,1.7vw,26px)/1.5 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--cream);-webkit-tap-highlight-color:transparent}
 .serif{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -25,20 +25,18 @@ body{font:clamp(15px,1.5vw,22px)/1.5 -apple-system,"Segoe UI",Roboto,Helvetica,A
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
 .scene{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;padding:clamp(24px,7vh,90px) clamp(20px,8vw,140px);opacity:0;visibility:hidden;transition:opacity .9s ease,visibility 0s .9s;overflow:hidden}
 .scene.on{opacity:1;visibility:visible;transition:opacity .9s ease}
-@media(max-width:700px),(max-height:560px){.scene{justify-content:flex-start;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(28px + env(safe-area-inset-top)) 22px calc(52px + env(safe-area-inset-bottom))}}
+@media(max-width:700px),(max-height:560px){.scene{justify-content:flex-start;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(28px + env(safe-area-inset-top)) 22px calc(84px + env(safe-area-inset-bottom))}}
 .scene>*{position:relative;z-index:2}
 /* Decorations sit on the screen, not in the scroll, so they never make a slide scroll. */
 .scene>[aria-hidden="true"]{position:fixed!important}
-.eyebrow{font-size:clamp(12px,1.1vw,17px);font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--gold)}
+.eyebrow{font-size:clamp(15px,1.3vw,20px);font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--gold)}
 h1,h2{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-weight:500;line-height:1.04;text-wrap:balance}
-h1{font-size:clamp(42px,8vw,132px);margin-top:.18em}
-h2{font-size:clamp(34px,5.6vw,92px);margin-top:.2em}
-.lede{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-style:italic;font-size:clamp(19px,2.4vw,38px);line-height:1.3;margin-top:.6em;max-width:28em;color:var(--soft);text-wrap:balance}
+h1{font-size:clamp(46px,8.4vw,140px);margin-top:.18em}
+h2{font-size:clamp(38px,5.8vw,96px);margin-top:.2em}
+.lede{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-style:italic;font-size:clamp(23px,2.6vw,42px);line-height:1.3;margin-top:.6em;max-width:28em;color:var(--soft);text-wrap:balance}
 .r{opacity:0}
 .on .r{animation:rise 1s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--d,0) * 1s)}
 @keyframes rise{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
-.hint{margin-top:3em;font-size:clamp(13px,1.1vw,17px);color:var(--soft);opacity:.75}
-.on .hint{animation:rise 1s 1.8s both,pulse 2.4s 2.8s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.35}}
 </style>
 
@@ -49,7 +47,6 @@ h2{font-size:clamp(34px,5.6vw,92px);margin-top:.2em}
   <p class="eyebrow r" style="--d:.2">Our family Christmas · December 24</p>
   <h1 class="r" style="--d:.5">Where will Christmas<br>take us this year?</h1>
   <p class="lede r" style="--d:1">Five Christmases. One family vote.</p>
-  <p class="hint">Swipe or tap to begin the journey</p>
 </section>
 
 <!-- VISION SLIDES -->
@@ -58,7 +55,7 @@ h2{font-size:clamp(34px,5.6vw,92px);margin-top:.2em}
 .vision .glow{position:absolute;inset:-20%;z-index:1;pointer-events:none;background:radial-gradient(40% 40% at 30% 40%,rgba(255,214,150,.16),rgba(255,214,150,0) 70%)}
 .on .vision .glow,.vision.on .glow{animation:drift 14s ease-in-out infinite alternate}
 @keyframes drift{to{transform:translate(8%,6%) scale(1.1)}}
-.vision h2{font-size:clamp(30px,4.4vw,72px);line-height:1.14;max-width:22ch;margin-top:.35em}
+.vision h2{font-size:clamp(33px,4.6vw,76px);line-height:1.14;max-width:22ch;margin-top:.35em}
 .vision h2 .w{display:inline-block;opacity:0;white-space:pre}
 .vision.on h2 .w{animation:word .9s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(.5s + var(--i) * .055s)}
 @keyframes word{from{opacity:0;filter:blur(8px);transform:translateY(.35em)}to{opacity:1;filter:none;transform:none}}
@@ -67,8 +64,8 @@ h2{font-size:clamp(34px,5.6vw,92px);margin-top:.2em}
 .moments div{position:relative;padding-top:.9em}
 .moments div::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:rgba(245,239,230,.45);transform-origin:left;transform:scaleX(0)}
 .vision.on .moments div::before{animation:line 1s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--d,0) * 1s)}
-.moments b{display:block;font-size:clamp(11px,.95vw,15px);font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--gold)}
-.moments p{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:clamp(17px,1.7vw,27px);line-height:1.3;margin-top:.35em;color:var(--cream)}
+.moments b{display:block;font-size:clamp(14px,1.1vw,18px);font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--gold)}
+.moments p{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:clamp(21px,1.9vw,31px);line-height:1.3;margin-top:.35em;color:var(--cream)}
 @media(max-width:800px){.moments{grid-template-columns:1fr}}
 </style>
 <!-- 2 · THE MAP -->
@@ -118,17 +115,17 @@ h2{font-size:clamp(34px,5.6vw,92px);margin-top:.2em}
 @media(max-width:700px){.dunes,.grill,.court{height:14vh;opacity:.7}.bulbs{height:10vh}.lanterns .lan{opacity:.5}.bigstar{opacity:.5!important;top:3vh;right:6%}}
 .stops{display:none;list-style:none;margin-top:28px;position:relative;padding-left:34px}
 .stops::before{content:"";position:absolute;left:11px;top:10px;bottom:10px;border-left:3px dashed rgba(226,184,107,.6)}
-.stops li{position:relative;padding:12px 0;font-family:"Iowan Old Style",Palatino,Georgia,serif;font-size:26px}
-.stops li small{display:block;font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:12px;letter-spacing:.16em;color:var(--soft)}
+.stops li{position:relative;padding:12px 0;font-family:"Iowan Old Style",Palatino,Georgia,serif;font-size:30px}
+.stops li small{display:block;font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:15px;letter-spacing:.16em;color:var(--soft)}
 .stops li::before{content:"";position:absolute;left:-31px;top:22px;width:16px;height:16px;border-radius:50%;background:var(--c);border:3px solid var(--cream)}
 @media(max-width:700px){.route{display:none}.stops{display:block}}
 </style>
 <!-- shared destination + menu styles -->
 <style>
-.dest h1{font-size:clamp(44px,8.4vw,140px)}
+.dest h1{font-size:clamp(48px,8.6vw,144px)}
 .why{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(14px,2.4vw,40px);margin-top:clamp(26px,6vh,70px);max-width:1000px}
 .why div{border-top:2px solid rgba(245,239,230,.45);padding-top:.9em}
-.why h3{font-family:"Iowan Old Style",Palatino,Georgia,serif;font-weight:600;font-size:clamp(18px,1.9vw,30px)}
+.why h3{font-family:"Iowan Old Style",Palatino,Georgia,serif;font-weight:600;font-size:clamp(22px,2.1vw,34px)}
 .why p{color:var(--soft);margin-top:.3em}
 @media(max-width:700px){.why{grid-template-columns:1fr;gap:12px}}
 .menu{display:grid;grid-template-columns:minmax(0,.75fr) minmax(0,1.5fr);gap:clamp(24px,5vw,100px);align-items:center}
@@ -138,10 +135,10 @@ h2{font-size:clamp(34px,5.6vw,92px);margin-top:.2em}
 .row::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:rgba(245,239,230,.45);transform-origin:left;transform:scaleX(0)}
 .on .row::before{animation:line 1s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--d,0) * 1s)}
 @keyframes line{to{transform:scaleX(1)}}
-.row b{display:block;font-size:clamp(11px,.95vw,15px);font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--gold)}
-.row span{display:block;hyphens:manual;margin-top:.3em;font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:clamp(18px,1.9vw,30px);line-height:1.25;color:var(--cream);text-wrap:balance}
+.row b{display:block;font-size:clamp(14px,1.1vw,18px);font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--gold)}
+.row span{display:block;hyphens:manual;margin-top:.3em;font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:clamp(23px,2.1vw,34px);line-height:1.25;color:var(--cream);text-wrap:balance}
 .row:last-child{grid-column:1/-1}
-.menu .note{margin-top:1.2em;color:var(--soft);font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-style:italic;font-size:clamp(16px,1.6vw,24px)}
+.menu .note{margin-top:1.2em;color:var(--soft);font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-style:italic;font-size:clamp(20px,1.8vw,28px)}
 @media(max-width:800px){.card{grid-template-columns:1fr}}
 @media(max-width:800px){.menu{grid-template-columns:1fr}.row b{width:6.2em}}
 </style>
@@ -473,20 +470,20 @@ h2{font-size:clamp(34px,5.6vw,92px);margin-top:.2em}
 .ck{background:radial-gradient(120% 90% at 50% 110%,#4a1a22 0%,var(--dark) 62%)}
 .ck .gold{color:var(--gold)}
 .ck-twist h1+h1{margin-top:0}
-.ck-twist .big{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:clamp(30px,4.6vw,72px);line-height:1.1;margin-top:1em;text-wrap:balance}
+.ck-twist .big{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:clamp(34px,4.8vw,76px);line-height:1.1;margin-top:1em;text-wrap:balance}
 .teams{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(10px,1.4vw,20px);margin-top:clamp(18px,3vh,36px);max-width:1100px}
 .team{background:rgba(245,239,230,.07);border:1px solid rgba(245,239,230,.18);border-radius:18px;padding:clamp(14px,1.6vw,24px)}
-.team b{display:block;font-size:clamp(12px,1vw,15px);letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
-.team p{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:clamp(19px,1.9vw,30px);line-height:1.3;margin-top:.35em}
+.team b{display:block;font-size:clamp(14px,1.1vw,18px);letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
+.team p{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:clamp(23px,2vw,32px);line-height:1.3;margin-top:.35em}
 .judges{list-style:none;display:flex;flex-wrap:wrap;gap:clamp(12px,2vw,28px);margin-top:clamp(22px,4vh,44px)}
-.judges li{flex:1 1 180px;max-width:300px;background:var(--gold);color:var(--dark);border-radius:20px;padding:clamp(18px,2.4vw,34px) 20px;font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:clamp(30px,3.6vw,56px);line-height:1;text-align:center}
+.judges li{flex:1 1 180px;max-width:300px;background:var(--gold);color:var(--dark);border-radius:20px;padding:clamp(18px,2.4vw,34px) 20px;font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:clamp(34px,3.8vw,60px);line-height:1;text-align:center}
 .ck-final h1{max-width:12em}
 .draws{display:grid;gap:clamp(14px,2vh,24px);margin-top:clamp(20px,4vh,44px);max-width:900px}
 .draw{display:flex;gap:18px;align-items:flex-start;border-top:1px solid rgba(245,239,230,.2);padding-top:clamp(14px,2vh,24px)}
-.draw .n{flex:none;font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:clamp(30px,3.4vw,56px);line-height:1;color:var(--gold)}
-.draw h3{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-weight:500;font-size:clamp(26px,3vw,48px);line-height:1.1}
+.draw .n{flex:none;font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:clamp(34px,3.6vw,60px);line-height:1;color:var(--gold)}
+.draw h3{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-weight:500;font-size:clamp(29px,3.2vw,52px);line-height:1.1}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.chips span{border:1px solid rgba(226,184,107,.6);color:var(--gold);border-radius:30px;padding:5px 14px;font-size:clamp(15px,1.3vw,20px)}
+.chips span{border:1px solid rgba(226,184,107,.6);color:var(--gold);border-radius:30px;padding:5px 14px;font-size:clamp(18px,1.5vw,23px)}
 @media(max-width:700px){.teams{grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.team{padding:12px 14px}}
 </style>
 <section class="scene ck ck-twist" data-fx="sparks">
@@ -538,14 +535,24 @@ h2{font-size:clamp(34px,5.6vw,92px);margin-top:.2em}
 <style>
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:12px clamp(14px,3vw,36px);pointer-events:none}
 .dots{display:flex;gap:8px;pointer-events:auto}
+/* "Next" cue: appears only once a slide has finished animating */
+.cue{pointer-events:auto;font:600 clamp(18px,1.4vw,22px)/1 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--dark);background:var(--gold);border:0;border-radius:40px;padding:14px 22px;min-height:52px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.4);opacity:0;transform:translateY(12px);transition:opacity .5s,transform .5s;visibility:hidden}
+.cue i{font-style:normal;font-size:1.4em;line-height:0;display:inline-block;vertical-align:-.08em;margin-left:4px}
+.cue.show{opacity:1;transform:none;visibility:visible}
+.cue.show i{animation:nudge 1.4s ease-in-out infinite}
+@keyframes nudge{50%{transform:translateX(6px)}}
+.cue.down.show i{animation-name:nudgeY}
+@keyframes nudgeY{50%{transform:translateY(5px)}}
+.nav{justify-content:space-between!important}
 .dot{width:10px;height:10px;border-radius:50%;border:1px solid rgba(20,15,12,.35);background:rgba(170,150,130,.55);cursor:pointer;padding:0}
 .dot.on{background:var(--gold);transform:scale(1.25)}
-@media(max-width:700px){.dots{gap:5px}.dot{width:7px;height:7px}.nav{padding:10px 12px calc(10px + env(safe-area-inset-bottom))}}
+@media(max-width:700px){.dots{display:none}.nav{justify-content:center!important;padding:10px 12px calc(12px + env(safe-area-inset-bottom))}}
 </style>
 <nav class="nav" aria-label="Slides">
   <div class="dots" id="dots"></div>
+  <button class="cue" id="cue" type="button"><span class="cue-t">Tap for next</span> <i>›</i></button>
 </nav>
 
-<script src="js/present.js?v=2612072"></script>
+<script src="js/present.js?v=2612074"></script>
 </body>
 </html>

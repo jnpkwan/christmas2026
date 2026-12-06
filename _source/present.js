@@ -36,7 +36,42 @@ if (!reduce) requestAnimationFrame(tick);
 const dots = $('dots');
 dots.innerHTML = scenes.map((_, i) => `<button class="dot" type="button" aria-label="Go to scene ${i + 1}"></button>`).join('');
 const dotEls = [...dots.children];
-let flyTimer;
+let flyTimer, cueTimer, settled = false;
+const cue = $('cue'), cueT = cue.querySelector('.cue-t'), cueI = cue.querySelector('i');
+const touch = matchMedia('(pointer: coarse)').matches;
+// More to read below? (A few pixels of slack doesn't count.)
+const more = (sc) => sc.scrollHeight - sc.clientHeight - sc.scrollTop > 40;
+function updateCue() {
+  const sc = scenes[cur];
+  if (!settled) { cue.classList.remove('show'); return; }
+  const down = more(sc);
+  if (!down && cur === last) { cue.classList.remove('show'); return; }
+  cueT.textContent = down ? 'Scroll for more' : cur === 0 ? (touch ? 'Tap to begin' : 'Click to begin') : (touch ? 'Tap for next' : 'Click for next');
+  cueI.textContent = down ? '↓' : '›';
+  cue.classList.toggle('down', down);
+  cue.classList.add('show');
+}
+cue.onclick = () => {
+  const sc = scenes[cur];
+  if (more(sc)) sc.scrollBy({ top: sc.clientHeight * 0.7, behavior: 'smooth' }); else go(cur + 1);
+};
+scenes.forEach((sc) => sc.addEventListener('scroll', () => { if (sc === scenes[cur]) updateCue(); }, { passive: true }));
+
+// When does this slide finish animating? Longest finite CSS animation, or the map's star flight.
+function settleTime(s) {
+  let end = 0;
+  try {
+    s.getAnimations({ subtree: true }).forEach((a) => {
+      const t = a.effect && a.effect.getComputedTiming();
+      if (t && isFinite(t.endTime)) end = Math.max(end, t.endTime);
+    });
+  } catch {}
+  s.querySelectorAll('[style*="--d"]').forEach((el) => {
+    const d = parseFloat(el.style.getPropertyValue('--d')); if (!isNaN(d)) end = Math.max(end, (d + 1) * 1000);
+  });
+  if (s.querySelector('animateMotion')) end = Math.max(end, 6500);
+  return Math.min(end, 9000);
+}
 function go(i) {
   i = Math.max(0, Math.min(i, last));
   if (i === cur) return;
@@ -51,6 +86,8 @@ function go(i) {
   if (am) flyTimer = setTimeout(() => { try { am.beginElement(); } catch {} }, 1000);
   dotEls.forEach((d, k) => d.classList.toggle('on', k === cur));
   document.body.classList.toggle('at-end', cur === last);
+  settled = false; updateCue(); clearTimeout(cueTimer);
+  cueTimer = setTimeout(() => { settled = true; updateCue(); }, settleTime(s) + 300);
   try { history.replaceState(null, '', cur ? '#scene-' + (cur + 1) : location.pathname); } catch {}
 }
 dotEls.forEach((d, k) => d.onclick = () => go(k));
