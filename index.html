@@ -496,15 +496,16 @@ h2{font-size:clamp(38px,5.8vw,96px);margin-top:.2em}
 .team{position:relative;overflow:hidden;background:rgba(245,239,230,.07);border:1px solid rgba(245,239,230,.18);border-radius:18px;padding:clamp(14px,1.6vw,24px)}
 .team b{display:block;font-size:clamp(14px,1.1vw,18px);letter-spacing:.2em;text-transform:uppercase;color:var(--mint)}
 .team p{font-family:var(--display);font-size:clamp(23px,2vw,32px);line-height:1.3;margin-top:.35em}
-.judges{list-style:none;display:flex;flex-wrap:wrap;gap:clamp(12px,2vw,28px);margin-top:clamp(22px,4vh,44px)}
-.judges li{display:flex;flex-direction:column;align-items:center;gap:.25em}
+.judges{list-style:none;display:flex;flex-wrap:nowrap;gap:clamp(20px,4vw,64px);margin-top:clamp(22px,4vh,44px)}
+.judges li{display:flex;flex-direction:column;align-items:center;gap:.35em}
 .judges .av{display:block;width:clamp(110px,11vw,170px);aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 3px var(--mint),0 0 24px rgba(25,230,160,.35)}
 .judges .av svg{display:block;width:100%;height:100%}
+.judges+.lede{margin-top:1em}
 .on .judges .av{animation:bob 3.2s ease-in-out infinite}
 .judges li:nth-child(2) .av{animation-delay:.4s}.judges li:nth-child(3) .av{animation-delay:.8s}
 @keyframes bob{50%{transform:translateY(-5px) rotate(-2deg)}}
-@media(max-width:700px){.judges{gap:10px;margin-top:14px}.judges li{flex-direction:row;justify-content:flex-start;gap:18px;padding:7px 18px 7px 9px;max-width:none}.judges .av{width:66px}}
-.judges li{flex:1 1 180px;max-width:300px;background:linear-gradient(var(--card),var(--card)) padding-box,var(--hot) border-box;border:2px solid transparent;color:var(--cream);box-shadow:0 10px 40px rgba(255,45,85,.22);border-radius:20px;padding:clamp(18px,2.4vw,34px) 20px;font-family:var(--display);font-size:clamp(34px,3.8vw,60px);line-height:1;text-align:center}
+@media(max-width:700px){.judges{gap:10px;margin-top:22px;justify-content:space-between}.judges li{flex:1 1 0;font-size:26px}.judges .av{width:100%;max-width:104px}}
+.judges li{flex:0 1 auto;color:var(--cream);padding:0;font-family:var(--display);font-size:clamp(34px,3.8vw,60px);line-height:1;text-align:center}
 .ck-final h1{max-width:12em}
 .team .no{position:absolute;right:-.04em;top:-.12em;font-family:var(--display);font-weight:800;font-style:normal;font-size:clamp(84px,7vw,120px);line-height:1;color:rgba(255,45,85,.3);pointer-events:none}
 .stakes{margin-top:1.1em;display:inline-block;align-self:flex-start;font-family:var(--display);font-weight:700;font-size:clamp(17px,1.5vw,24px);letter-spacing:.04em;text-transform:uppercase;color:#fff;background:var(--red);box-shadow:0 8px 30px rgba(255,45,85,.45);padding:.45em .8em;border-radius:10px;transform:rotate(-2deg)}
