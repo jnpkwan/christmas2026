@@ -110,6 +110,17 @@ ol.steps b{color:#fff}
 .soon{margin-top:16px;border:2px dashed rgba(255,255,255,.22);border-radius:22px;padding:26px 22px;text-align:center}
 .soon b{display:block;font-family:var(--display);font-weight:800;font-size:clamp(30px,4vw,44px)}
 .soon span{color:var(--soft)}
+.sched{list-style:none;margin-top:14px;position:relative}
+.sched::before{content:"";position:absolute;left:94px;top:14px;bottom:14px;width:2px;background:linear-gradient(var(--mint),var(--red))}
+.sched li{display:flex;gap:44px;align-items:flex-start;padding:12px 0;position:relative}
+.sched li::before{content:"";position:absolute;left:88px;top:22px;width:14px;height:14px;border-radius:50%;background:var(--dark);border:3px solid var(--mint)}
+.sched li:last-child::before{border-color:var(--red);background:var(--red)}
+.sched time{flex:none;width:76px;text-align:right;font-family:var(--display);font-weight:800;font-size:26px;line-height:1.1}
+.sched time small{display:block;font-size:13px;letter-spacing:.18em;color:var(--muted);font-weight:700}
+.sched b{display:block;font-family:var(--display);font-weight:700;font-size:clamp(23px,2.4vw,28px);line-height:1.15}
+.sched span{color:var(--soft);font-size:18px}
+.sched li:last-child b{background:var(--hot);-webkit-background-clip:text;background-clip:text;color:transparent}
+@media(max-width:340px){.sched::before{left:70px}.sched li{gap:36px}.sched li::before{left:64px}.sched time{width:56px;font-size:21px}}
 footer{padding:56px 0 calc(40px + env(safe-area-inset-bottom));text-align:center;color:var(--muted);font-size:16px}
 footer a{color:var(--mint)}
 </style>
@@ -286,7 +297,7 @@ footer a{color:var(--mint)}
 <section id="schedule"><div class="wrap">
   <p class="eyebrow">Christmas Eve · December 24</p>
   <h2>Schedule</h2>
-  <div class="soon"><b>To follow</b><span>We’ll post the full schedule of events here soon.</span></div>
+  <ol class="sched"><li><time>7:00<small>PM</small></time><div><b>Plate your dishes</b><span>Teams prep their food presentation</span></div></li><li><time>7:30<small>PM</small></time><div><b>Judging</b><span>Judges taste · everyone else: pictorial 📸</span></div></li><li><time>8:00<small>PM</small></time><div><b>Dinner</b><span>Let’s eat! 🍽️</span></div></li><li><time>9:15<small>PM</small></time><div><b>Cleanup</b><span>Judges decide the winners</span></div></li><li><time>9:30<small>PM</small></time><div><b>Short message</b><span>+ Cooketition winners 🏆</span></div></li><li><time>10:00<small>PM</small></time><div><b>Games</b><span>One game per family 🎲</span></div></li><li><time>11:00<small>PM</small></time><div><b>Secret Santa</b><span>Read, give, explain 🎁</span></div></li><li><time>12:00<small>MN</small></time><div><b>Merry Christmas!</b><span>🎄</span></div></li></ol>
 </div></section>
 </main>
 
