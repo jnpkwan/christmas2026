@@ -60,7 +60,9 @@ cue.onclick = () => {
 scenes.forEach((sc) => sc.addEventListener('scroll', () => { if (sc === scenes[cur]) updateCue(); }, { passive: true }));
 
 // When does this slide finish animating? Longest finite CSS animation, or the map's star flight.
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function settleTime(s) {
+  if (calm) return 0;
   let end = 0;
   try {
     s.getAnimations({ subtree: true }).forEach((a) => {

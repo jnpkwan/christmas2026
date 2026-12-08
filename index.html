@@ -18,17 +18,20 @@
 html,body{height:100%;overflow:hidden;background:var(--dark)}
 body{font:clamp(19px,1.7vw,26px)/1.5 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--cream);-webkit-tap-highlight-color:transparent}
 .serif{font-family:var(--display)}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* Reduce Motion (common on older relatives' phones): jump every animation to its end state, so text still appears. */
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:1ms!important;transition-delay:0s!important}}
 </style>
 </head>
 <body>
 <style>
-#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
-.scene{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;padding:clamp(24px,7vh,90px) clamp(20px,8vw,140px);opacity:0;visibility:hidden;transition:opacity .9s ease,visibility 0s .9s;overflow:hidden}
+#fx{position:fixed;top:0;right:0;bottom:0;left:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.scene{position:fixed;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;justify-content:center;padding:clamp(24px,7vh,90px) clamp(20px,8vw,140px);opacity:0;visibility:hidden;transition:opacity .9s ease,visibility 0s .9s;overflow:hidden}
 .scene.on{opacity:1;visibility:visible;transition:opacity .9s ease}
 @media(max-width:700px),(max-height:560px){.scene{justify-content:flex-start;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(28px + env(safe-area-inset-top)) 22px calc(84px + env(safe-area-inset-bottom))}}
 /* Phones: center short slides; long ones still start at the top and scroll. */
 @media(max-width:700px),(max-height:560px){.scene::before,.scene::after{content:"";flex:1 1 0;min-height:0}}
+/* Very narrow phones (old iPhone SE, folded Galaxy Fold): size headlines to the screen so long words fit. */
+@media(max-width:360px){h1,.dest h1{font-size:12vw!important}h2{font-size:10.4vw}.scene .hop{font-size:10vw;gap:2.2vw}.ck-twist .big{font-size:9.6vw}}
 /* One-message slides sit dead center. */
 .solo{align-items:center;text-align:center}
 .solo .stakes{align-self:center}
@@ -70,7 +73,7 @@ h2{font-size:clamp(38px,5.8vw,96px);margin-top:.2em}
 <!-- VISION SLIDES -->
 <style>
 .vision{justify-content:center}
-.vision .glow{position:absolute;inset:-20%;z-index:1;pointer-events:none;background:radial-gradient(40% 40% at 30% 40%,rgba(255,214,150,.16),rgba(255,214,150,0) 70%)}
+.vision .glow{position:absolute;top:-20%;right:-20%;bottom:-20%;left:-20%;z-index:1;pointer-events:none;background:radial-gradient(40% 40% at 30% 40%,rgba(255,214,150,.16),rgba(255,214,150,0) 70%)}
 .on .vision .glow,.vision.on .glow{animation:drift 14s ease-in-out infinite alternate}
 @keyframes drift{to{transform:translate(8%,6%) scale(1.1)}}
 .vision h2{font-size:clamp(33px,4.6vw,76px);line-height:1.14;max-width:22ch;margin-top:.35em}
@@ -244,7 +247,7 @@ h2{font-size:clamp(38px,5.8vw,96px);margin-top:.2em}
 .bigstar{position:absolute;right:16%;top:12vh;z-index:1;width:clamp(70px,9vw,150px);aspect-ratio:1;opacity:0}
 .on .bigstar{animation:dawn 2.4s .5s ease-out both}
 @keyframes dawn{from{opacity:0;transform:translateY(40px) scale(.6)}to{opacity:1;transform:none}}
-.bigstar::before{content:"";position:absolute;inset:-120%;border-radius:50%;background:radial-gradient(circle,rgba(255,228,160,.45) 0%,rgba(255,228,160,0) 60%)}
+.bigstar::before{content:"";position:absolute;top:-120%;right:-120%;bottom:-120%;left:-120%;border-radius:50%;background:radial-gradient(circle,rgba(255,228,160,.45) 0%,rgba(255,228,160,0) 60%)}
 .on .bigstar::before{animation:glow 4s ease-in-out infinite}
 @keyframes glow{50%{opacity:.55}}
 .bigstar svg{position:relative;width:100%;height:100%}
@@ -297,7 +300,7 @@ h2{font-size:clamp(38px,5.8vw,96px);margin-top:.2em}
 <!-- 3 · KYOTO -->
 <style>
 .kyoto{background:radial-gradient(120% 90% at 50% 100%,#7a1f2a 0%,var(--burg) 45%,#2c0a10 100%)}
-.lanterns{position:absolute;inset:0;z-index:1;pointer-events:none}
+.lanterns{position:absolute;top:0;right:0;bottom:0;left:0;z-index:1;pointer-events:none}
 .lan{position:absolute;bottom:-160px;width:var(--w);height:calc(var(--w)*1.25);border-radius:46%;background:radial-gradient(60% 60% at 50% 45%,#ffd59a 0%,#e0482f 45%,#a01d1d 100%);box-shadow:0 0 50px 12px rgba(255,150,80,.35);opacity:.9}
 .lan::before,.lan::after{content:"";position:absolute;left:22%;right:22%;height:10%;background:#2a1410;border-radius:3px}
 .lan::before{top:-5%}.lan::after{bottom:-5%}
@@ -356,7 +359,7 @@ h2{font-size:clamp(38px,5.8vw,96px);margin-top:.2em}
 .parol{position:absolute;right:8%;top:50%;width:clamp(180px,30vw,460px);aspect-ratio:1;z-index:1;pointer-events:none;opacity:0;transform:translateY(-50%)}
 .on .parol{animation:parolIn 1.6s .4s cubic-bezier(.2,.8,.2,1) both}
 @keyframes parolIn{from{opacity:0;transform:translateY(-44%) scale(.7)}to{opacity:.95;transform:translateY(-50%)}}
-.parol::before{content:"";position:absolute;inset:-25%;border-radius:50%;background:radial-gradient(circle,rgba(255,200,120,.35) 0%,rgba(255,200,120,0) 60%)}
+.parol::before{content:"";position:absolute;top:-25%;right:-25%;bottom:-25%;left:-25%;border-radius:50%;background:radial-gradient(circle,rgba(255,200,120,.35) 0%,rgba(255,200,120,0) 60%)}
 .parol svg{position:relative;width:100%;height:100%;overflow:visible}
 .parol .spin{transform-origin:0 0;animation:turn 40s linear infinite}
 @keyframes turn{to{transform:rotate(360deg)}}
@@ -428,7 +431,7 @@ h2{font-size:clamp(38px,5.8vw,96px);margin-top:.2em}
 .smoke path{fill:none;stroke:#E3D8C3;stroke-width:10;stroke-linecap:round;opacity:0}
 .on .smoke path{animation:steam 5s ease-in-out infinite}
 .on .smoke path:nth-child(2){animation-delay:1.6s}.on .smoke path:nth-child(3){animation-delay:3.2s}
-.sepia{position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(120% 120% at 50% 50%,rgba(0,0,0,0) 55%,rgba(20,10,4,.55) 100%)}
+.sepia{position:absolute;top:0;right:0;bottom:0;left:0;z-index:1;pointer-events:none;background:radial-gradient(120% 120% at 50% 50%,rgba(0,0,0,0) 55%,rgba(20,10,4,.55) 100%)}
 </style>
 <section class="scene dest gensan" data-fx="sparks">
   <div class="sepia" aria-hidden="true"></div>
@@ -660,6 +663,6 @@ h2{font-size:clamp(38px,5.8vw,96px);margin-top:.2em}
   <button class="cue" id="cue" type="button"><span class="cue-t">Tap for next</span> <i>›</i></button>
 </nav>
 
-<script src="js/present.js?v=2612078"></script>
+<script src="js/present.js?v=2612079"></script>
 </body>
 </html>
