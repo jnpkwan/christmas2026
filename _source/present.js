@@ -15,7 +15,7 @@ function spawn(m) {
   let n = { snow: 140, snowlite: 50, stars: 170, sparks: 60, fireflies: 40 , confetti: 150 }[m] || 0;
   if (small()) n = Math.round(n * .45);
   parts = Array.from({ length: n }, () =>
-    m === 'confetti' ? { x: rnd(0, W), y: rnd(-H * 1.2, -10), w: rnd(6, 11), h: rnd(10, 18), vy: rnd(1.6, 3.6), vx: rnd(-.6, .6), r: rnd(0, 6.28), vr: rnd(-.12, .12), p: rnd(0, 6.28), c: ['#E2B86B', '#E0782A', '#E8505B', '#C8437E', '#F5EFE6', '#5BD08A', '#5AA9E6'][Math.floor(rnd(0, 7))] }
+    m === 'confetti' ? { x: rnd(0, W), y: rnd(-H * 1.2, -10), w: rnd(6, 11), h: rnd(10, 18), vy: rnd(1.6, 3.6), vx: rnd(-.6, .6), r: rnd(0, 6.28), vr: rnd(-.12, .12), p: rnd(0, 6.28), c: ['#FF2D55', '#FF5FA2', '#19E6A0', '#FFE3B8', '#FFFFFF', '#7C5CFF', '#FF9E7A'][Math.floor(rnd(0, 7))] }
     : m === 'stars' ? { x: rnd(0, W), y: rnd(0, H * .75), r: rnd(.4, 1.8), p: rnd(0, 6.28), s: rnd(.01, .04) }
     : m === 'sparks' || m === 'fireflies' ? { x: rnd(0, W), y: rnd(0, H), r: rnd(.6, 2.4), vy: rnd(-.5, -.12), vx: rnd(-.2, .2), a: rnd(.2, .9), p: rnd(0, 6.28) }
     : { x: rnd(0, W), y: rnd(-H, H), r: rnd(1, m === 'snow' ? 3.2 : 2.3), vy: rnd(.4, 1.4), vx: rnd(-.3, .3), p: rnd(0, 6.28) });

@@ -10,10 +10,10 @@
 /* VOICE: a travel show crossed with a cooking-show reveal; fun enough that the teenagers want in.
    IDEA: a night journey by star-map to three Christmases, each stop its own lit scene.
    PICTURE: full-screen scenes — rising paper lanterns, falling snow over peaks, a desert star.
-   COLOUR and TYPE: the party palette (burgundy, forest, olive, cream, camel); Georgia-style serif titles, clean sans body.
+   COLOUR and TYPE: midnight ink, a hot cranberry-to-coral gradient, electric mint, champagne for small details; Bricolage Grotesque titles, clean sans body.
    LAYOUT: one scene per screen, click / tap / arrow keys to travel, progress dots, live tally at the end. */
-:root{--dark:#1F1815;--cream:#F5EFE6;--paper:#FBF8F3;--ink:#3E3430;--muted:#6F635A;--soft:#E3D8C3;
---display:"Bricolage Grotesque",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;--burg:#5C1520;--forest:#2E4A3A;--olive:#3F4720;--camel:#C48A4A;--gold:#E2B86B;color-scheme:dark}
+:root{--dark:#0A0B1E;--cream:#FBF7F2;--paper:#FBF8F3;--ink:#3E3430;--muted:#6F635A;--soft:#D6D2E6;--red:#FF2D55;--mint:#19E6A0;--champ:#FFE3B8;--card:#151632;--hot:linear-gradient(100deg,#FF2D55 0%,#FF5F7E 45%,#FF9E7A 100%);
+--display:"Bricolage Grotesque",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;--burg:#5C1520;--forest:#2E4A3A;--olive:#3F4720;--camel:#C48A4A;color-scheme:dark}
 *{box-sizing:border-box;min-width:0;margin:0;padding:0}
 html,body{height:100%;overflow:hidden;background:var(--dark)}
 body{font:clamp(19px,1.7vw,26px)/1.5 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--cream);-webkit-tap-highlight-color:transparent}
@@ -34,9 +34,11 @@ body{font:clamp(19px,1.7vw,26px)/1.5 -apple-system,"Segoe UI",Roboto,Helvetica,A
 .solo .stakes{align-self:center}
 .solo .hop{justify-content:center}
 .scene>*{position:relative;z-index:2}
+.aurora{background:radial-gradient(80% 60% at 12% 0%,rgba(25,230,160,.22),transparent 60%),radial-gradient(90% 70% at 95% 105%,rgba(255,45,85,.42),transparent 62%),radial-gradient(70% 50% at 70% 30%,rgba(124,92,255,.18),transparent 65%),var(--dark);background-size:140% 140%;animation:aurora 14s ease-in-out infinite alternate}
+@keyframes aurora{from{background-position:0% 0%}to{background-position:100% 100%}}
 /* Decorations sit on the screen, not in the scroll, so they never make a slide scroll. */
 .scene>[aria-hidden="true"]{position:fixed!important}
-.eyebrow{font-size:clamp(15px,1.3vw,20px);font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--gold)}
+.eyebrow{font-size:clamp(15px,1.3vw,20px);font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--mint)}
 h1,h2{font-family:var(--display);font-weight:800;letter-spacing:-.025em;line-height:1.0;text-wrap:balance}
 h1{font-size:clamp(46px,8.4vw,140px);margin-top:.18em}
 h2{font-size:clamp(38px,5.8vw,96px);margin-top:.2em}
@@ -58,7 +60,7 @@ h2{font-size:clamp(38px,5.8vw,96px);margin-top:.2em}
 <canvas id="fx"></canvas>
 
 <!-- 0 · TITLE -->
-<section class="scene solo" data-fx="sparks" style="background:radial-gradient(120% 90% at 50% 110%,#3a2219 0%,var(--dark) 60%)">
+<section class="scene solo aurora" data-fx="sparks">
   <p class="eyebrow r" style="--d:.2">Our family Christmas · December 24</p>
   <h1 class="r" style="--d:.5">Where will Christmas<br>take us this year?</h1>
   <p class="lede r" style="--d:1">Five Christmases. One family vote.</p>
@@ -75,23 +77,24 @@ h2{font-size:clamp(38px,5.8vw,96px);margin-top:.2em}
 .vision h2 .w{display:inline-block;opacity:0;white-space:pre}
 .vision.on h2 .w{animation:word .9s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(.5s + var(--i) * .055s)}
 @keyframes word{from{opacity:0;filter:blur(8px);transform:translateY(.35em)}to{opacity:1;filter:none;transform:none}}
-.vision h2 em{font-style:normal;color:var(--gold)}
+.vision h2 em{font-style:normal;color:#FF5F7E}
+.vision h2 em .w{background:var(--hot);-webkit-background-clip:text;background-clip:text;color:transparent;padding-right:.02em}
 .moments{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2.6vw,44px);margin-top:clamp(26px,6vh,64px);max-width:1300px}
 .moments div{position:relative;padding-top:.9em}
 .moments div::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:rgba(245,239,230,.45);transform-origin:left;transform:scaleX(0)}
 .vision.on .moments div::before{animation:line 1s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--d,0) * 1s)}
-.moments b{display:block;font-size:clamp(14px,1.1vw,18px);font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--gold)}
+.moments b{display:block;font-size:clamp(14px,1.1vw,18px);font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--mint)}
 .moments p{font-family:var(--display);font-size:clamp(21px,1.9vw,31px);line-height:1.3;margin-top:.35em;color:var(--cream)}
 @media(max-width:800px){.moments{grid-template-columns:1fr}}
 @media(max-width:700px),(max-height:560px){.vision{justify-content:flex-start}.vision h2{font-size:28px;line-height:1.12}.moments{margin-top:20px}.moments div{padding-top:.6em}}
 </style>
 <!-- 2 · THE MAP -->
 <style>
-.map{background:radial-gradient(110% 80% at 50% 0%,#24304a 0%,#121521 70%)}
+.map{background:radial-gradient(70% 55% at 85% 0%,rgba(255,45,85,.25),transparent 60%),radial-gradient(110% 80% at 50% 0%,#1d2150 0%,var(--dark) 70%)}
 .route{width:100%;max-width:1400px;margin:clamp(18px,4vh,48px) auto 0;aspect-ratio:1300/420}
 .route svg{width:100%;height:100%;overflow:visible}
-.path{fill:none;stroke:var(--gold);stroke-width:3;stroke-dasharray:10 14;opacity:.6}
-.trail{fill:none;stroke:var(--gold);stroke-width:3;stroke-dasharray:2000;stroke-dashoffset:2000}
+.path{fill:none;stroke:var(--mint);stroke-width:3;stroke-dasharray:10 14;opacity:.6}
+.trail{fill:none;stroke:var(--mint);stroke-width:3;stroke-dasharray:2000;stroke-dashoffset:2000}
 .on .trail{animation:draw 5s 1s ease-in-out forwards}
 @keyframes draw{to{stroke-dashoffset:0}}
 .stop{opacity:0}
@@ -131,7 +134,7 @@ h2{font-size:clamp(38px,5.8vw,96px);margin-top:.2em}
 <style>
 @media(max-width:700px){.dunes,.grill,.court{height:14vh;opacity:.7}.bulbs{height:10vh}.lanterns .lan{opacity:.5}.bigstar{opacity:.5!important;top:3vh;right:6%}}
 .stops{display:none;list-style:none;margin-top:28px;position:relative;padding-left:34px}
-.stops::before{content:"";position:absolute;left:11px;top:10px;bottom:10px;border-left:3px dashed rgba(226,184,107,.6)}
+.stops::before{content:"";position:absolute;left:11px;top:10px;bottom:10px;border-left:3px dashed rgba(25,230,160,.55)}
 .stops li{position:relative;padding:12px 0;font-family:var(--display);font-size:30px}
 .stops li small{display:block;font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:15px;letter-spacing:.16em;color:var(--soft)}
 .stops li::before{content:"";position:absolute;left:-31px;top:22px;width:16px;height:16px;border-radius:50%;background:var(--c);border:3px solid var(--cream)}
@@ -152,7 +155,7 @@ h2{font-size:clamp(38px,5.8vw,96px);margin-top:.2em}
 .row::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:rgba(245,239,230,.45);transform-origin:left;transform:scaleX(0)}
 .on .row::before{animation:line 1s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--d,0) * 1s)}
 @keyframes line{to{transform:scaleX(1)}}
-.row b{display:block;font-size:clamp(14px,1.1vw,18px);font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--gold)}
+.row b{display:block;font-size:clamp(14px,1.1vw,18px);font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--mint)}
 .row span{display:block;hyphens:manual;margin-top:.3em;font-family:var(--display);font-size:clamp(23px,2.1vw,34px);line-height:1.25;color:var(--cream);text-wrap:balance}
 .row:last-child{grid-column:1/-1}
 .menu .note{margin-top:1.2em;color:var(--soft);font-family:var(--display);font-size:clamp(20px,1.8vw,28px)}
@@ -476,7 +479,7 @@ h2{font-size:clamp(38px,5.8vw,96px);margin-top:.2em}
   </div>
 </section>
 <!-- CLOSING -->
-<section class="scene solo" data-fx="snow" style="background:radial-gradient(120% 90% at 50% 110%,#3a2219 0%,var(--dark) 60%)">
+<section class="scene solo aurora" data-fx="snow">
   <p class="eyebrow r" style="--d:.2">Our family Christmas · December 24</p>
   <h1 class="r" style="--d:.5">Five Christmases.<br>One table. <span class="em">🎄</span></h1>
   <p class="lede r" style="--d:1">See you on Christmas Eve.</p>
@@ -484,39 +487,40 @@ h2{font-size:clamp(38px,5.8vw,96px);margin-top:.2em}
 
 <!-- COOKETITION -->
 <style>
-.ck{background:radial-gradient(120% 90% at 50% 110%,#4a1a22 0%,var(--dark) 62%)}
-.ck .gold{color:var(--gold)}
+.ck{background:radial-gradient(90% 70% at 100% 100%,rgba(255,45,85,.45),transparent 60%),radial-gradient(70% 55% at 0% 0%,rgba(25,230,160,.2),transparent 60%),radial-gradient(60% 50% at 30% 80%,rgba(124,92,255,.22),transparent 65%),var(--dark);background-size:140% 140%;animation:aurora 14s ease-in-out infinite alternate}
+.ck .gold{background:var(--hot);-webkit-background-clip:text;background-clip:text;color:transparent;padding-right:.04em}
+.hl{background:var(--hot);-webkit-background-clip:text;background-clip:text;color:transparent}
 .ck-twist h1+h1{margin-top:0}
 .ck-twist .big{font-family:var(--display);font-size:clamp(34px,4.8vw,76px);line-height:1.1;margin-top:1em;text-wrap:balance}
 .teams{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(10px,1.4vw,20px);margin-top:clamp(18px,3vh,36px);max-width:1100px}
 .team{position:relative;overflow:hidden;background:rgba(245,239,230,.07);border:1px solid rgba(245,239,230,.18);border-radius:18px;padding:clamp(14px,1.6vw,24px)}
-.team b{display:block;font-size:clamp(14px,1.1vw,18px);letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
+.team b{display:block;font-size:clamp(14px,1.1vw,18px);letter-spacing:.2em;text-transform:uppercase;color:var(--mint)}
 .team p{font-family:var(--display);font-size:clamp(23px,2vw,32px);line-height:1.3;margin-top:.35em}
 .judges{list-style:none;display:flex;flex-wrap:wrap;gap:clamp(12px,2vw,28px);margin-top:clamp(22px,4vh,44px)}
 .judges li{display:flex;flex-direction:column;align-items:center;gap:.25em}
-.judges .av{display:block;width:clamp(110px,11vw,170px);aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 4px rgba(30,21,18,.85)}
+.judges .av{display:block;width:clamp(110px,11vw,170px);aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 3px var(--mint),0 0 24px rgba(25,230,160,.35)}
 .judges .av svg{display:block;width:100%;height:100%}
 .on .judges .av{animation:bob 3.2s ease-in-out infinite}
 .judges li:nth-child(2) .av{animation-delay:.4s}.judges li:nth-child(3) .av{animation-delay:.8s}
 @keyframes bob{50%{transform:translateY(-5px) rotate(-2deg)}}
 @media(max-width:700px){.judges{gap:10px;margin-top:14px}.judges li{flex-direction:row;justify-content:flex-start;gap:18px;padding:7px 18px 7px 9px;max-width:none}.judges .av{width:66px}}
-.judges li{flex:1 1 180px;max-width:300px;background:var(--gold);color:var(--dark);border-radius:20px;padding:clamp(18px,2.4vw,34px) 20px;font-family:var(--display);font-size:clamp(34px,3.8vw,60px);line-height:1;text-align:center}
+.judges li{flex:1 1 180px;max-width:300px;background:linear-gradient(var(--card),var(--card)) padding-box,var(--hot) border-box;border:2px solid transparent;color:var(--cream);box-shadow:0 10px 40px rgba(255,45,85,.22);border-radius:20px;padding:clamp(18px,2.4vw,34px) 20px;font-family:var(--display);font-size:clamp(34px,3.8vw,60px);line-height:1;text-align:center}
 .ck-final h1{max-width:12em}
-.team .no{position:absolute;right:-.04em;top:-.12em;font-family:var(--display);font-weight:800;font-style:normal;font-size:clamp(84px,7vw,120px);line-height:1;color:rgba(226,184,107,.16);pointer-events:none}
-.stakes{margin-top:1.1em;display:inline-block;align-self:flex-start;font-family:var(--display);font-weight:700;font-size:clamp(17px,1.5vw,24px);letter-spacing:.04em;text-transform:uppercase;color:var(--dark);background:var(--gold);padding:.45em .8em;border-radius:10px;transform:rotate(-2deg)}
+.team .no{position:absolute;right:-.04em;top:-.12em;font-family:var(--display);font-weight:800;font-style:normal;font-size:clamp(84px,7vw,120px);line-height:1;color:rgba(255,45,85,.3);pointer-events:none}
+.stakes{margin-top:1.1em;display:inline-block;align-self:flex-start;font-family:var(--display);font-weight:700;font-size:clamp(17px,1.5vw,24px);letter-spacing:.04em;text-transform:uppercase;color:#fff;background:var(--red);box-shadow:0 8px 30px rgba(255,45,85,.45);padding:.45em .8em;border-radius:10px;transform:rotate(-2deg)}
 .on .stakes.r{animation-name:stamp}
 @keyframes stamp{from{opacity:0;transform:rotate(-2deg) scale(1.6)}60%{opacity:1;transform:rotate(-2deg) scale(.95)}to{opacity:1;transform:rotate(-2deg) scale(1)}}
 .draws{display:grid;gap:clamp(14px,2vh,24px);margin-top:clamp(20px,4vh,44px);max-width:900px}
 .draw{display:flex;gap:18px;align-items:flex-start;border-top:1px solid rgba(245,239,230,.2);padding-top:clamp(14px,2vh,24px)}
-.draw .n{flex:none;font-family:var(--display);font-size:clamp(34px,3.6vw,60px);line-height:1;color:var(--gold)}
+.draw .n{flex:none;font-family:var(--display);font-weight:800;font-size:clamp(34px,3.6vw,60px);line-height:1;background:var(--hot);-webkit-background-clip:text;background-clip:text;color:transparent}
 .draw h3{font-family:var(--display);font-weight:600;font-size:clamp(29px,3.2vw,52px);line-height:1.1}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.chips span{border:1px solid rgba(226,184,107,.6);color:var(--gold);border-radius:30px;padding:5px 14px;font-size:clamp(18px,1.5vw,23px)}
+.chips span{border:1.5px solid rgba(25,230,160,.6);color:var(--cream);background:rgba(25,230,160,.08);border-radius:30px;padding:5px 14px;font-size:clamp(18px,1.5vw,23px)}
 @media(max-width:700px){.teams{grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.team{padding:12px 14px}}
 </style>
 <section class="scene solo ck ck-twist" data-fx="confetti">
   <h1 class="r" style="--d:.4">Oh wait… <span class="em">👀</span></h1>
-  <h1 class="r gold" style="--d:1.4">there’s more.</h1>
+  <h1 class="r" style="--d:1.4"><span class="hl">there’s more.</span></h1>
   <p class="big r" style="--d:2.6">This is a <span class="gold">Cooketition</span>! <span class="em">🍳</span></p>
   <p class="lede r" style="--d:3.4">The best food and dessert wins! 🏆</p>
   <p class="stakes r" style="--d:4.2">Bragging rights till next Christmas</p>
@@ -541,7 +545,7 @@ h2{font-size:clamp(38px,5.8vw,96px);margin-top:.2em}
     <li class="r" style="--d:.6"><span class="av"><svg viewBox="0 0 200 200" role="img" aria-label="Lolo">
 <defs><clipPath id="jl"><circle cx="100" cy="100" r="100"/></clipPath></defs>
 <g clip-path="url(#jl)">
-<rect width="200" height="200" fill="#5C1520"/><g transform="translate(100 112) scale(1.16) translate(-100 -112)">
+<rect width="200" height="200" fill="#4A0F24"/><g transform="translate(100 112) scale(1.16) translate(-100 -112)">
 <path d="M26 200 C30 166 62 151 100 151 C138 151 170 166 174 200 Z" fill="#F2E6CC"/>
 <path d="M86 151 L100 172 L114 151" fill="none" stroke="#d9c9a6" stroke-width="3" stroke-linejoin="round"/>
 <path d="M100 172 L100 200" stroke="#d9c9a6" stroke-width="2"/>
@@ -569,7 +573,7 @@ h2{font-size:clamp(38px,5.8vw,96px);margin-top:.2em}
     <li class="r" style="--d:.8"><span class="av"><svg viewBox="0 0 200 200" role="img" aria-label="Benjo">
 <defs><clipPath id="jb"><circle cx="100" cy="100" r="100"/></clipPath></defs>
 <g clip-path="url(#jb)">
-<rect width="200" height="200" fill="#3F4720"/><g transform="translate(100 112) scale(1.16) translate(-100 -112)">
+<rect width="200" height="200" fill="#0B3B2E"/><g transform="translate(100 112) scale(1.16) translate(-100 -112)">
 <path d="M26 200 C30 166 62 151 100 151 C138 151 170 166 174 200 Z" fill="#2F4A7A"/>
 <path d="M84 151 L100 166 L116 151 L112 147 L100 158 L88 147 Z" fill="#E9E2D3"/>
 <circle cx="100" cy="176" r="2.2" fill="#E9E2D3"/><circle cx="100" cy="188" r="2.2" fill="#E9E2D3"/>
@@ -591,7 +595,7 @@ h2{font-size:clamp(38px,5.8vw,96px);margin-top:.2em}
     <li class="r" style="--d:1"><span class="av"><svg viewBox="0 0 200 200" role="img" aria-label="Keila">
 <defs><clipPath id="jk"><circle cx="100" cy="100" r="100"/></clipPath></defs>
 <g clip-path="url(#jk)">
-<rect width="200" height="200" fill="#3A1530"/><g transform="translate(100 112) scale(1.16) translate(-100 -112)">
+<rect width="200" height="200" fill="#2A1450"/><g transform="translate(100 112) scale(1.16) translate(-100 -112)">
 <path d="M52 104 C46 56 76 38 100 38 C126 38 156 56 148 106 L152 176 C138 184 124 180 120 170 L80 170 C76 180 62 184 48 176 Z" fill="#2B1A14"/>
 <path d="M26 200 C30 166 62 151 100 151 C138 151 170 166 174 200 Z" fill="#9A8FD8"/>
 <path d="M78 152 C84 166 116 166 122 152" fill="none" stroke="#7d71c2" stroke-width="5" stroke-linecap="round"/>
@@ -638,7 +642,7 @@ h2{font-size:clamp(38px,5.8vw,96px);margin-top:.2em}
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:12px clamp(14px,3vw,36px);pointer-events:none}
 .dots{display:flex;gap:8px;pointer-events:auto}
 /* "Next" cue: appears only once a slide has finished animating */
-.cue{pointer-events:auto;font:600 clamp(18px,1.4vw,22px)/1 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--dark);background:var(--gold);border:0;border-radius:40px;padding:14px 22px;min-height:52px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.4);opacity:0;transform:translateY(12px);transition:opacity .5s,transform .5s;visibility:hidden}
+.cue{pointer-events:auto;font:600 clamp(18px,1.4vw,22px)/1 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#fff;background:var(--hot);border:0;border-radius:40px;padding:14px 22px;min-height:52px;cursor:pointer;box-shadow:0 8px 28px rgba(255,45,85,.45);opacity:0;transform:translateY(12px);transition:opacity .5s,transform .5s;visibility:hidden}
 .cue i{font-style:normal;font-size:1.4em;line-height:0;display:inline-block;vertical-align:-.08em;margin-left:4px}
 .cue.show{opacity:1;transform:none;visibility:visible}
 .cue.show i{animation:nudge 1.4s ease-in-out infinite}
@@ -647,7 +651,7 @@ h2{font-size:clamp(38px,5.8vw,96px);margin-top:.2em}
 @keyframes nudgeY{50%{transform:translateY(5px)}}
 .nav{justify-content:space-between!important}
 .dot{width:10px;height:10px;border-radius:50%;border:1px solid rgba(20,15,12,.35);background:rgba(170,150,130,.55);cursor:pointer;padding:0}
-.dot.on{background:var(--gold);transform:scale(1.25)}
+.dot.on{background:var(--red);transform:scale(1.25)}
 @media(max-width:700px){.dots{display:none}.nav{justify-content:center!important;padding:10px 12px calc(12px + env(safe-area-inset-bottom))}}
 </style>
 <nav class="nav" aria-label="Slides">
@@ -655,6 +659,6 @@ h2{font-size:clamp(38px,5.8vw,96px);margin-top:.2em}
   <button class="cue" id="cue" type="button"><span class="cue-t">Tap for next</span> <i>›</i></button>
 </nav>
 
-<script src="js/present.js?v=2612077"></script>
+<script src="js/present.js?v=2612078"></script>
 </body>
 </html>
