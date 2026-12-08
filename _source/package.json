@@ -1,8 +1,9 @@
 {
-  "name": "pick-the-theme-source",
+  "name": "christmas2026-source",
   "private": true,
   "scripts": {
-    "build": "esbuild present.js --bundle --minify --format=iife --target=es2019 --outfile=../js/present.js"
+    "build": "esbuild present.js --bundle --minify --format=iife --target=es2019 --outfile=../js/present.js && esbuild play/host.js --bundle --minify --format=iife --target=es2019 --outfile=../play/js/host.js && esbuild play/phone.js --bundle --minify --format=iife --target=es2019 --outfile=../play/js/phone.js"
   },
+  "dependencies": { "firebase": "10.14.1", "qrcode": "1.5.4" },
   "devDependencies": { "esbuild": "0.24.0" }
 }

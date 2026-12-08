@@ -3,6 +3,7 @@
 - `index.html`: the party night guide (the main link): Kyoto Christmas, outfit colors, Cooketition teams, Secret Santa rules, schedule.
 - `tour.html`: the tour of the five Christmases. Swipe or tap to move through it.
 - `party/`: redirects to the main link.
+- `play/host.html`: game night on the projector. `play/`: the phone side (people get there from the QR code).
 
 ## Put it online (GitHub Pages)
 
@@ -15,3 +16,10 @@
 - The tour’s words, menus and colors are in `tour.html`; the guide is `index.html`.
 - Navigation and the snow and sparkle effects live in `_source/present.js`. After changing it, rebuild: `cd _source && npm install && npm run build`.
 - When you change the script, bump the `?v=` number on its `<script>` tag so phones don't keep the old copy.
+
+## Game night
+
+- Questions, prompts, emoji puzzles, teams and timings are all in `play/content.js`. Edit and push; no rebuild needed.
+- Until `play/config.js` has Firebase settings, it runs in demo mode on one computer: open `play/host.html`, press **Add pretend players**, and open `play/` in another tab to play along.
+- Host controls: **Next** (or → / Space), **‹** (or ←), the jump menu, **New game** (two taps, wipes scores). Press **f** for full screen.
+- Firebase (when ready): create a project, add a Realtime Database, turn on Google sign-in, add your github.io domain to authorized domains, paste the web app settings into `play/config.js`, and paste `play/database.rules.json` into the database rules with your email in place of HOST_EMAIL.

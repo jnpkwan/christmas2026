@@ -1,0 +1,17 @@
+{
+  "rules": {
+    "g": {
+      ".read": true,
+      ".write": "auth != null && auth.token.email == 'HOST_EMAIL@gmail.com'",
+      "players": {
+        "$pid": {
+          ".write": true,
+          ".validate": "newData.hasChildren(['name', 'team']) && newData.child('name').isString() && newData.child('name').val().length <= 24"
+        }
+      },
+      "ans": { "$key": { "$pid": { ".write": true } } },
+      "tap": { "$key": { "$pid": { ".write": true, ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 400" } } },
+      "subs": { "$key": { "$pid": { ".write": "!data.exists()", ".validate": "newData.child('text').isString() && newData.child('text').val().length <= 100" } } }
+    }
+  }
+}
