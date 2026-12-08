@@ -1,6 +1,7 @@
-# Pick the Theme
+# Christmas 2026
 
-The tour of the five Christmases. One page, built for phones. Swipe or tap to move through it.
+- `index.html`: the tour of the five Christmases. Swipe or tap to move through it.
+- `party/`: the party night guide: Kyoto Christmas, outfit colors, Cooketition teams, Secret Santa rules, schedule.
 
 ## Put it online (GitHub Pages)
 
