@@ -3,126 +3,163 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0A0B1E">
+<meta name="theme-color" content="#5C1520">
 <title>A Kyoto Christmas · December 24</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <style>
-/* VOICE: party night guide. Short, warm, a little cheeky. Everything a family member needs on one page.
-   LAYOUT: one phone column; hero, then dress code, Cooketition, Secret Santa, schedule. Sticky section tabs.
-   COLOUR and TYPE: same as the tour (midnight ink, cranberry-coral gradient, mint); Kyoto red for the hero. Bricolage Grotesque titles. */
+/* VOICE: party night guide. Short, warm, a little cheeky. The must-knows come first.
+   LAYOUT: one phone column. Hero, "Don't forget" card, find-your-team, then sections, each opening with "In short".
+   COLOUR and TYPE: the family outfit palette. Ivory and cream base, forest and burgundy for big moments, camel and cognac details,
+   a seigaiha wave pattern for Kyoto. Bricolage Grotesque headings, system sans body. */
 @font-face{font-family:"Bricolage Grotesque";src:url("fonts/bricolage.woff2") format("woff2");font-weight:200 800;font-display:swap}
-:root{--dark:#0A0B1E;--card:#14152F;--line:rgba(255,255,255,.12);--cream:#FBF7F2;--soft:#D6D2E6;--muted:#A9A4C2;--red:#FF2D55;--mint:#19E6A0;--kyoto:#E8473A;
---hot:linear-gradient(100deg,#FF2D55 0%,#FF5F7E 45%,#FF9E7A 100%);--display:"Bricolage Grotesque",-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+:root{--burg:#5C1520;--forest:#2E4A3A;--olive:#6B7B3A;--cream:#E3D8C3;--ivory:#F3EEE3;--sand:#CDB48A;--taupe:#B0A798;--charcoal:#4A4A44;
+--camel:#C48A4A;--cognac:#A65A1E;--choc:#5A3E3A;--ink:#2A211D;--soft:#5E524B;--line:rgba(42,33,29,.14);
+--display:"Bricolage Grotesque",-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth;scroll-padding-top:76px;-webkit-text-size-adjust:100%}
-body{background:var(--dark);color:var(--cream);font:clamp(19px,1.4vw,21px)/1.5 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+html{scroll-behavior:smooth;scroll-padding-top:74px;-webkit-text-size-adjust:100%}
+body{background:var(--ivory);color:var(--ink);font:clamp(19px,1.4vw,21px)/1.5 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
-h1,h2,h3{font-family:var(--display);line-height:1.04;letter-spacing:-.02em}
-.wrap{max-width:760px;margin:0 auto;padding:0 22px}
-.eyebrow{font-size:15px;letter-spacing:.22em;text-transform:uppercase;color:var(--mint);font-weight:600}
-.hl{background:var(--hot);-webkit-background-clip:text;background-clip:text;color:transparent}
+h1,h2,h3{font-family:var(--display);line-height:1.05;letter-spacing:-.02em}
+.wrap{max-width:760px;margin:0 auto;padding:0 20px}
+.eyebrow{font-size:14px;letter-spacing:.22em;text-transform:uppercase;font-weight:700;color:var(--cognac)}
+a{color:inherit}
 
-/* hero */
-.hero{position:relative;overflow:hidden;padding:calc(56px + env(safe-area-inset-top)) 0 52px;
-  background:radial-gradient(80% 60% at 100% 0%,rgba(232,71,58,.55),transparent 62%),radial-gradient(70% 55% at 0% 100%,rgba(25,230,160,.18),transparent 60%),radial-gradient(60% 50% at 30% 30%,rgba(124,92,255,.2),transparent 65%),var(--dark);
-  background-size:140% 140%;animation:aurora 14s ease-in-out infinite alternate}
-@keyframes aurora{from{background-position:0 0}to{background-position:100% 100%}}
-.hero h1{font-size:clamp(50px,9vw,96px);font-weight:800;margin-top:.25em}
-.hero h1 .em{display:inline-block;animation:sway 3s ease-in-out infinite;transform-origin:50% 0}
-@keyframes sway{50%{transform:rotate(8deg)}}
-.hero .lede{font-size:clamp(22px,2.2vw,28px);color:var(--soft);margin-top:.6em;max-width:22em}
-.win{display:inline-block;margin-top:22px;font-family:var(--display);font-weight:700;font-size:16px;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:var(--red);padding:.5em .85em;border-radius:10px;transform:rotate(-2deg);box-shadow:0 8px 30px rgba(255,45,85,.45)}
-.lantern{position:absolute;right:-30px;top:40px;font-size:150px;opacity:.16;transform:rotate(12deg);pointer-events:none}
+/* hero: burgundy with a seigaiha wave pattern */
+.hero{position:relative;color:var(--ivory);background-color:var(--burg);padding:calc(44px + env(safe-area-inset-top)) 0 96px;overflow:hidden}
+.hero::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;opacity:.13;
+  background-image:radial-gradient(circle at 50% 100%,transparent 0 9px,#F3EEE3 9px 11px,transparent 11px 17px,#F3EEE3 17px 19px,transparent 19px 25px,#F3EEE3 25px 27px,transparent 27px),
+                   radial-gradient(circle at 50% 100%,transparent 0 9px,#F3EEE3 9px 11px,transparent 11px 17px,#F3EEE3 17px 19px,transparent 19px 25px,#F3EEE3 25px 27px,transparent 27px);
+  background-size:56px 28px;background-position:0 0,28px 14px;
+  -webkit-mask-image:linear-gradient(200deg,#000 10%,transparent 70%);mask-image:linear-gradient(200deg,#000 10%,transparent 70%)}
+.hero .wrap{position:relative}
+.hero .eyebrow{color:var(--sand)}
+.hero h1{font-size:clamp(48px,9vw,92px);font-weight:800;margin-top:.25em}
+.hero h1 em{font-style:normal;color:var(--sand)}
+.hero .lede{font-size:clamp(21px,2.2vw,26px);margin-top:.55em;color:rgba(243,238,227,.85);max-width:22em}
+.hero .when{display:inline-flex;gap:10px;align-items:center;margin-top:22px;font-weight:700;background:rgba(243,238,227,.12);border:1px solid rgba(243,238,227,.25);border-radius:40px;padding:9px 16px}
+.lantern{position:absolute;right:-16px;top:18px;font-size:120px;opacity:.9;transform:rotate(10deg);animation:sway 3.4s ease-in-out infinite;transform-origin:50% 0}
+@keyframes sway{50%{transform:rotate(2deg)}}
+
+/* don't forget */
+.must{position:relative;margin-top:-64px;background:#fff;border-radius:24px;box-shadow:0 18px 50px rgba(42,33,29,.18);padding:22px 20px 18px;border-top:6px solid var(--forest)}
+.must h2{font-size:28px;font-weight:800;color:var(--forest)}
+.must ol{list-style:none;display:grid;gap:14px;margin-top:14px}
+.must li{display:flex;gap:14px;align-items:flex-start;font-size:19px;line-height:1.35}
+.must li>i{flex:none;font-style:normal;font-size:26px;width:34px;text-align:center}
+.must b{color:var(--burg)}
+.mini{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
+.mini i{width:20px;height:20px;border-radius:6px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+
+/* find your team */
+.find{margin-top:16px;background:var(--forest);color:var(--ivory);border-radius:24px;padding:20px}
+.find label{display:block;font-family:var(--display);font-weight:800;font-size:24px}
+.find select{margin-top:10px;width:100%;font:600 19px/1.2 -apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--ivory);border:0;border-radius:14px;padding:14px;min-height:54px}
+.mine{margin-top:14px;font-size:20px;line-height:1.4}
+.mine:empty{display:none}
+.mine .pill{background:var(--ivory);color:var(--ink);border:0}
+.mine .pill.main{background:var(--sand);color:var(--ink)}
+.mine a{display:inline-block;margin-top:10px;color:var(--sand);font-weight:700}
 
 /* tabs */
-.tabs{position:sticky;top:0;z-index:5;background:rgba(10,11,30,.86);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.tabs{position:sticky;top:0;z-index:5;background:rgba(243,238,227,.92);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);margin-top:28px}
 .tabs .wrap{display:flex;gap:8px;overflow-x:auto;padding-top:10px;padding-bottom:10px;scrollbar-width:none}
 .tabs .wrap::-webkit-scrollbar{display:none}
-.tabs a{flex:none;color:var(--cream);text-decoration:none;font-weight:600;font-size:16px;padding:10px 16px;border-radius:30px;border:1.5px solid var(--line);white-space:nowrap}
-.tabs a:active{background:rgba(255,255,255,.08)}
+.tabs a{flex:none;text-decoration:none;font-weight:700;font-size:16px;padding:10px 15px;border-radius:30px;border:1.5px solid var(--line);white-space:nowrap;color:var(--forest);background:#fff}
 
-section{padding:56px 0 8px}
-section h2{font-size:clamp(40px,6vw,64px);font-weight:800;margin:.2em 0 .35em}
-.note{color:var(--soft);font-size:clamp(20px,1.6vw,22px)}
+section{padding:52px 0 52px}
+section h2{font-size:clamp(38px,6vw,60px);font-weight:800;margin:.15em 0 .3em}
+.short{font-size:19px;line-height:1.45;background:rgba(196,138,74,.14);border-left:5px solid var(--camel);border-radius:0 14px 14px 0;padding:12px 16px;margin-bottom:8px}
+.short b{color:var(--burg)}
+.dark{background:var(--forest);color:var(--ivory)}
+.dark .eyebrow{color:var(--sand)}
+.dark .short{background:rgba(243,238,227,.1);border-left-color:var(--sand)}
+.dark .short b{color:var(--sand)}
+.tint{background:var(--cream)}
 
-/* dress code */
-.rule{display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin:18px 0 8px;font-size:21px;font-weight:600}
-.rule i{font-style:normal;font-size:30px}
-.grp{font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:14px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:26px 0 12px}
-.sw{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-.sw li{display:flex;flex-direction:column}
-.chip{display:block;aspect-ratio:1;border-radius:18px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
-.sw b{font-family:var(--display);font-weight:600;font-size:19px;margin-top:8px;line-height:1.15}
-.sw small{color:var(--muted);font-size:14px;letter-spacing:.04em}
+/* schedule */
+.sched{list-style:none;margin-top:18px;position:relative}
+.sched::before{content:"";position:absolute;left:94px;top:14px;bottom:14px;width:2px;background:rgba(243,238,227,.35)}
+.sched li{display:flex;gap:44px;align-items:flex-start;padding:11px 0;position:relative}
+.sched li::before{content:"";position:absolute;left:88px;top:21px;width:14px;height:14px;border-radius:50%;background:var(--forest);border:3px solid var(--sand)}
+.sched li.key::before{background:var(--camel);border-color:var(--camel)}
+.sched time{flex:none;width:76px;text-align:right;font-family:var(--display);font-weight:800;font-size:26px;line-height:1.1;color:var(--sand)}
+.sched time small{display:block;font-size:13px;letter-spacing:.18em;color:rgba(243,238,227,.6);font-weight:700}
+.sched b{display:block;font-family:var(--display);font-weight:700;font-size:clamp(23px,2.4vw,28px);line-height:1.15}
+.sched span{color:rgba(243,238,227,.78);font-size:18px}
+.sched li.key b::after{content:" Teams, be on time!";font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:13px;letter-spacing:.08em;text-transform:uppercase;font-weight:800;color:var(--forest);background:var(--sand);padding:3px 8px;border-radius:6px;display:table;margin:6px 0 2px}
+@media(max-width:340px){.sched::before{left:70px}.sched li{gap:36px}.sched li::before{left:64px}.sched time{width:56px;font-size:21px}}
+
+/* outfits */
+.grp{font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:14px;letter-spacing:.2em;text-transform:uppercase;color:var(--soft);font-weight:700;margin:24px 0 12px}
+.sw{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.chip{display:block;aspect-ratio:1;border-radius:16px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1),0 4px 12px rgba(42,33,29,.1)}
+.sw b{display:block;font-family:var(--display);font-weight:600;font-size:17px;margin-top:8px;line-height:1.15}
 .tip{margin-top:22px;color:var(--soft);font-size:19px}
-@media(max-width:520px){.sw{gap:10px}.chip{border-radius:14px}.sw b{font-size:16px}.sw small{font-size:12px}}
-@media(max-width:340px){.sw{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:340px){.sw{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 /* cooketition */
-.wins{font-family:var(--display);font-weight:700;font-size:clamp(26px,3vw,34px);line-height:1.15;margin-bottom:8px}
-.teams{display:grid;gap:14px;margin-top:22px}
-.team{position:relative;overflow:hidden;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px 20px 16px}
-.team .no{position:absolute;right:6px;top:-14px;font-family:var(--display);font-weight:800;font-style:normal;font-size:110px;line-height:1;color:rgba(255,45,85,.22);pointer-events:none}
-.team h3{font-size:16px;letter-spacing:.2em;text-transform:uppercase;color:var(--mint);font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-weight:700}
-.team .who{font-family:var(--display);font-weight:600;font-size:clamp(24px,2.6vw,30px);line-height:1.2;margin-top:6px;max-width:85%}
-.draw{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
-.pill{font-weight:700;font-size:19px;padding:8px 14px;border-radius:30px;border:1.5px solid rgba(25,230,160,.55);background:rgba(25,230,160,.08)}
-.pill.main{border:0;color:#fff;background:var(--hot);box-shadow:0 6px 20px rgba(255,45,85,.3)}
-.plus{color:var(--muted);font-weight:700}
-details{margin-top:12px;color:var(--soft);font-size:18px}
-summary{cursor:pointer;color:var(--mint);font-weight:600;list-style:none;display:inline-flex;align-items:center;gap:6px;min-height:36px}
-summary::-webkit-details-marker{display:none}
-summary::after{content:"›";font-size:1.3em;line-height:1;transition:transform .2s}
-details[open] summary::after{transform:rotate(90deg)}
-details p{margin-top:6px}
-details b{color:var(--cream)}
-.boxes{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:28px}
-.box{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px 20px}
-.box h3{font-size:14px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-weight:700}
-.box ul{list-style:none;margin-top:10px;display:grid;gap:8px}
-.box li{font-family:var(--display);font-weight:700;font-size:clamp(24px,2.6vw,30px);line-height:1.15;display:flex;gap:10px;align-items:center}
-.box.req{background:linear-gradient(var(--card),var(--card)) padding-box,var(--hot) border-box;border:2px solid transparent}
+.teams{display:grid;gap:12px;margin-top:20px}
+.team{position:relative;overflow:hidden;background:var(--ivory);border-radius:20px;padding:18px 18px 14px;box-shadow:0 2px 0 rgba(42,33,29,.06)}
+.team.me{box-shadow:0 0 0 3px var(--forest)}
+.team .no{position:absolute;right:8px;top:-16px;font-family:var(--display);font-weight:800;font-style:normal;font-size:104px;line-height:1;color:rgba(92,21,32,.1)}
+.team h3{font-size:15px;letter-spacing:.2em;text-transform:uppercase;color:var(--cognac);font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-weight:800}
+.team .who{font-family:var(--display);font-weight:600;font-size:clamp(23px,2.6vw,28px);line-height:1.2;margin-top:4px;max-width:85%}
+.draw{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+.pill{display:inline-block;font-weight:700;font-size:18px;padding:7px 13px;border-radius:30px;border:1.5px solid var(--forest);color:var(--forest)}
+.pill.main{border:0;color:var(--ivory);background:var(--burg)}
+.plus{color:var(--soft);font-weight:700}
+.ideas{display:inline-block;margin-top:10px;color:var(--forest);font-weight:700;font-size:17px}
+.boxes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:22px}
+.box{background:var(--ivory);border-radius:20px;padding:16px 18px}
+.box h3{font-size:14px;letter-spacing:.2em;text-transform:uppercase;color:var(--soft);font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-weight:800}
+.box ul{list-style:none;margin-top:8px;display:grid;gap:6px}
+.box li{font-family:var(--display);font-weight:700;font-size:clamp(22px,2.4vw,27px);line-height:1.15}
+.box.req{background:var(--burg);color:var(--ivory)}
+.box.req h3{color:var(--sand)}
 @media(max-width:520px){.boxes{grid-template-columns:1fr}}
-.judges{list-style:none;display:flex;justify-content:space-between;gap:12px;margin-top:18px;max-width:520px}
+h3.sub{font-size:clamp(28px,3.4vw,34px);font-weight:800;margin-top:36px}
+.judges{list-style:none;display:flex;justify-content:space-between;gap:12px;margin-top:16px;max-width:520px}
 .judges li{flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:8px}
-.judges .av{display:block;width:100%;max-width:120px;border-radius:50%;box-shadow:0 0 0 3px var(--mint),0 0 24px rgba(25,230,160,.35);animation:bob 3.2s ease-in-out infinite}
+.judges .av{display:block;width:100%;max-width:116px;border-radius:50%;box-shadow:0 0 0 4px var(--ivory),0 0 0 6px var(--camel);animation:bob 3.2s ease-in-out infinite}
 .judges li:nth-child(2) .av{animation-delay:.4s}.judges li:nth-child(3) .av{animation-delay:.8s}
 @keyframes bob{50%{transform:translateY(-5px) rotate(-2deg)}}
 .judges svg{display:block;width:100%;height:auto}
-.judges b{font-family:var(--display);font-weight:600;font-size:26px}
-h3.sub{font-size:clamp(28px,3.4vw,36px);font-weight:800;margin-top:40px}
+.judges b{font-family:var(--display);font-weight:700;font-size:25px}
+.jnote{margin-top:14px;color:var(--soft);font-size:18px}
+
+/* inspiration */
+.insp-grid{display:grid;gap:12px;margin-top:20px}
+.insp{background:#fff;border-radius:20px;padding:16px 18px;border-top:5px solid var(--forest);box-shadow:0 6px 20px rgba(42,33,29,.07)}
+.insp:nth-child(n+6){border-top-color:var(--burg)}
+.insp header{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.insp h3{font-size:26px;font-weight:800}
+.insp header span{font-size:14px;font-weight:700;color:var(--cognac);text-align:right}
+.insp ul{list-style:none;margin-top:8px;display:grid;gap:9px}
+.insp li b{display:block;font-family:var(--display);font-weight:700;font-size:21px;line-height:1.2}
+.insp li span{color:var(--soft);font-size:17px}
+.insp.hit{animation:hit 1.6s ease-out}
+@keyframes hit{0%,40%{box-shadow:0 0 0 4px var(--camel)}}
+.plating{margin-top:22px;background:var(--burg);color:var(--ivory);border-radius:22px;padding:20px}
+.plating h3{font-size:26px;font-weight:800}
+.plating ul{list-style:none;margin-top:10px;display:grid;gap:10px}
+.plating li{display:flex;gap:12px;font-size:18px;line-height:1.4}
+.plating li i{font-style:normal;flex:none;width:26px;text-align:center}
+.plating b{color:var(--sand)}
 
 /* secret santa */
-.when{font-size:14px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:28px 0 12px}
+.when-lbl{font-size:14px;letter-spacing:.2em;text-transform:uppercase;color:var(--sand);font-weight:800;margin:26px 0 12px}
 ol.steps{list-style:none;display:grid;gap:14px}
-ol.steps li{display:flex;gap:16px;align-items:flex-start;font-size:clamp(20px,1.7vw,23px);line-height:1.4}
-ol.steps .n{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:20px;color:#fff;background:var(--red)}
-ol.steps.at .n{background:none;border:2px solid var(--mint);color:var(--mint)}
-ol.steps b{color:#fff}
-.mm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:26px}
-@media(max-width:360px){.mm small{letter-spacing:.1em}.mm div{padding:14px 14px}}
-.mm div{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px 20px}
-.mm small{display:block;font-size:14px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);font-weight:700}
-.mm b{font-family:var(--display);font-weight:800;font-size:34px}
-.fine{margin-top:18px;color:var(--soft);font-size:19px}
-
-/* schedule */
-.soon{margin-top:16px;border:2px dashed rgba(255,255,255,.22);border-radius:22px;padding:26px 22px;text-align:center}
-.soon b{display:block;font-family:var(--display);font-weight:800;font-size:clamp(30px,4vw,44px)}
-.soon span{color:var(--soft)}
-.sched{list-style:none;margin-top:14px;position:relative}
-.sched::before{content:"";position:absolute;left:94px;top:14px;bottom:14px;width:2px;background:linear-gradient(var(--mint),var(--red))}
-.sched li{display:flex;gap:44px;align-items:flex-start;padding:12px 0;position:relative}
-.sched li::before{content:"";position:absolute;left:88px;top:22px;width:14px;height:14px;border-radius:50%;background:var(--dark);border:3px solid var(--mint)}
-.sched li:last-child::before{border-color:var(--red);background:var(--red)}
-.sched time{flex:none;width:76px;text-align:right;font-family:var(--display);font-weight:800;font-size:26px;line-height:1.1}
-.sched time small{display:block;font-size:13px;letter-spacing:.18em;color:var(--muted);font-weight:700}
-.sched b{display:block;font-family:var(--display);font-weight:700;font-size:clamp(23px,2.4vw,28px);line-height:1.15}
-.sched span{color:var(--soft);font-size:18px}
-.sched li:last-child b{background:var(--hot);-webkit-background-clip:text;background-clip:text;color:transparent}
-@media(max-width:340px){.sched::before{left:70px}.sched li{gap:36px}.sched li::before{left:64px}.sched time{width:56px;font-size:21px}}
-footer{padding:56px 0 calc(40px + env(safe-area-inset-bottom));text-align:center;color:var(--muted);font-size:16px}
-footer a{color:var(--mint)}
+ol.steps li{display:flex;gap:16px;align-items:flex-start;font-size:clamp(20px,1.7vw,22px);line-height:1.4}
+ol.steps .n{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:20px;color:var(--forest);background:var(--sand)}
+ol.steps.at .n{background:none;border:2px solid var(--sand);color:var(--sand)}
+ol.steps b{color:var(--sand)}
+.mm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:24px}
+.mm div{background:rgba(243,238,227,.1);border-radius:18px;padding:14px 18px}
+.mm small{display:block;font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:rgba(243,238,227,.7);font-weight:700}
+.mm b{font-family:var(--display);font-weight:800;font-size:32px}
+.fine{margin-top:16px;color:rgba(243,238,227,.85);font-size:19px}
+footer{background:var(--choc);color:var(--cream);padding:40px 0 calc(40px + env(safe-area-inset-bottom));text-align:center;font-size:17px}
+footer a{color:var(--sand);font-weight:700}
 </style>
 </head>
 <body>
@@ -130,81 +167,92 @@ footer a{color:var(--mint)}
 <header class="hero">
   <div class="lantern" aria-hidden="true">🏮</div>
   <div class="wrap">
-    <p class="eyebrow">Our family Christmas · December 24</p>
-    <h1>It’s a <span class="hl">Kyoto</span> Christmas! <span class="em">🏮</span></h1>
+    <p class="eyebrow">Our family Christmas</p>
+    <h1>It’s a <em>Kyoto</em> Christmas!</h1>
     <p class="lede">Crispy, glossy, beautifully made: the way Japan celebrates.</p>
-    <p class="win">The votes are in</p>
+    <p class="when">🎄 Christmas Eve · Dec 24 · 7 PM</p>
   </div>
 </header>
 
-<nav class="tabs" aria-label="Sections">
-  <div class="wrap">
-    <a href="#outfits">👗 Outfits</a><a href="#cooketition">🍳 Cooketition</a><a href="#santa">🎁 Secret Santa</a><a href="#schedule">🕖 Schedule</a>
+<div class="wrap">
+  <div class="must">
+    <h2>Don’t forget</h2>
+    <ol>
+      <li><i>🕖</i><span><b>Be there by 7:00 PM.</b> Teams plate their dishes before judging at 7:30.</span></li>
+      <li><i>👕</i><span><b>Tops and bottoms in our colors only.</b><span class="mini"><i style="background:#5C1520"></i><i style="background:#2E4A3A"></i><i style="background:#6B7B3A"></i><i style="background:#E3D8C3"></i><i style="background:#F3EEE3"></i><i style="background:#CDB48A"></i><i style="background:#B0A798"></i><i style="background:#4A4A44"></i><i style="background:#C48A4A"></i><i style="background:#A65A1E"></i><i style="background:#5A3E3A"></i></span></span></li>
+      <li><i>🍳</i><span><b>Cook your team’s draw, Kyoto style.</b> Come with a <b>team name</b> and a <b>food name</b>.</span></li>
+      <li><i>🎁</i><span><b>Bring your Secret Santa gift,</b> wrapped, with your Bible story slip taped on.</span></li>
+      <li><i>📖</i><span><b>Be ready to read your passage</b> out loud before you hand it over.</span></li>
+    </ol>
   </div>
-</nav>
+
+  <div class="find">
+    <label for="who">Find your team</label>
+    <select id="who"><option value="">Choose your name…</option><optgroup label="Team 1 🦌"><option value="1">Bingbing</option><option value="1">Kathy</option><option value="1">Toto</option><option value="1">Me’an</option></optgroup><optgroup label="Team 2 ⛄"><option value="2">Johann</option><option value="2">Bren</option><option value="2">Bop</option><option value="2">Joelle</option></optgroup><optgroup label="Team 3 🎁"><option value="3">Maw</option><option value="3">Kitan</option><option value="3">Oshie</option><option value="3">Yzzie</option></optgroup><optgroup label="Team 4 🍪"><option value="4">Joseph</option><option value="4">Paula</option><option value="4">Paul</option><option value="4">Lucas</option></optgroup><optgroup label="Team 5 🔔"><option value="5">Nida</option><option value="5">Tata</option><option value="5">Mai Mai</option><option value="5">Let Let</option><option value="5">Micah</option></optgroup><optgroup label="The judges 👑"><option value="j">Lolo</option><option value="j">Benjo</option><option value="j">Keila</option></optgroup></select>
+    <div class="mine" id="mine" aria-live="polite"></div>
+  </div>
+</div>
+
+<nav class="tabs" aria-label="Sections"><div class="wrap">
+  <a href="#schedule">🕖 Schedule</a><a href="#outfits">👕 Outfits</a><a href="#cooketition">🍳 Cooketition</a><a href="#ideas">🏮 Japanese ideas</a><a href="#santa">🎁 Secret Santa</a>
+</div></nav>
 
 <main>
+<section id="schedule" class="dark"><div class="wrap">
+  <p class="eyebrow">Christmas Eve · December 24</p>
+  <h2>Schedule</h2>
+  <p class="short"><b>In short:</b> teams plate at 7, we eat at 8, gifts at 11:30.</p>
+  <ol class="sched"><li class=key><time>7:00<small>PM</small></time><div><b>Plate your dishes</b><span>Teams prep their food presentation</span></div></li><li><time>7:30<small>PM</small></time><div><b>Judging</b><span>Judges taste and score</span></div></li><li><time>8:00<small>PM</small></time><div><b>Dinner</b><span>Let’s eat! 🍽️</span></div></li><li><time>9:00<small>PM</small></time><div><b>Cleanup</b><span>Judges decide the winners</span></div></li><li><time>9:30<small>PM</small></time><div><b>Pictorial</b><span>+ the family photo, everyone in 📸</span></div></li><li><time>10:00<small>PM</small></time><div><b>Short message</b><span>+ Cooketition winners 🏆</span></div></li><li><time>10:30<small>PM</small></time><div><b>Games</b><span>Grab your phone 📱</span></div></li><li><time>11:30<small>PM</small></time><div><b>Secret Santa</b><span>Read, give, explain 🎁</span></div></li><li><time>12:00<small>MN</small></time><div><b>Merry Christmas!</b><span>🎄</span></div></li></ol>
+</div></section>
+
 <section id="outfits"><div class="wrap">
   <p class="eyebrow">Dress code</p>
   <h2>Our colors</h2>
-  <p class="rule"><i>👕</i>Tops and bottoms in these colors only.</p>
-  <h3 class="grp">Main</h3><ul class="sw"><li><span class="chip" style="background:#5C1520"></span><b>Burgundy</b><small>#5C1520</small></li><li><span class="chip" style="background:#2E4A3A"></span><b>Forest Green</b><small>#2E4A3A</small></li><li><span class="chip" style="background:#6B7B3A"></span><b>Olive</b><small>#6B7B3A</small></li><li><span class="chip" style="background:#E3D8C3"></span><b>Cream</b><small>#E3D8C3</small></li></ul><h3 class="grp">Neutrals</h3><ul class="sw"><li><span class="chip" style="background:#F3EEE3"></span><b>Ivory</b><small>#F3EEE3</small></li><li><span class="chip" style="background:#CDB48A"></span><b>Sand</b><small>#CDB48A</small></li><li><span class="chip" style="background:#B0A798"></span><b>Taupe</b><small>#B0A798</small></li><li><span class="chip" style="background:#4A4A44"></span><b>Charcoal</b><small>#4A4A44</small></li></ul><h3 class="grp">Warm browns</h3><ul class="sw"><li><span class="chip" style="background:#C48A4A"></span><b>Camel</b><small>#C48A4A</small></li><li><span class="chip" style="background:#A65A1E"></span><b>Cognac</b><small>#A65A1E</small></li><li><span class="chip" style="background:#5A3E3A"></span><b>Chocolate</b><small>#5A3E3A</small></li></ul>
+  <p class="short"><b>In short:</b> tops and bottoms in these colors only.</p>
+  <h3 class="grp">Main</h3><ul class="sw"><li><span class="chip" style="background:#5C1520"></span><b>Burgundy</b></li><li><span class="chip" style="background:#2E4A3A"></span><b>Forest Green</b></li><li><span class="chip" style="background:#6B7B3A"></span><b>Olive</b></li><li><span class="chip" style="background:#E3D8C3"></span><b>Cream</b></li></ul><h3 class="grp">Neutrals</h3><ul class="sw"><li><span class="chip" style="background:#F3EEE3"></span><b>Ivory</b></li><li><span class="chip" style="background:#CDB48A"></span><b>Sand</b></li><li><span class="chip" style="background:#B0A798"></span><b>Taupe</b></li><li><span class="chip" style="background:#4A4A44"></span><b>Charcoal</b></li></ul><h3 class="grp">Warm browns</h3><ul class="sw"><li><span class="chip" style="background:#C48A4A"></span><b>Camel</b></li><li><span class="chip" style="background:#A65A1E"></span><b>Cognac</b></li><li><span class="chip" style="background:#5A3E3A"></span><b>Chocolate</b></li></ul>
   <p class="tip">Wear it: greens &amp; cream as the base, burgundy as the star, browns to tie it together.</p>
 </div></section>
 
-<section id="cooketition"><div class="wrap">
+<section id="cooketition" class="tint"><div class="wrap">
   <p class="eyebrow">Cooketition · Part 3</p>
   <h2>Who’s cooking what</h2>
-  <p class="wins">The best food and dessert wins! 🏆</p>
-  <p class="note">Cook your draw, Kyoto Christmas style.</p>
+  <p class="short"><b>In short:</b> cook your two draws, Kyoto style. The best food and dessert wins! 🏆</p>
   <div class="teams">
-      <article class="team">
-        <i class="no" aria-hidden="true">1</i>
-        <h3><span>🦌</span> Team 1</h3>
-        <p class="who">Bingbing · Kathy · Toto · Me’an</p>
+      <article class="team" id="team1"><i class="no" aria-hidden="true">1</i>
+        <h3>🦌 Team 1</h3><p class="who">Bingbing · Kathy · Toto · Me’an</p>
         <div class="draw"><span class="pill main">🐔 Chicken</span><span class="plus">+</span><span class="pill">🍰 Dessert</span></div>
-        <details><summary>Need ideas?</summary><p><b>Chicken:</b> Karaage · Yakitori<br><b>Dessert:</b> Strawberry Christmas cake · Matcha anything</p></details>
+        <a class="ideas" href="#i-chicken">Japanese ideas for chicken ↓</a>
       </article>
-      <article class="team">
-        <i class="no" aria-hidden="true">2</i>
-        <h3><span>⛄</span> Team 2</h3>
-        <p class="who">Johann · Bren · Bop · Joelle</p>
+      <article class="team" id="team2"><i class="no" aria-hidden="true">2</i>
+        <h3>⛄ Team 2</h3><p class="who">Johann · Bren · Bop · Joelle</p>
         <div class="draw"><span class="pill main">🐷 Pork</span><span class="plus">+</span><span class="pill">🍿 Snack</span></div>
-        <details><summary>Need ideas?</summary><p><b>Pork:</b> Tonkatsu · Gyoza<br><b>Snack:</b> Takoyaki · Onigiri</p></details>
+        <a class="ideas" href="#i-pork">Japanese ideas for pork ↓</a>
       </article>
-      <article class="team">
-        <i class="no" aria-hidden="true">3</i>
-        <h3><span>🎁</span> Team 3</h3>
-        <p class="who">Maw · Kitan · Oshie · Yzzie</p>
+      <article class="team" id="team3"><i class="no" aria-hidden="true">3</i>
+        <h3>🎁 Team 3</h3><p class="who">Maw · Kitan · Oshie · Yzzie</p>
         <div class="draw"><span class="pill main">🥦 Vegetables</span><span class="plus">+</span><span class="pill">🍰 Dessert</span></div>
-        <details><summary>Need ideas?</summary><p><b>Vegetables:</b> Korokke · Vegetable tempura<br><b>Dessert:</b> Strawberry Christmas cake · Matcha anything</p></details>
+        <a class="ideas" href="#i-vegetables">Japanese ideas for vegetables ↓</a>
       </article>
-      <article class="team">
-        <i class="no" aria-hidden="true">4</i>
-        <h3><span>🍪</span> Team 4</h3>
-        <p class="who">Joseph · Paula · Paul · Lucas</p>
+      <article class="team" id="team4"><i class="no" aria-hidden="true">4</i>
+        <h3>🍪 Team 4</h3><p class="who">Joseph · Paula · Paul · Lucas</p>
         <div class="draw"><span class="pill main">🐮 Beef</span><span class="plus">+</span><span class="pill">🍰 Dessert</span></div>
-        <details><summary>Need ideas?</summary><p><b>Beef:</b> Hamburg steak · Gyudon-style beef<br><b>Dessert:</b> Strawberry Christmas cake · Matcha anything</p></details>
+        <a class="ideas" href="#i-beef">Japanese ideas for beef ↓</a>
       </article>
-      <article class="team">
-        <i class="no" aria-hidden="true">5</i>
-        <h3><span>🔔</span> Team 5</h3>
-        <p class="who">Nida · Tata · Mai Mai · Let Let · Micah</p>
+      <article class="team" id="team5"><i class="no" aria-hidden="true">5</i>
+        <h3>🔔 Team 5</h3><p class="who">Nida · Tata · Mai Mai · Let Let · Micah</p>
         <div class="draw"><span class="pill main">🐟 Seafood</span><span class="plus">+</span><span class="pill">🍿 Snack</span></div>
-        <details><summary>Need ideas?</summary><p><b>Seafood:</b> Salmon teriyaki · Ebi tempura<br><b>Snack:</b> Takoyaki · Onigiri</p></details>
+        <a class="ideas" href="#i-seafood">Japanese ideas for seafood ↓</a>
       </article>
   </div>
-
   <div class="boxes">
     <div class="box req"><h3>Required</h3><ul><li>🏷️ Team name</li><li>🍽️ Food name</li></ul></div>
     <div class="box"><h3>Judged on</h3><ul><li>😋 Taste</li><li>✨ Presentation</li><li>💡 Creativity</li></ul></div>
   </div>
-
   <h3 class="sub">The judges</h3>
   <ul class="judges"><li><span class="av"><svg viewBox="0 0 200 200" role="img" aria-label="Lolo">
 <defs><clipPath id="jl"><circle cx="100" cy="100" r="100"/></clipPath></defs>
 <g clip-path="url(#jl)">
-<rect width="200" height="200" fill="#4A0F24"/><g transform="translate(100 112) scale(1.16) translate(-100 -112)">
+<rect width="200" height="200" fill="#5C1520"/><g transform="translate(100 112) scale(1.16) translate(-100 -112)">
 <path d="M26 200 C30 166 62 151 100 151 C138 151 170 166 174 200 Z" fill="#F2E6CC"/>
 <path d="M86 151 L100 172 L114 151" fill="none" stroke="#d9c9a6" stroke-width="3" stroke-linejoin="round"/>
 <path d="M100 172 L100 200" stroke="#d9c9a6" stroke-width="2"/>
@@ -231,7 +279,7 @@ footer a{color:var(--mint)}
 </g></g></svg></span><b>Lolo</b></li><li><span class="av"><svg viewBox="0 0 200 200" role="img" aria-label="Benjo">
 <defs><clipPath id="jb"><circle cx="100" cy="100" r="100"/></clipPath></defs>
 <g clip-path="url(#jb)">
-<rect width="200" height="200" fill="#0B3B2E"/><g transform="translate(100 112) scale(1.16) translate(-100 -112)">
+<rect width="200" height="200" fill="#2E4A3A"/><g transform="translate(100 112) scale(1.16) translate(-100 -112)">
 <path d="M26 200 C30 166 62 151 100 151 C138 151 170 166 174 200 Z" fill="#2F4A7A"/>
 <path d="M84 151 L100 166 L116 151 L112 147 L100 158 L88 147 Z" fill="#E9E2D3"/>
 <circle cx="100" cy="176" r="2.2" fill="#E9E2D3"/><circle cx="100" cy="188" r="2.2" fill="#E9E2D3"/>
@@ -252,7 +300,7 @@ footer a{color:var(--mint)}
 </g></g></svg></span><b>Benjo</b></li><li><span class="av"><svg viewBox="0 0 200 200" role="img" aria-label="Keila">
 <defs><clipPath id="jk"><circle cx="100" cy="100" r="100"/></clipPath></defs>
 <g clip-path="url(#jk)">
-<rect width="200" height="200" fill="#2A1450"/><g transform="translate(100 112) scale(1.16) translate(-100 -112)">
+<rect width="200" height="200" fill="#5A3E3A"/><g transform="translate(100 112) scale(1.16) translate(-100 -112)">
 <path d="M52 104 C46 56 76 38 100 38 C126 38 156 56 148 106 L152 176 C138 184 124 180 120 170 L80 170 C76 180 62 184 48 176 Z" fill="#2B1A14"/>
 <path d="M26 200 C30 166 62 151 100 151 C138 151 170 166 174 200 Z" fill="#9A8FD8"/>
 <path d="M78 152 C84 166 116 166 122 152" fill="none" stroke="#7d71c2" stroke-width="5" stroke-linecap="round"/>
@@ -273,19 +321,53 @@ footer a{color:var(--mint)}
 <path d="M89 122 Q100 132 111 122" fill="#fff" stroke="#9c3b4a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
 <g transform="translate(96 50) rotate(-14)"><path d="M-17 0 L-19 -17 L-9 -8 L0 -22 L9 -8 L19 -17 L17 0 Z" fill="#E2B86B" stroke="#7a5a1e" stroke-width="2" stroke-linejoin="round"/><circle cx="0" cy="-22" r="2.6" fill="#E8505B"/><circle cx="-19" cy="-17" r="2.2" fill="#F5EFE6"/><circle cx="19" cy="-17" r="2.2" fill="#F5EFE6"/></g>
 </g></g></svg></span><b>Keila</b></li></ul>
+  <p class="jnote">No criteria beyond those three. Just what they like the most!</p>
 </div></section>
 
-<section id="santa"><div class="wrap">
+<section id="ideas"><div class="wrap">
+  <p class="eyebrow">Kyoto Christmas</p>
+  <h2>Japanese ideas</h2>
+  <p class="short"><b>In short:</b> pick one, twist it, or invent your own. Just make it feel Japanese.</p>
+  <div class="insp-grid">
+      <article class="insp" id="i-chicken"><header><h3>🐔 Chicken</h3><span>Team 1</span></header>
+        <ul><li><b>Karaage</b><span>Crispy soy-and-ginger fried chicken bites</span></li><li><b>Chicken katsu</b><span>Panko-crusted cutlet, sliced, with katsu sauce</span></li><li><b>Teriyaki chicken</b><span>Glossy sweet-soy thigh, sliced</span></li></ul></article>
+      <article class="insp" id="i-pork"><header><h3>🐷 Pork</h3><span>Team 2</span></header>
+        <ul><li><b>Tonkatsu</b><span>Golden panko pork cutlet with shredded cabbage</span></li><li><b>Shogayaki</b><span>Ginger pork, the Japanese home-cooking classic</span></li><li><b>Gyoza</b><span>Pan-fried pork dumplings with a dipping sauce</span></li></ul></article>
+      <article class="insp" id="i-beef"><header><h3>🐮 Beef</h3><span>Team 4</span></header>
+        <ul><li><b>Gyudon-style beef</b><span>Thin beef simmered sweet with onions</span></li><li><b>Hamburg steak</b><span>Juicy beef patty in a rich glossy sauce</span></li><li><b>Wafu steak</b><span>Sliced steak with garlic-soy sauce</span></li></ul></article>
+      <article class="insp" id="i-seafood"><header><h3>🐟 Seafood</h3><span>Team 5</span></header>
+        <ul><li><b>Ebi fry</b><span>Panko shrimp, tails off for easy eating</span></li><li><b>Salmon teriyaki</b><span>Glazed, flaky, boneless</span></li><li><b>Tuna tataki</b><span>Seared tuna sliced thin. A nod to GenSan!</span></li></ul></article>
+      <article class="insp" id="i-vegetables"><header><h3>🥦 Vegetables</h3><span>Team 3</span></header>
+        <ul><li><b>Vegetable tempura</b><span>Light, crisp batter on seasonal vegetables</span></li><li><b>Korokke</b><span>Golden potato croquettes</span></li><li><b>Nasu dengaku</b><span>Eggplant with a sweet miso glaze</span></li></ul></article>
+      <article class="insp" id="i-dessert"><header><h3>🍰 Dessert</h3><span>Team 1, Team 3, Team 4</span></header>
+        <ul><li><b>Japanese Christmas cake</b><span>Strawberry shortcake: THE Japanese Christmas dessert</span></li><li><b>Matcha roll cake</b><span>Soft green-tea sponge, cream swirl</span></li><li><b>Purin</b><span>Japanese custard pudding, leche flan’s cousin</span></li></ul></article>
+      <article class="insp" id="i-snack"><header><h3>🍿 Snack</h3><span>Team 2, Team 5</span></header>
+        <ul><li><b>Onigiri</b><span>Rice balls with a filling, wrapped in nori</span></li><li><b>Okonomiyaki bites</b><span>Savory cabbage pancakes with mayo and sauce</span></li><li><b>Dango</b><span>Sweet glazed rice dumplings on skewers</span></li></ul></article>
+  </div>
+  <div class="plating">
+    <h3>Make it look Kyoto</h3>
+    <ul>
+      <li><i>🍱</i><span><b>Small and neat.</b> Arrange it like a bento: portions in rows, nothing piled high.</span></li>
+      <li><i>🌿</i><span><b>Finish it.</b> Sesame seeds, sliced spring onion, nori strips or pickled ginger.</span></li>
+      <li><i>🍓</i><span><b>Red and white is Japanese Christmas.</b> Strawberries, cream, a red plate or napkin.</span></li>
+      <li><i>🥢</i><span><b>Easy to eat.</b> No bones, no shells. Bite-size beats big.</span></li>
+      <li><i>🏷️</i><span><b>Name it.</b> A food name is required, and a Japanese-inspired one wins hearts.</span></li>
+    </ul>
+  </div>
+</div></section>
+
+<section id="santa" class="dark"><div class="wrap">
   <p class="eyebrow">With a Bible-story twist</p>
   <h2>Secret Santa</h2>
-  <p class="when">Before the party</p>
+  <p class="short"><b>In short:</b> one name, one Bible story, one gift that connects them. No minimum, no maximum.</p>
+  <p class="when-lbl">Before the party</p>
   <ol class="steps">
     <li><span class="n">1</span><span>Draw two slips: one <b>name</b>, one <b>Bible story</b>. Keep both a secret.</span></li>
     <li><span class="n">2</span><span>Look up your passage in the <b>NIV</b> and read it.</span></li>
     <li><span class="n">3</span><span>Find a gift that connects to the story. Literal, clever, or a stretch — your call.</span></li>
     <li><span class="n">4</span><span>Wrap it and tape your story slip to the gift.</span></li>
   </ol>
-  <p class="when">At the party</p>
+  <p class="when-lbl">At the party</p>
   <ol class="steps at">
     <li><span class="n">5</span><span>Read your passage out loud.</span></li>
     <li><span class="n">6</span><span>Hand over the gift and explain the connection.</span></li>
@@ -293,14 +375,30 @@ footer a{color:var(--mint)}
   <div class="mm"><div><small>Minimum</small><b>None</b></div><div><small>Maximum</small><b>None</b></div></div>
   <p class="fine">Drew your own name? Put it back and draw again.</p>
 </div></section>
-
-<section id="schedule"><div class="wrap">
-  <p class="eyebrow">Christmas Eve · December 24</p>
-  <h2>Schedule</h2>
-  <ol class="sched"><li><time>7:00<small>PM</small></time><div><b>Plate your dishes</b><span>Teams prep their food presentation</span></div></li><li><time>7:30<small>PM</small></time><div><b>Judging</b><span>Judges taste and score</span></div></li><li><time>8:00<small>PM</small></time><div><b>Dinner</b><span>Let’s eat! 🍽️</span></div></li><li><time>9:00<small>PM</small></time><div><b>Cleanup</b><span>Judges decide the winners</span></div></li><li><time>9:30<small>PM</small></time><div><b>Pictorial</b><span>+ the family photo, everyone in 📸</span></div></li><li><time>10:00<small>PM</small></time><div><b>Short message</b><span>+ Cooketition winners 🏆</span></div></li><li><time>10:30<small>PM</small></time><div><b>Games</b><span>One game per family 🎲</span></div></li><li><time>11:30<small>PM</small></time><div><b>Secret Santa</b><span>Read, give, explain 🎁</span></div></li><li><time>12:00<small>MN</small></time><div><b>Merry Christmas!</b><span>🎄</span></div></li></ol>
-</div></section>
 </main>
 
 <footer><div class="wrap">Missed the tour? <a href="tour.html">Watch it here</a></div></footer>
+
+<script>
+(function(){
+  var T=[{e:"🦌",names:["Bingbing", "Kathy", "Toto", "Me’an"],main:"Chicken",side:"Dessert"},{e:"⛄",names:["Johann", "Bren", "Bop", "Joelle"],main:"Pork",side:"Snack"},{e:"🎁",names:["Maw", "Kitan", "Oshie", "Yzzie"],main:"Vegetables",side:"Dessert"},{e:"🍪",names:["Joseph", "Paula", "Paul", "Lucas"],main:"Beef",side:"Dessert"},{e:"🔔",names:["Nida", "Tata", "Mai Mai", "Let Let", "Micah"],main:"Seafood",side:"Snack"}], E={"Pork": "🐷", "Beef": "🐮", "Chicken": "🐔", "Seafood": "🐟", "Vegetables": "🥦", "Dessert": "🍰", "Snack": "🍿"};
+  var sel=document.getElementById('who'), out=document.getElementById('mine');
+  function slug(k){return 'i-'+k.toLowerCase();}
+  function show(){
+    var o=sel.options[sel.selectedIndex], v=sel.value, name=o?o.text:'';
+    document.querySelectorAll('.team.me').forEach(function(e){e.classList.remove('me')});
+    if(!v){out.innerHTML='';return;}
+    if(v==='j'){out.innerHTML='<b>'+name+', you’re a judge! 👑</b><br>Score every team on taste, presentation and creativity at 7:30.';return;}
+    var t=T[+v-1], mates=t.names.filter(function(n){return n!==name});
+    out.innerHTML='You’re on <b>Team '+v+' '+t.e+'</b> with '+mates.join(', ')+'.<br>You’re cooking:<div class="draw"><span class="pill main">'+E[t.main]+' '+t.main+'</span><span class="plus">+</span><span class="pill">'+E[t.side]+' '+t.side+'</span></div><a href="#'+slug(t.main)+'">Japanese ideas for your draw ↓</a>';
+    var card=document.getElementById('team'+v); if(card) card.classList.add('me');
+  }
+  sel.addEventListener('change',function(){try{localStorage.setItem('kyoto-me',sel.selectedIndex)}catch(e){} show();});
+  try{var i=localStorage.getItem('kyoto-me'); if(i) sel.selectedIndex=+i;}catch(e){}
+  show();
+  // flash the idea card you jumped to
+  window.addEventListener('hashchange',function(){var el=document.getElementById(location.hash.slice(1)); if(el&&el.classList.contains('insp')){el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit');}});
+})();
+</script>
 </body>
 </html>
