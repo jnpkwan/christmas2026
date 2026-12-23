@@ -11,7 +11,7 @@
       },
       "ans": { "$key": { "$pid": { ".write": true } } },
       "tap": { "$key": { "$pid": { ".write": true, ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 400" } } },
-      "subs": { "$key": { "$pid": { ".write": "!data.exists()", ".validate": "newData.child('text').isString() && newData.child('text').val().length <= 100" } } }
+      "draw": { "$key": { "$pid": { ".write": true, ".validate": "newData.child('d').isString() && newData.child('d').val().length <= 20000" } } }
     }
   }
 }

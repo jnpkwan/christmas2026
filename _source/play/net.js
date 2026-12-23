@@ -21,6 +21,7 @@ function firebaseNet() {
     set: (p, v) => set(r(p), v),
     update: (p, v) => update(r(p), v),
     remove: (p) => remove(r(p)),
+    onConn: (cb) => onValue(ref(db, '.info/connected'), (s) => cb(!!s.val())),
     app
   };
 }
@@ -58,6 +59,7 @@ function localNet() {
     set(p, v) { commit(() => put(p, v)); return Promise.resolve(); },
     update(p, obj) { commit(() => Object.entries(obj).forEach(([k, v]) => put(p ? `${p}/${k}` : k, v))); return Promise.resolve(); },
     remove(p) { commit(() => put(p, null)); return Promise.resolve(); },
+    onConn: (cb) => cb(true),
     app: null
   };
 }

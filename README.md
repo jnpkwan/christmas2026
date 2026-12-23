@@ -19,7 +19,8 @@
 
 ## Game night
 
-- Questions, prompts, emoji puzzles, teams and timings are all in `play/content.js`. Edit and push; no rebuild needed.
+- The lineup: Categories, Tap Race (whack-a-mole), Most Likely To, Spy (everyone draws, one person has a different word).
+- Categories, prompts, spy words, avatars, teams, points and timings are all in `play/content.js`. Edit and push; bump its `?v=` number in `play/index.html` and `play/host.html` so phones pick it up.
 - Until `play/config.js` has Firebase settings, it runs in demo mode on one computer: open `play/host.html`, press **Add pretend players**, and open `play/` in another tab to play along.
-- Host controls: **Next** (or → / Space), **‹** (or ←), the jump menu, **New game** (two taps, wipes scores). Press **f** for full screen.
+- Host controls: **Next** (or → / Space), **‹** (or ←), the jump menu (picking a round there replays it from scratch), **New game** (two taps, wipes scores). Press **f** for full screen.
 - Firebase (when ready): create a project, add a Realtime Database, turn on Google sign-in, add your github.io domain to authorized domains, paste the web app settings into `play/config.js`, and paste `play/database.rules.json` into the database rules with your email in place of HOST_EMAIL.

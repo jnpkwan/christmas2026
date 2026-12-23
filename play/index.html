@@ -3,21 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0A0B1E">
+<meta name="theme-color" content="#1A2C22">
 <title>Game Night</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <style>
 /* VOICE: friendly game buzzer. One thing to do per screen, huge buttons.
    LAYOUT: one phone column. A slim header with your team, name and points; the rest is the current action.
-   COLOUR and TYPE: midnight ink, your team color, four answer colors. Bricolage Grotesque. */
+   COLOUR and TYPE: the family outfit palette, as in the party guide: deep forest, your team color, four answer colors. Bricolage Grotesque. */
 @font-face{font-family:"Bricolage Grotesque";src:url("../fonts/bricolage.woff2") format("woff2");font-weight:200 800;font-display:swap}
-:root{--dark:#0A0B1E;--card:#15163A;--line:rgba(255,255,255,.14);--cream:#FBF7F2;--soft:#D6D2E6;--muted:#A9A4C2;--red:#FF2D55;--mint:#19E6A0;--team:#FF2D55;
---hot:linear-gradient(100deg,#FF2D55 0%,#FF5F7E 45%,#FF9E7A 100%);--display:"Bricolage Grotesque",-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+:root{--dark:#1A2C22;--card:#26402F;--line:rgba(243,238,227,.18);--cream:#F3EEE3;--soft:#E3D8C3;--muted:#B9B2A0;--red:#94283A;--rose:#EBA39B;--sand:#DCC49B;--team:#94283A;
+--hot:linear-gradient(100deg,#7C1D2D 0%,#94283A 55%,#A65A1E 100%);--barfill:linear-gradient(100deg,#C48A4A,#E2B86B);--display:"Bricolage Grotesque",-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+body::before{content:"";position:fixed;inset:0;z-index:-1;opacity:.07;pointer-events:none;
+  background-image:radial-gradient(circle at 50% 100%,transparent 0 9px,#F3EEE3 9px 11px,transparent 11px 17px,#F3EEE3 17px 19px,transparent 19px 25px,#F3EEE3 25px 27px,transparent 27px),
+                   radial-gradient(circle at 50% 100%,transparent 0 9px,#F3EEE3 9px 11px,transparent 11px 17px,#F3EEE3 17px 19px,transparent 19px 25px,#F3EEE3 25px 27px,transparent 27px);
+  background-size:56px 28px;background-position:0 0,28px 14px;-webkit-mask-image:linear-gradient(200deg,#000 5%,transparent 60%);mask-image:linear-gradient(200deg,#000 5%,transparent 60%)}
+.offline{position:fixed;top:0;left:0;right:0;z-index:20;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;text-align:center;font-weight:700;color:#2A211D;background:#E2B86B}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{min-height:100%}
 body{background:radial-gradient(80% 50% at 100% 0%,color-mix(in srgb,var(--team) 30%,transparent),transparent 65%),var(--dark);background-color:var(--dark);color:var(--cream);font:19px/1.4 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh;min-height:100dvh}
 h1{font-family:var(--display);font-weight:800;letter-spacing:-.02em;line-height:1.05;font-size:36px;margin-bottom:18px}
-.eyebrow{font-size:14px;letter-spacing:.22em;text-transform:uppercase;color:var(--mint);font-weight:700;margin-bottom:8px}
+.eyebrow{font-size:14px;letter-spacing:.22em;text-transform:uppercase;color:var(--sand);font-weight:700;margin-bottom:8px}
 #app{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
 .pad{padding:calc(28px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom))}
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
@@ -28,9 +33,10 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .team-btn .te{font-size:32px}
 .team-btn b{display:block;font-family:var(--display);font-size:22px;font-weight:800}
 .team-btn small{display:block;color:var(--muted);font-size:15px;margin-top:2px}
-.back{background:none;color:var(--mint);font-weight:700;padding:6px 0;margin-bottom:12px}
+.back{background:none;color:var(--sand);font-weight:700;padding:6px 0;margin-bottom:12px}
 .names{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .name-btn{background:var(--card);border:1.5px solid var(--line);border-radius:16px;min-height:72px;font-family:var(--display);font-weight:700;font-size:23px}
+.name-btn small{display:block;font:600 14px/1.2 -apple-system,Roboto,Arial,sans-serif;color:var(--sand);margin-top:4px}
 .name-btn:active,.team-btn:active,.nm-btn:active{transform:scale(.97)}
 .or{margin:24px 0 8px;color:var(--muted)}
 .other{display:flex;gap:8px}
@@ -50,14 +56,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .wait .big small{font-size:20px;color:var(--soft);font-weight:600}
 .wait p{color:var(--soft);font-size:20px;max-width:18em}
 
-/* quiz */
-.quiz{flex:1;display:flex;flex-direction:column;gap:12px}
 .qtext{font-family:var(--display);font-weight:700;font-size:22px;line-height:1.2}
-.qemoji{font-size:56px;text-align:center}
-.quiz .opts{flex:1;display:grid;grid-template-rows:repeat(4,1fr);gap:10px;min-height:340px}
-.opt{display:flex;align-items:center;gap:12px;background:var(--c);color:#fff;border-radius:18px;padding:12px 18px;text-align:left;font-weight:700;font-size:21px;line-height:1.2;box-shadow:0 6px 0 rgba(0,0,0,.25)}
-.opt .sh{font-size:26px;width:30px;text-align:center}
-.opt:active{transform:translateY(3px);box-shadow:0 3px 0 rgba(0,0,0,.25)}
 
 /* votes */
 .vote{display:flex;flex-direction:column;gap:14px}
@@ -70,23 +69,51 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .write textarea{font:inherit;font-size:20px;color:var(--cream);background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:14px;resize:none}
 .write button{background:var(--hot);color:#fff;font-weight:800;font-size:21px;border-radius:16px;min-height:60px}
 .hint{color:var(--muted);font-size:16px}
-.cat .letter{align-self:center;width:118px;height:118px;border-radius:28px;display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:76px;color:#fff;background:var(--hot);box-shadow:0 12px 40px rgba(255,45,85,.4)}
+.cat .letter{align-self:center;width:118px;height:118px;border-radius:28px;display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:76px;color:#fff;background:var(--hot);box-shadow:0 12px 40px rgba(0,0,0,.35)}
 .write input{font:inherit;font-size:22px;color:var(--cream);background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:16px}
 
-/* tap */
-.tap{flex:1;margin:4px 0;border-radius:32px;background:rgba(255,255,255,.08);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;min-height:60vh}
-.tap.on{background:var(--team);box-shadow:0 0 60px color-mix(in srgb,var(--team) 60%,transparent)}
-.tap span{font-family:var(--display);font-weight:800;font-size:40px}
-.tap b{font-family:var(--display);font-weight:800;font-size:88px;line-height:1}
-.tap.pop{animation:pop .12s ease-out}
-@keyframes pop{50%{transform:scale(.97)}}
+/* join: avatars */
+.avatars{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:10px}
+.avatars button{aspect-ratio:1;font-size:36px;line-height:1;background:var(--card);border:1.5px solid var(--line);border-radius:18px}
+.avatars button:disabled{opacity:.18}
+
+/* tap race: whack-a-mole */
+.whack{flex:1;display:flex;flex-direction:column;gap:14px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.wh{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--display);font-weight:800;font-size:26px}
+.wh b{font-size:56px;line-height:1;color:var(--sand)}
+.holes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:auto 0;touch-action:none}
+.hole{position:relative;aspect-ratio:1;border-radius:26px;overflow:hidden;background:#101C16;box-shadow:inset 0 10px 22px rgba(0,0,0,.6);touch-action:none}
+.mole{position:absolute;left:8%;right:8%;bottom:-2%;height:92%;transform:translateY(105%);transition:transform .11s ease-out;pointer-events:none}
+.mole svg{width:100%;height:100%;display:block}
+.hole.up .mole{transform:none}
+.hole.hit{background:var(--team)}
+.holes.stun{opacity:.4}
+
+/* spy: drawing and gallery */
+.card{display:block;background:#F3EEE3;border-radius:16px;overflow:hidden}
+.drawing{display:block;width:100%;height:100%}
+.drawing polyline{fill:none;stroke:#2A211D;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.sketch{display:flex;flex-direction:column;gap:12px}
+.word{text-align:center;background:var(--card);border-radius:16px;padding:10px 12px}
+.word.spy{background:var(--red)}
+.word small{display:block;font-size:16px;color:var(--soft)}
+.word b{font-family:var(--display);font-weight:800;font-size:30px;line-height:1.15}
+#pad{width:min(100%,56vh);aspect-ratio:1;margin:0 auto;touch-action:none;cursor:crosshair}
+.tools{display:grid;grid-template-columns:1fr 1fr 1.6fr;gap:10px}
+.tools button,.cast{background:var(--card);border:1.5px solid var(--line);border-radius:16px;min-height:56px;font-weight:700}
+.tools .go,.cast{background:var(--hot);border-color:transparent;color:#fff;font-weight:800;font-size:20px}
+.pics .pic{background:none;border-radius:18px;padding:5px;font-weight:700;border:3px solid transparent}
+.pics .card{aspect-ratio:1;margin-bottom:5px}
+.pics .pic.on{border-color:var(--sand)}
+.cast{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.cast:disabled{background:var(--card);color:var(--soft)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
 <body>
 <div id="app"></div>
-<script src="content.js?v=1"></script>
-<script src="config.js?v=1"></script>
-<script src="js/phone.js?v=1"></script>
+<script src="content.js?v=2"></script>
+<script src="config.js?v=2"></script>
+<script src="js/phone.js?v=2"></script>
 </body>
 </html>
