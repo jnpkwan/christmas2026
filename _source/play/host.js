@@ -4,7 +4,7 @@ import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signO
 import { net } from './net.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
 import { makeArena, makeFx, snow, flyFrom, countUp } from './motion.js';
-import { makeBoard, inkOf } from './board.js';
+import { linesOf, drawingSVG } from './draw.js';
 import { G, esc, buildSteps, gamesOf, ranking, leaders, themeOf, teamOf, legDone, fmt, catGroups, voteGroups, keepAwake, watchConnection, av } from './common.js';
 
 const $ = (id) => document.getElementById(id);
@@ -22,7 +22,7 @@ const fx = makeFx($('fx')), arena = makeArena((x, y) => fx.burst(x, y));
 snow($('snow'));
 let showLive = G.showLive !== false, came = {}; // came = where the floating things were when the screen changed
 
-let board = null, drawKey = '', drawOff = null; // Spy: the shared canvas, and the round it follows
+let drawKey = '', drawOff = null; // Spy: the round whose drawings are being followed
 let raf = 0;
 function schedule() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); }); }
 
@@ -224,7 +224,6 @@ setInterval(() => {
   if (s.type === 'spy' && st.phase === 'draw' && (now > st.t0 + st.limit + 1500 || (n && doneCount() >= n))) startVote();
   if (s.type === 'spy' && st.phase === 'vote' && (left <= 0 || (n && alive >= n))) reveal();
   if (s.type === 'relay' && st.phase === 'go') { tickRelay(); if (now > st.t0 + st.limit) finishRelay(); }
-  if (s.type === 'spy' && board) tickSpy(now);
   if (bots) botTick(s, now);
 }, 250);
 const readyCount = () => Object.entries(draws[cur().key] || {}).filter(([pid, v]) => v && v.ready && players[pid]).length;
@@ -235,7 +234,7 @@ const doneCount = () => Object.entries(draws[cur().key] || {}).filter(([pid, v])
 function followDrawing(k) {
   if (k === drawKey) return;
   drawKey = k; if (drawOff) drawOff(); drawOff = null; draws = {};
-  if (k) drawOff = net.slow(`draw/${k}`, (v) => { draws = { [k]: v || {} }; if (board) board.sync(draws[k], players); schedule(); }, 80);
+  if (k) drawOff = net.slow(`draw/${k}`, (v) => { draws = { [k]: v || {} }; schedule(); }, 80);
 }
 function render() {
   if (!user) return;
@@ -264,7 +263,7 @@ function where(s) {
 
 function build(s) {
   const el = $('stage');
-  came = arena.where(); arena.clear(); board = null; spot = null;
+  came = arena.where(); arena.clear();
   const ph = st ? st.phase : 'show';
   document.body.dataset.type = s.type;
   document.body.dataset.theme = themeOf(s);
@@ -314,21 +313,21 @@ function build(s) {
     if (ph === 'secret') {
       el.innerHTML = `<div class="q live"><p class="eyebrow">Spy · Round ${s.n} <span class="tally"><b id="inCount">0</b> ready</span></p><h1 class="prompt">One of you is the spy 🕵️</h1>
         <p class="lede">Hide your phone and tap your card. It tells you your word, and whether the spy is you.</p><div class="arena" id="arena"></div></div>`;
-    } else if (ph === 'draw' || ph === 'vote') {
-      const v = ph === 'vote';
-      el.innerHTML = `<div class="q live duel-q"><p class="eyebrow">Spy · Round ${s.n} <span class="tally"><b id="inCount">0</b> ${v ? 'voted' : 'done'}</span></p>
-        <h2 class="prompt sm">${v ? 'Who’s the spy?' : 'Everyone, draw your word here!'}</h2>
-        <div class="duel" id="duel"><div class="legend" id="legL"></div><div class="card" id="board"></div><div class="legend" id="legR"></div></div></div>`;
-      fitBoard(); newBoard(s); legend();
+    } else if (ph === 'draw') {
+      el.innerHTML = `<div class="q live"><p class="eyebrow">Spy · Round ${s.n} <span class="tally"><b id="inCount">0</b> done</span></p><h1 class="prompt">Draw your word on your phone!</h1>
+        <p class="lede">One of you has a different word. The drawings go up when everyone’s done.</p><div class="arena" id="arena"></div></div>`;
+    } else if (ph === 'vote') {
+      el.innerHTML = `<div class="q live"><p class="eyebrow">Spy · Round ${s.n} <span class="tally"><b id="inCount">0</b> voted</span></p><h2 class="prompt sm spyq">Who’s the spy? <small>Click a drawing to enlarge it</small></h2><div class="gallery" id="gallery"></div></div>`;
+      gallery();
+      flyFrom([...document.querySelectorAll('.gallery figure')], (e) => came[e.dataset.p]);
     } else {
       const sp = players[st.spy], w = words(), t = tally(good(s.key)), caught = spyCaught(t);
       const rows = Object.entries(t).filter(([pid]) => players[pid]).sort((a, b) => b[1] - a[1]).slice(0, 4)
         .map(([pid, v]) => ({ label: `${av(players[pid])} ${esc(players[pid].name)}${pid === st.spy ? ' 🕵️' : ''}`, v, valText: `${v} vote${v === 1 ? '' : 's'}`, color: pid === st.spy ? 'var(--barfill)' : 'var(--dim)' }));
-      el.innerHTML = `<div class="unmask"><div class="card big" id="board"></div>
+      el.innerHTML = `<div class="unmask"><div class="card big draws">${drawingSVG(linesOf((draws[s.key] || {})[st.spy]))}</div>
         <div>${head}<h1>${sp ? `${av(sp)} ${esc(sp.name)}` : 'Nobody'} was the spy!</h1>
         <p class="stamp">${caught ? 'Caught!' : 'Got away!'}</p>
         <p class="lede">Everyone drew <b>${esc(w.all)}</b>. The spy drew <b>${esc(w.spy)}</b>.</p><div class="bars" id="bars">${rows.length ? barsHTML(rows, rows[0].v) : ''}</div></div></div>`;
-      newBoard(s); setTimeout(() => board && board.show(st.spy), 700);
       race(); setTimeout(() => boom('.unmask .big', 70, 2), 1300);
     }
   } else if (s.type === 'board') {
@@ -347,35 +346,30 @@ function build(s) {
   if (!(s.type === 'cat' && ph === 'reveal')) $('merge').hidden = true;
 }
 
-/* ---------- spy: the shared canvas ---------- */
-let spot = null; // the player in the spotlight: { pid, held }
-function newBoard(s) { board = makeBoard($('board'), { rider: 58 }); if (draws[s.key]) board.sync(draws[s.key], players); }
-function fitBoard() { const d = $('duel'); if (d) d.style.setProperty('--b', `${Math.floor(Math.min(d.clientHeight, d.clientWidth * .56))}px`); }
-addEventListener('resize', fitBoard);
-// Who has which color: half the players on each side of the canvas.
-let legSig = '';
-function legend() {
-  if (!$('legL')) return;
-  const L = joined(), look = inkOf(players), d = draws[cur().key] || {}, half = Math.ceil(L.length / 2);
-  const row = ([pid, p]) => `<button type="button" class="leg${(d[pid] || {}).done && st.phase === 'draw' ? ' ok' : ''}${spot && spot.pid === pid ? ' on' : ''}${spot && spot.pid && spot.pid !== pid ? ' off' : ''}" data-spot="${esc(pid)}" style="--c:${look[pid].c}"><i>${av(p)}</i><b>${esc(p.name)}</b></button>`;
-  const l = L.slice(0, half).map(row).join(''), r = L.slice(half).map(row).join('');
-  if (l + r === legSig && $('legL').childElementCount) return; legSig = l + r;
-  $('legL').innerHTML = l; $('legR').innerHTML = r; $('duel').style.setProperty('--rows', Math.max(8, half));
+/* ---------- spy: everyone's drawing on its own card, as large as the screen allows ---------- */
+const paper = (pid) => drawingSVG(linesOf((draws[cur().key] || {})[pid]));
+function gallery() {
+  const box = $('gallery'); if (!box) return;
+  box.innerHTML = joined().map(([pid, p], i) => `<figure data-p="${esc(pid)}" style="--d:${(-(i * .37) % 3).toFixed(2)}s"><div class="card" data-d="${esc(pid)}"></div><figcaption>${av(p)} ${esc(p.name)}</figcaption></figure>`).join('');
+  fitGallery(); fillCards();
 }
-// While people vote, the spotlight goes around the family and draws each person's lines again.
-// Tap a name to stay on that person; tap it again to carry on.
-function tickSpy(now) {
-  document.querySelectorAll('.leg').forEach((e) => e.classList.toggle('busy', st.phase === 'draw' && board.active(e.dataset.spot)));
-  if (st.phase !== 'vote' || (spot && spot.held)) return;
-  const L = joined().map(([pid]) => pid).filter((pid) => board.has(pid)); if (!L.length) return;
-  const each = Math.max(2000, Math.min(5000, (G.spy.voteSeconds * 1000 - 5000) / L.length)), i = Math.floor((now - st.t0 - 2500) / each), pid = i >= 0 ? L[i % (L.length + 1)] || null : null; // everyone in turn, then the whole canvas, and around again
-  if ((spot && spot.pid) !== pid) { spot = { pid }; board.show(pid); legend(); }
+function fitGallery() {
+  const box = $('gallery'); if (!box) return;
+  const n = box.childElementCount || 1, W = box.clientWidth, H = box.clientHeight, label = Math.max(22, innerHeight * .034); let size = 0;
+  for (let c = 1; c <= n; c++) size = Math.max(size, Math.min(W / c - 12, H / Math.ceil(n / c) - label - 8));
+  box.style.setProperty('--s', `${Math.floor(size)}px`); box.style.setProperty('--l', `${Math.floor(label)}px`);
 }
+// A last line that arrives late still gets onto its card.
+function fillCards() { document.querySelectorAll('.gallery .card').forEach((c) => { const h = paper(c.dataset.d); if (c._h !== h) { c._h = h; c.innerHTML = h; } }); }
+addEventListener('resize', fitGallery);
+// Click a drawing to enlarge it. Click again to go back.
 document.addEventListener('click', (e) => {
-  const b = e.target.closest && e.target.closest('[data-spot]'); if (!b || !board || !st || st.phase !== 'vote') return;
-  const pid = b.dataset.spot; b.blur();
-  spot = spot && spot.held && spot.pid === pid ? { pid: null } : { pid, held: true };
-  board.show(spot.pid); legend();
+  const box = $('gallery'); if (!box || !e.target.closest || e.target.closest('.bar-ctl')) return;
+  const open = document.querySelector('.zoom'), f = e.target.closest('.gallery figure');
+  if (open) { open.remove(); return; }
+  if (!f || !players[f.dataset.p]) return;
+  const pid = f.dataset.p, p = players[pid], z = document.createElement('div'); z.className = 'zoom';
+  z.innerHTML = `<div class="card draws">${paper(pid)}</div><h2>${av(p)} ${esc(p.name)}</h2>`; box.appendChild(z);
 });
 
 // Parts that change while a screen is up: lobby names, answer counts.
@@ -396,13 +390,18 @@ function live(s) {
   // Every vote exactly as it was typed. Whose vote it was stays secret.
   if ($('arena') && s.type === 'mlt') arena.set($('arena'), Object.entries(ans[s.key] || {}).filter(([pid, v]) => players[pid] && v && v.c)
     .map(([pid, v]) => ({ id: pid, cls: 'pill word', html: `<b>${showLive ? esc(String(v.c).slice(0, 40)) : '…'}</b>` })));
-  if ($('arena') && s.type === 'spy') arena.set($('arena'), Object.entries(draws[s.key] || {}).filter(([pid, v]) => players[pid] && v && v.ready).map(([pid]) => ({ id: pid, cls: 'pill', html: `<i>${av(players[pid])}</i><b>${esc(players[pid].name)}</b>` })));
+  if ($('arena') && s.type === 'spy') {
+    const drawing = st.phase === 'draw';
+    arena.set($('arena'), Object.entries(draws[s.key] || {}).filter(([pid, v]) => players[pid] && v && (drawing ? v.done : v.ready)).map(([pid, v]) => (drawing && showLive
+      ? { id: pid, cls: 'snap', html: `<div class="card">${drawingSVG(linesOf(v))}</div><b>${av(players[pid])} ${esc(players[pid].name)}</b>` }
+      : { id: pid, cls: 'pill', html: `<i>${av(players[pid])}</i><b>${esc(players[pid].name)}${drawing ? ' 🎨' : ''}</b>` })));
+  }
+  fillCards();
   if (s.type === 'relay' && st.phase === 'teams') drawTeams();
   if (s.type === 'relay' && relay) placeSleighs();
-  if (s.type === 'spy') legend();
   $('games').textContent = s.game && s.type !== 'board' && s.type !== 'intro' ? '🏁 End game' : '🎮 Games';
   $('again').hidden = !(st && !s.tie && ['cat', 'mlt', 'spy', 'tap', 'relay'].includes(s.type) && ['reveal', 'done'].includes(st.phase));
-  $('peek').hidden = !(st && ['cat', 'mlt'].includes(s.type) && st.phase === 'open');
+  $('peek').hidden = !(st && ((['cat', 'mlt'].includes(s.type) && st.phase === 'open') || (s.type === 'spy' && st.phase === 'draw')));
   if (st && st.phase === 'reveal' && fixSig(s) !== chipSig) { if (s.type === 'cat') drawChips(s); if (s.type === 'mlt') drawPiles(); }
 }
 

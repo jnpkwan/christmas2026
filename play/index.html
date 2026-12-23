@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#5C1520">
 <title>Game Night</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=6a7ad8800e">
+<link rel="stylesheet" href="theme.css?v=f9e0fdffa3">
 <style>
 /* VOICE: friendly game buzzer. One thing to do per screen, huge buttons.
    LAYOUT: one phone column. A slim header with your avatar, name and points; the rest is the current action.
@@ -110,10 +110,8 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 
 /* spy: drawing and gallery */
 .card{display:block;background:#F3EEE3;border-radius:16px;overflow:hidden}
-.paper{position:relative}
-.paper canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
-.mine{display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;color:var(--soft)}
-.mine i{width:34px;height:14px;border-radius:8px;border:2px solid #F3EEE3}
+.drawing{display:block;width:100%;height:100%}
+.drawing polyline{fill:none;stroke:#2A211D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round}
 .sketch{display:flex;flex-direction:column;gap:12px}
 .word{text-align:center;background:var(--card);border-radius:16px;padding:10px 12px}
 .word small{display:block;font-size:16px;color:var(--soft)}
@@ -135,10 +133,9 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 .tools{display:grid;grid-template-columns:1fr 1.8fr;gap:10px}
 .tools button,.cast{background:var(--card);border:1.5px solid var(--line);border-radius:16px;min-height:56px;font-weight:700}
 .tools .go,.cast{background:var(--hot);border-color:transparent;color:var(--hotInk);font-weight:800;font-size:20px}
-.pic{border-left:12px solid var(--c)}
-.pic.on{background:#F3EEE3;color:#2A211D}
-.stick{position:sticky;top:0;z-index:2;background:var(--dark);margin:0 -16px;padding:6px 16px}
-#view{width:min(100%,40vh);aspect-ratio:1;margin:0 auto}
+.pic{background:none;border-radius:18px;padding:5px;font-weight:700;border:3px solid transparent}
+.pic .card{aspect-ratio:1;margin-bottom:5px}
+.pic.on{border-color:var(--sand);background:var(--card)}
 .cast{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));box-shadow:0 8px 30px rgba(0,0,0,.5)}
 .cast:disabled{background:var(--card);color:var(--soft)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
@@ -146,8 +143,8 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 </head>
 <body>
 <div id="app"></div>
-<script src="content.js?v=6a7ad8800e"></script>
-<script src="config.js?v=6a7ad8800e"></script>
-<script src="js/phone.js?v=6a7ad8800e"></script>
+<script src="content.js?v=f9e0fdffa3"></script>
+<script src="config.js?v=f9e0fdffa3"></script>
+<script src="js/phone.js?v=f9e0fdffa3"></script>
 </body>
 </html>

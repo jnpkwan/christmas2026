@@ -1,7 +1,7 @@
 // Phone screen. Everyone types a name and picks an avatar, then the phone follows the projector.
 import { net } from './net.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
-import { makeBoard, inkOf, readPiece, PAGE } from './board.js';
+import { makePad, linesOf, drawingSVG, readPiece, PAGE } from './draw.js';
 import { G, esc, buildSteps, ranking, themeOf, teamOf, packLeg, legDone, fmt, keepAwake, watchConnection, av } from './common.js';
 
 const $ = (id) => document.getElementById(id);
@@ -13,7 +13,7 @@ let st = null, myself = null, points = {}, players = {}, myAns = null, draws = n
 let joinName = null, builtKey = '', offs = [], myRes = null;
 let taps = 0, sentTaps = 0, tapsReady = false;
 let relay = null, lap = null; // Relay: who has each baton, and my challenge { leg, n }
-let board = null, pen = null, pickedSpy = null; // Spy: the shared canvas, my line in progress, and who I'm about to vote for
+let pen = null, pickedSpy = null, everyone = false; // Spy: my line in progress, who I'm about to vote for, and whether I have everyone's drawings
 
 
 const cur = () => (st ? steps[st.step] || steps[0] : steps[0]);
@@ -26,9 +26,9 @@ let watched = '';
 function watchKeys() {
   if (!st) return;
   const s = cur(), k = s.key, w = `${st.run}|${k}|${st.at || 0}`;
-  if (w === watched) return;
+  if (w === watched) { getDrawings(); return; }
   watched = w; offs.forEach((f) => f && f()); offs = [];
-  myAns = null; myRes = null; draws = null; pickedSpy = null; pen = null; board = null;
+  myAns = null; myRes = null; draws = null; pickedSpy = null; pen = null; everyone = false;
   taps = 0; sentTaps = 0; tapsReady = false;
   if (['cat', 'mlt', 'spy'].includes(s.type)) offs.push(net.on(`ans/${k}/${me}`, (v) => { myAns = v; render(); }));
   if (s.type === 'cat') offs.push(net.on(`catres/${k}/${me}`, (v) => { myRes = v; render(); }));
@@ -36,8 +36,18 @@ function watchKeys() {
   if (s.type === 'tap') offs.push(net.on(`tap/${k}/${me}`, (v) => { if (!tapsReady) { tapsReady = true; taps += +v || 0; render(); if ($('tapN')) $('tapN').textContent = taps; } }));
   lap = null; saved = null;
   if (s.type === 'relay') { offs.push(net.on('relay', (v) => { relay = v; render(); })); offs.push(net.on(`tap/${k}/${me}`, (v) => { const first = saved === null; saved = +v || 0; if (first) { builtKey = ''; render(); } })); }
-  if (s.type === 'spy') offs.push(net.slow(`draw/${k}`, (v) => { draws = v || {}; render(); if (board) board.sync(draws, players); }, 120));
+  // While people draw, a phone only ever gets its own drawing. The rest arrive with the vote.
+  if (s.type === 'spy') offs.push(net.on(`draw/${k}/${me}`, (v) => { draws = Object.assign({}, draws, { [me]: v }); render(); }));
+  getDrawings();
 }
+
+function getDrawings() {
+  const s = cur(); if (everyone || s.type !== 'spy' || st.phase !== 'vote') return;
+  everyone = true;
+  offs.push(net.slow(`draw/${s.key}`, (v) => { draws = v || {}; render(); fillPics(); }, 150));
+}
+// A drawing that arrives late still shows up on its card.
+function fillPics() { document.querySelectorAll('.pic .card').forEach((c) => { const h = drawingSVG(linesOf((draws || {})[c.dataset.d])); if (c._h !== h) { c._h = h; c.innerHTML = h; } }); }
 
 /* ---------- screens ---------- */
 function render() {
@@ -143,14 +153,12 @@ function build(s) {
     else if (ph === 'draw' && !drawn()) body = `<div class="sketch"><div class="word"><em>${role}</em><b>${esc(word)}</b>
         <small>${tip}</small></div>
       <div class="card" id="pad"></div>
-      <p class="mine"><i style="background:${(inkOf(players)[me] || {}).c}"></i> Your color</p>
       <div class="tools"><button id="undo">Undo</button><button id="done" class="go">Done</button></div></div>`;
     else if (ph === 'draw') body = waiting('Done! 🎨', 'Watch the big screen 👀');
     else if (ph === 'vote' && !myAns) {
-      const look = inkOf(players), list = Object.keys(look).filter((pid) => pid !== me);
-      body = `<div class="vote"><p class="qtext">Who’s the spy?</p><p class="hint">${spy ? 'It’s you! Vote for someone else.' : `The word was “${esc(word)}”.`} Tap a name to see what they drew.</p>
-        <div class="stick"><div class="card" id="view"></div></div>
-        <div class="grid">${list.map((pid) => `<button class="nm-btn pic${pickedSpy === pid ? ' on' : ''}" data-p="${esc(pid)}" style="--c:${look[pid].c}">${av(players[pid])} ${esc(players[pid].name)}</button>`).join('')}</div>
+      const list = Object.entries(players).filter(([pid, p]) => p && p.name && pid !== me);
+      body = `<div class="vote"><p class="qtext">Who’s the spy?</p><p class="hint">${spy ? 'It’s you! Vote for someone else.' : `The word was “${esc(word)}”.`} Tap a drawing.</p>
+        <div class="grid">${list.map(([pid, p]) => `<button class="pic${pickedSpy === pid ? ' on' : ''}" data-p="${esc(pid)}"><span class="card" data-d="${esc(pid)}"></span><span>${av(p)} ${esc(p.name)}</span></button>`).join('')}</div>
         <button class="cast" id="cast"${pickedSpy ? '' : ' disabled'}>${castLabel()}</button></div>`;
     } else if (ph === 'vote') body = waiting(`You voted<br><b>${av(players[myAns.c])} ${esc((players[myAns.c] || {}).name || '')}</b>`, 'The spy is about to be unmasked 👀');
     else {
@@ -165,17 +173,15 @@ function build(s) {
   if ($('holes')) bindWhack($('holes'));
   if ($('flip')) bindSecret();
   if (s.type === 'relay') bindRelay();
-  board = null;
   if ($('pad')) bindPad();
-  if ($('view')) { board = makeBoard($('view'), { rider: 84 }); if (draws) board.sync(draws, players); board.show(pickedSpy); }
+  fillPics();
   el.querySelectorAll('.pic').forEach((b) => (b.onclick = () => {
     pickedSpy = b.dataset.p; el.querySelectorAll('.pic').forEach((q) => q.classList.toggle('on', q === b));
-    if (board) board.show(pickedSpy);
     $('cast').disabled = false; $('cast').textContent = castLabel();
   }));
   if ($('cast')) $('cast').onclick = () => { if (pickedSpy) answer(pickedSpy); };
 }
-const castLabel = () => (pickedSpy && players[pickedSpy] ? `Vote for ${players[pickedSpy].name}` : 'Pick someone first');
+const castLabel = () => (pickedSpy && players[pickedSpy] ? `Vote for ${players[pickedSpy].name}` : 'Tap a drawing to vote');
 const mine = () => ranking(players, points).find((r) => r.pid === me);
 function answer(c) {
   if (!st || myAns) return;
@@ -314,21 +320,21 @@ function bindSecret() {
   go.onclick = () => { go.disabled = true; f.classList.remove('open'); net.update(`draw/${cur().key}/${me}`, { d: '', ready: true }); };
 }
 
-/* ---------- spy: my finger on the shared canvas ---------- */
+/* ---------- spy: my finger on my own page ---------- */
 const MAX_PIECES = 900; // about three minutes of drawing without lifting a finger
 let pieces = [], lineNo = 0, waitingPts = []; // pieces = [key, line] of everything I've sent this round
 function bindPad() {
-  const pad = $('pad'), B = board = makeBoard(pad, { own: me, rider: 64 }); let id = null, last = null, loaded = false;
+  const pad = $('pad'), B = makePad(pad); let id = null, last = null, loaded = false;
   pieces = []; lineNo = 0; waitingPts = [];
   // A refresh picks my own lines up again.
   const load = () => {
     if (loaded || !draws) return; loaded = true;
     Object.entries((draws[me] || {}).s || {}).sort().forEach(([k, v]) => { const r = readPiece(v); pieces.push([k, r ? r.n : 0]); if (r) lineNo = Math.max(lineNo, r.n); });
-    B.sync(draws, players);
+    B.load(linesOf(draws[me]));
   };
   load();
   const at = (e) => { const r = pad.getBoundingClientRect(), f = (v) => Math.max(0, Math.min(PAGE, Math.round(v * PAGE))); return [f((e.clientX - r.left) / r.width), f((e.clientY - r.top) / r.height)]; };
-  const mark = (p) => { last = p; waitingPts.push(p); B.put(me, lineNo, p); };
+  const mark = (p) => { last = p; waitingPts.push(p); B.put(lineNo, p); };
   pad.addEventListener('pointerdown', (e) => {
     e.preventDefault(); load(); if (!loaded || id !== null || pieces.length > MAX_PIECES) return;
     id = e.pointerId; try { pad.setPointerCapture(id); } catch { /* the line still works inside the page */ }
@@ -338,12 +344,12 @@ function bindPad() {
   const end = (e) => { if (e.pointerId !== id) return; id = null; flush(); pen = null; };
   pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end);
   $('undo').onclick = () => {
-    if (id !== null || !lineNo || !B.lines(me).length) return;
-    const l = B.undo(me), gone = {};
+    if (id !== null || !lineNo || !B.lines.length) return;
+    const l = B.undo(), gone = {};
     pieces = pieces.filter(([k, n]) => { if (n === l.n) gone[`s/${k}`] = null; return n !== l.n; });
     if (Object.keys(gone).length) net.update(`draw/${cur().key}/${me}`, gone);
   };
-  $('done').onclick = () => { if (!B.lines(me).length) { $('done').textContent = 'Draw first!'; return; } flush(); net.update(`draw/${cur().key}/${me}`, { d: '', done: true }); };
+  $('done').onclick = () => { if (!B.lines.length) { $('done').textContent = 'Draw first!'; return; } flush(); net.update(`draw/${cur().key}/${me}`, { d: '', done: true }); };
 }
 // Send the new bit of my line. It starts where the last bit ended up, so nothing is sent twice.
 let pieceNo = 0;

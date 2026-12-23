@@ -20,7 +20,7 @@ export function buildSteps() {
   s.push({ type: 'intro', key: 'i-mlt', title: 'Most Likely To', emoji: '🤔', line: 'Type a name on your phone. Any spelling works! If most people name the same person as you, you score.' });
   G.mostLikely.prompts.forEach((p, i) => s.push({ type: 'mlt', key: `m${i}`, prompt: p, n: i + 1, of: G.mostLikely.prompts.length }));
   s.push({ type: 'board', key: 'b2', title: 'After Most Likely To' });
-  s.push({ type: 'intro', key: 'i-spy', title: 'Spy', emoji: '🕵️', line: 'Everyone draws on one canvas at the same time. You all have the same word, except the spy. Find the spy. If it’s you, don’t get caught!' });
+  s.push({ type: 'intro', key: 'i-spy', title: 'Spy', emoji: '🕵️', line: 'Everyone draws the same word, except the spy, who has a different one. Find the spy. If it’s you, don’t get caught!' });
   for (let i = 0; i < G.spy.rounds; i++) s.push({ type: 'spy', key: `s${i}`, n: i + 1, of: G.spy.rounds });
   s.push({ type: 'board', key: 'b3', title: 'After Spy' });
   s.push({ type: 'tap', key: 'tie', tie: true, n: 1, of: 1, level: V[V.length - 1] }); // only when first place is tied

@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#5C1520">
 <title>Game Night · Big Screen</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=6a7ad8800e">
+<link rel="stylesheet" href="theme.css?v=f9e0fdffa3">
 <style>
 /* VOICE: game-show host. Big, loud, quick to read from across the room.
    LAYOUT: a 16:9 stage that fills the projector, with a thin control bar for the host at the bottom.
@@ -211,19 +211,18 @@ h1{font-size:clamp(40px,5.4vw,110px)}
 
 /* spy */
 .card{background:#F3EEE3;border-radius:14px;overflow:hidden}
-.paper{position:relative}
-.paper canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.duel-q .prompt.sm{margin-top:0;font-size:clamp(26px,min(3vw,5.4vh),60px)}
-.duel{flex:1;min-height:0;margin-top:1.6vh;display:grid;grid-template-columns:minmax(0,1fr) var(--b,40vw) minmax(0,1fr);gap:1.6vw;align-items:center}
-.duel #board{width:var(--b,40vw);height:var(--b,40vw);box-shadow:0 14px 50px rgba(0,0,0,.4);animation:pop .5s cubic-bezier(.34,1.4,.64,1)}
-.legend{display:grid;grid-auto-rows:calc((100% - (var(--rows,12) - 1)*.5vh)/var(--rows,12));gap:.5vh;height:var(--b,40vw);align-content:center}
-.leg{display:flex;align-items:center;gap:.45em;min-width:0;font:inherit;font-size:clamp(13px,min(1.45vw,2.5vh),30px);color:var(--cream);background:var(--tint);border:0;border-left:.55em solid var(--c);border-radius:.5em;padding:0 .5em;text-align:left;cursor:pointer;transition:opacity .3s,scale .3s,background .3s}
-.leg i{font-style:normal;font-size:1.25em;line-height:1}
-.leg b{font-family:var(--display);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.leg.ok::after{content:"✓";margin-left:auto;font-weight:800;color:#E2B86B}
-.leg.busy i{animation:gallop .3s ease-in-out infinite alternate}
-.leg.on{background:#F3EEE3;color:#2A211D;scale:1.08}
-.leg.off{opacity:.45}
+#stage .drawing{display:block;width:100%;height:100%}
+.drawing polyline{fill:none;stroke:#2A211D;stroke-width:24;stroke-linecap:round;stroke-linejoin:round}
+.draws polyline{stroke-dasharray:1 2;animation:ink .5s ease-out calc(.35s + min(var(--i)*.12s,2s)) backwards}
+@keyframes ink{from{stroke-dashoffset:1;opacity:0}1%{opacity:1}}
+.spyq small{font:600 .42em/1 -apple-system,"Segoe UI",Roboto,Arial,sans-serif;letter-spacing:0;color:var(--soft);margin-left:.6em}
+.prompt.sm.spyq{margin-top:0;font-size:clamp(26px,min(3vw,5.4vh),60px)}
+.gallery{position:relative;flex:1;min-height:0;margin-top:1.4vh;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:6px 12px}
+.gallery figure{width:var(--s);cursor:zoom-in;animation:bob 3s ease-in-out var(--d,0s) infinite}
+.gallery .card{height:var(--s);width:100%}
+.gallery figcaption{height:var(--l);line-height:var(--l);text-align:center;font-family:var(--display);font-weight:700;font-size:clamp(14px,calc(var(--l)*.68),28px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.zoom{position:fixed;inset:0 0 56px;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.6vh;background:rgba(43,43,39,.9);cursor:zoom-out}
+.gallery .zoom .card{width:min(74vh,70vw);height:min(74vh,70vw);animation:pop .4s cubic-bezier(.34,1.4,.64,1)}
 
 /* most likely to: one pile per person, every spelling kept */
 .word b{padding-left:.25em}
@@ -275,8 +274,8 @@ h1{font-size:clamp(40px,5.4vw,110px)}
   <button id="next" type="button" title="Next (→ or Space)">Next ›</button>
 </div>
 <div id="gate" hidden><div><h1>Game night</h1><p>Sign in as the host to run the big screen.</p><button id="signin" type="button">Sign in with Google</button><p id="gateMsg"></p></div></div>
-<script src="content.js?v=6a7ad8800e"></script>
-<script src="config.js?v=6a7ad8800e"></script>
-<script src="js/host.js?v=6a7ad8800e"></script>
+<script src="content.js?v=f9e0fdffa3"></script>
+<script src="config.js?v=f9e0fdffa3"></script>
+<script src="js/host.js?v=f9e0fdffa3"></script>
 </body>
 </html>
