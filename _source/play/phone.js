@@ -1,7 +1,8 @@
 // Phone screen. Everyone types a name and picks an avatar, then the phone follows the projector.
 import { net } from './net.js';
+import { VERSION, stayFresh, noZoom } from './fresh.js';
 import { makeBoard, inkOf, readPiece, PAGE } from './board.js';
-import { G, esc, buildSteps, totals, ranking, fmt, keepAwake, watchConnection, av } from './common.js';
+import { G, esc, buildSteps, ranking, themeOf, fmt, keepAwake, watchConnection, av } from './common.js';
 
 const $ = (id) => document.getElementById(id);
 const steps = buildSteps();
@@ -16,6 +17,7 @@ let board = null, pen = null, pickedSpy = null; // Spy: the shared canvas, my li
 
 const cur = () => (st ? steps[st.step] || steps[0] : steps[0]);
 const ansKey = () => cur().key;
+const isReady = () => !!(((draws || {})[me] || {}).ready);
 const drawn = () => !!(((draws || {})[me] || {}).done);
 
 // Follow my own answer for the current question, so a refresh keeps it.
@@ -39,17 +41,20 @@ function render() {
   const s = cur();
   const joined = !!(myself && myself.name);
   const myPts = st ? (points[ansKey()] || {})[me] || 0 : 0;
-  const key = !joined ? `join|${joinName || ''}|${joinName ? takenAvatars().join('') : ''}` : `${st && st.run}|${st && st.step}|${st && st.phase}|${st && st.at}|${!!myAns}|${drawn()}|${!!draws}|${myPts}|${myRes || ''}`;
-  const theme = (joined && s.type !== 'board' && s.game) || 'home';
+  const key = !joined ? `join|${joinName || ''}|${joinName ? takenAvatars().join('') : ''}` : `${st && st.run}|${st && st.step}|${st && st.phase}|${st && st.at}|${!!myAns}|${drawn()}|${isReady()}|${!!draws}|${myPts}|${myRes || ''}`;
+  const theme = joined ? themeOf(s) : 'home';
   if (document.body.dataset.theme !== theme) { document.body.dataset.theme = theme; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.body).getPropertyValue('--dark').trim(); }
   if (key !== builtKey) { builtKey = key; joined ? build(s) : buildJoin(); }
   live();
 }
 
-function header() {
-  const tot = totals(points)[me] || 0;
-  return `<header class="me"><span class="nm">${av(myself)} ${esc(myself.name)}</span><span class="pts" id="myPts">${fmt(tot)}</span></header>`;
+// Always on: my place and my running score.
+function standing() {
+  const rk = ranking(players, points), r = rk.find((q) => q.pid === me); if (!r) return '';
+  const any = rk.some((q) => q.score), tied = any && rk.filter((q) => q.place === r.place).length > 1;
+  return `<b>${any ? `#${r.place}` : '#–'}</b>${tied ? '<small>tied</small>' : ''}<i>${fmt(r.score)} pts</i>`;
 }
+function header() { return `<header class="me"><span class="nm">${av(myself)} ${esc(myself.name)}</span><span class="pts" id="myPts">${standing()}</span></header>`; }
 
 function buildJoin() {
   const el = $('app');
@@ -83,7 +88,7 @@ const holder = (name) => { const n = name.toLowerCase(); return Object.keys(play
 const takenAvatars = () => Object.entries(players).filter(([pid, p]) => pid !== me && p && p.av).map(([, p]) => p.av);
 function join(name, a) {
   // 'team' is only there because the published database rules ask for it. Everyone plays alone.
-  net.set(`players/${me}`, { name, team: 'solo', av: a, at: net.now() });
+  net.set(`players/${me}`, { name, team: 'solo', av: a, at: net.now(), v: VERSION });
   joinName = null;
 }
 
@@ -101,10 +106,12 @@ function build(s) {
     body = r && r.place === 1 && r.score ? waiting('🏆<br>You won!', `${fmt(r.score)} points. Merry Christmas! 🎄`)
       : waiting(w && w.score ? `${av(w.p)}<br>${esc(w.p.name)}${tied ? ` and ${tied} more` : ''} won!` : '🎉<br>Game over', r ? `You finished #${r.place} with ${fmt(r.score)} points. Merry Christmas! 🎄` : 'Merry Christmas! 🎄');
   } else if (s.type === 'tap') {
-    if (ph === 'ready') body = waiting('🔨<br>Get ready to whack!', 'Moles will pop up on your phone. Hit them fast, and don’t hit empty holes.');
+    const v = s.level, out = s.tie && !((st.tied || []).includes(me)), n = v.across * v.across;
+    if (out) body = ph === 'done' ? waiting('⚡<br>Tiebreaker over!', 'See who won on the big screen 👀') : waiting('⚡<br>Tiebreaker!', `${(st.tied || []).map((pid) => esc((players[pid] || {}).name || '')).filter(Boolean).join(' vs ')}. Cheer for your favorite!`);
+    else if (ph === 'ready') body = waiting(s.tie ? '⚡<br>You’re tied for first!' : `🔨<br>${esc(v.name)}`, `${s.tie ? 'One last race decides it. ' : ''}${esc(v.rule)}`) .replace('</div><p>', `</div>${v.bare ? `<div class="which"><span>${mole(true)}<b>Whack!</b></span><span class="no">${mole(false)}<b>Don’t!</b></span></div>` : ''}<p>`);
     else if (ph === 'go') body = `<div class="whack"><div class="wh"><span id="tapLbl">Get ready…</span><b id="tapN">${taps}</b></div>
-      <div class="holes" id="holes">${Array.from({ length: 9 }, (_, i) => `<button class="hole" data-h="${i}" aria-label="Hole ${i + 1}"><span class="mole">${MOLE}</span></button>`).join('')}</div></div>`;
-    else body = waiting(`${av(myself)}<br>${taps} mole${taps === 1 ? '' : 's'} whacked!`, myPts ? `+${fmt(myPts)} points. See who won on the big screen 👀` : 'See who won on the big screen 👀');
+      <div class="holes" id="holes" style="--across:${v.across}">${Array.from({ length: n }, (_, i) => `<button class="hole" data-h="${i}" aria-label="Hole ${i + 1}"><span class="mole">${mole(true)}</span></button>`).join('')}</div>${v.bare ? '<p class="hint mid">No hat? Don’t whack!</p>' : ''}</div>`;
+    else body = waiting(`${av(myself)}<br>${taps} point${taps === 1 ? '' : 's'} in the race!`, myPts && !s.tie ? `+${fmt(myPts)} to your score. See who won on the big screen 👀` : 'See who won on the big screen 👀');
   } else if (s.type === 'cat') {
     if (ph === 'open' && !myAns) body = `<div class="write cat"><p class="qtext">${esc(s.prompt)}</p><div class="letter">${esc(st.letter || '')}</div>
       <form id="catf"><input id="catt" maxlength="40" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" placeholder="Starts with ${esc(st.letter || '')}…" enterkeyhint="send"><button>Send</button></form>
@@ -123,16 +130,21 @@ function build(s) {
     else { const p = (points[s.key] || {})[me]; body = waiting(p ? `+${p}<br><small>You picked with the family!</small>` : myAns ? 'Not this time!' : 'You didn’t vote', 'See the results on the big screen 👀'); }
   } else if (s.type === 'spy') {
     const spy = st.spy === me, w = G.spy.words[st.pair] || ['?', '?'], word = w[(spy ? 1 : 0) ^ (st.flip ? 1 : 0)];
-    if (ph === 'draw' && !drawn()) body = `<div class="sketch"><div class="word${spy ? ' spy' : ''}"><small>${spy ? '🕵️ You’re the spy! Your word:' : 'Your word:'}</small><b>${esc(word)}</b>
-        <small>${spy ? 'Everyone else has a different word. Blend in!' : 'One person has a different word.'}</small></div>
+    // Both roles get the same card in the same color, so a glance from the next seat gives nothing away.
+    const role = spy ? '🕵️ You’re the SPY' : '🎨 You’re not the spy', tip = spy ? 'Everyone else has a different word. Blend in!' : 'One person has a different word. Find them!';
+    if (ph === 'secret') body = `<div class="secret"><p class="qtext">Are you the spy?</p><p class="hint">Hide your screen, then tap the card.</p>
+      <button class="flip" id="flip"><span class="front">🤫<b>Tap to look</b></span><span class="back2"><em>${role}</em><small>Your word:</small><b>${esc(word)}</b><small>${tip}</small></span></button>
+      <button class="cast" id="gotit" disabled>${isReady() ? '✓ Ready. Waiting for the others…' : 'Look at your card first'}</button></div>`;
+    else if (ph === 'draw' && !drawn()) body = `<div class="sketch"><div class="word"><em>${role}</em><b>${esc(word)}</b>
+        <small>${tip}</small></div>
       <div class="card" id="pad"></div>
       <p class="mine"><i style="background:${(inkOf(players)[me] || {}).c}"></i> Your color</p>
       <div class="tools"><button id="undo">Undo</button><button id="done" class="go">Done</button></div></div>`;
-    else if (ph === 'draw') body = waiting('Done! 🎨', spy ? 'Act natural, spy…' : 'Now watch for the spy 👀');
+    else if (ph === 'draw') body = waiting('Done! 🎨', 'Watch the big screen 👀');
     else if (ph === 'vote' && !myAns) {
       const look = inkOf(players), list = Object.keys(look).filter((pid) => pid !== me);
-      body = `<div class="vote"><p class="qtext">${spy ? 'You’re the spy! Vote for someone else 😇' : `Who’s the spy? The word was “${esc(word)}”.`}</p>
-        <div class="stick"><div class="card" id="view"></div></div><p class="hint">Tap a name to see what they drew.</p>
+      body = `<div class="vote"><p class="qtext">Who’s the spy?</p><p class="hint">${spy ? 'It’s you! Vote for someone else.' : `The word was “${esc(word)}”.`} Tap a name to see what they drew.</p>
+        <div class="stick"><div class="card" id="view"></div></div>
         <div class="grid">${list.map((pid) => `<button class="nm-btn pic${pickedSpy === pid ? ' on' : ''}" data-p="${esc(pid)}" style="--c:${look[pid].c}">${av(players[pid])} ${esc(players[pid].name)}</button>`).join('')}</div>
         <button class="cast" id="cast"${pickedSpy ? '' : ' disabled'}>${castLabel()}</button></div>`;
     } else if (ph === 'vote') body = waiting(`You voted<br><b>${av(players[myAns.c])} ${esc((players[myAns.c] || {}).name || '')}</b>`, 'The spy is about to be unmasked 👀');
@@ -144,7 +156,9 @@ function build(s) {
   }
   el.innerHTML = header() + `<main class="body">${body}</main>`;
   const cf = $('catf'); if (cf) { const inp = $('catt'); setTimeout(() => inp && inp.focus(), 50); cf.onsubmit = (e) => { e.preventDefault(); const v = inp.value.trim(); if (v) answer(v.slice(0, 40)); }; }
+  shown = $('myPts') ? standing() : '';
   if ($('holes')) bindWhack($('holes'));
+  if ($('flip')) bindSecret();
   board = null;
   if ($('pad')) bindPad();
   if ($('view')) { board = makeBoard($('view'), { rider: 84 }); if (draws) board.sync(draws, players); board.show(pickedSpy); }
@@ -163,36 +177,51 @@ function answer(c) {
   net.set(`ans/${ansKey()}/${me}`, myAns);
 }
 
+let shown = '';
 function live() {
-  const p = $('myPts'); if (p && myself) p.textContent = fmt(totals(points)[me] || 0);
+  const p = $('myPts'); if (!p || !myself) return;
+  const h = standing(); if (h === shown) return;
+  if (shown && p.animate) p.animate([{ transform: 'scale(1.25)' }, { transform: 'none' }], { duration: 500, easing: 'cubic-bezier(.34,1.56,.64,1)' });
+  shown = h; p.innerHTML = h;
 }
 
 /* ---------- tap race: whack-a-mole ---------- */
 // Two moles are up at a time. Whack one and the next pops up right away, so faster hands see more moles.
-const MOLE = `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M16 104V62a34 34 0 0 1 68 0v42z" fill="#8A5A44"/><ellipse cx="50" cy="84" rx="21" ry="19" fill="#D9B48F"/><circle cx="37" cy="58" r="5" fill="#2A211D"/><circle cx="63" cy="58" r="5" fill="#2A211D"/><ellipse cx="50" cy="68" rx="8" ry="6" fill="#E98A86"/><path d="M45 77h10v8H45z" fill="#fff"/><path d="M18 45C22 20 48 6 80 14c-7 6-3 18 2 31z" fill="#B3283E"/><rect x="13" y="39" width="74" height="12" rx="6" fill="#F3EEE3"/><circle cx="82" cy="15" r="9" fill="#F3EEE3"/></svg>`;
-const UP_MS = 1100, STUN_MS = 450;
-let ups = {}, stunned = 0;
+const HAT = '<path d="M18 45C22 20 48 6 80 14c-7 6-3 18 2 31z" fill="#C8243C"/><rect x="13" y="39" width="74" height="12" rx="6" fill="#F3EEE3"/><circle cx="82" cy="15" r="9" fill="#F3EEE3"/>';
+const mole = (hat) => `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M16 104V62a34 34 0 0 1 68 0v42z" fill="#8A5A44"/><ellipse cx="50" cy="84" rx="21" ry="19" fill="#D9B48F"/><circle cx="37" cy="58" r="5" fill="#2A211D"/><circle cx="63" cy="58" r="5" fill="#2A211D"/><ellipse cx="50" cy="68" rx="8" ry="6" fill="#E98A86"/><path d="M45 77h10v8H45z" fill="#fff"/>${hat ? HAT : '<path d="M50 30q-9-9-5-17M50 30q0-11 5-17M50 30q8-7 14-9" fill="none" stroke="#5A3626" stroke-width="4" stroke-linecap="round"/>'}</svg>`;
+const STUN_MS = 450;
+let ups = {}, stunned = 0; // ups = hole -> { until, hat }
 const racing = (now) => st && cur().type === 'tap' && st.phase === 'go' && now >= st.t0 && now <= st.t0 + st.limit;
 function bindWhack(box) {
-  ups = {}; stunned = 0;
+  ups = {}; rest = {}; stunned = 0;
   box.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     const h = e.target.closest('.hole'), now = net.now();
     if (!h || !racing(now) || now < stunned) return;
-    if (ups[h.dataset.h]) {
-      taps++; $('tapN').textContent = taps; delete ups[h.dataset.h];
-      h.classList.remove('up'); h.classList.add('hit'); setTimeout(() => h.classList.remove('hit'), 180);
+    const m = ups[h.dataset.h];
+    if (m) {
+      const was = taps; taps = Math.max(0, taps + (m.hat ? 1 : -G.tapRace.penalty)); $('tapN').textContent = taps; delete ups[h.dataset.h]; rest[h.dataset.h] = now + 160;
+      h.classList.remove('up'); const c = m.hat ? 'hit' : 'bad'; h.classList.add(c); setTimeout(() => h.classList.remove(c), m.hat ? 180 : 420);
+      if (!m.hat && was) $('tapN').animate([{ color: '#FF9C8A', transform: 'scale(1.4)' }, { transform: 'none' }], 400);
       popMoles(box, now, +h.dataset.h);
     } else { stunned = now + STUN_MS; box.classList.add('stun'); setTimeout(() => box.classList.remove('stun'), STUN_MS); }
   });
 }
+// There are always enough hats up, so the moles with no hat never slow a good player down.
 function popMoles(box, now, justHit) {
-  Object.keys(ups).forEach((h) => { if (now > ups[h]) { delete ups[h]; box.children[h].classList.remove('up'); } });
-  while (Object.keys(ups).length < 2) {
-    const free = [0, 1, 2, 3, 4, 5, 6, 7, 8].filter((h) => !ups[h] && h !== justHit), h = free[Math.floor(Math.random() * free.length)];
-    ups[h] = now + UP_MS + Math.random() * 400; box.children[h].classList.add('up');
-  }
+  const v = cur().level; if (!v) return;
+  Object.keys(ups).forEach((h) => { if (now > ups[h].until) { delete ups[h]; box.children[h].classList.remove('up'); } });
+  [[true, v.hats], [false, v.bare]].forEach(([hat, want]) => {
+    while (Object.values(ups).filter((m) => m.hat === hat).length < want) {
+      // A hole rests until its last mole is out of sight, so a hat never turns into no hat under your finger.
+      const free = [...box.children].map((_, h) => h).filter((h) => !ups[h] && h !== justHit && now > (rest[h] || 0)); if (!free.length) return;
+      const h = free[Math.floor(Math.random() * free.length)];
+      ups[h] = { until: now + v.upMs * (1 + Math.random() * .36), hat }; rest[h] = ups[h].until + 160;
+      box.children[h].firstElementChild.innerHTML = mole(hat); box.children[h].classList.toggle('bare', !hat); box.children[h].classList.add('up');
+    }
+  });
 }
+let rest = {};
 setInterval(() => {
   const box = $('holes'); if (!box || !st) return;
   const now = net.now(), on = racing(now), toGo = st.t0 - now;
@@ -203,6 +232,13 @@ setInterval(() => {
   if (!st || cur().type !== 'tap' || st.phase !== 'go' || !tapsReady || taps === sentTaps) return;
   sentTaps = taps; net.set(`tap/${cur().key}/${me}`, taps);
 }, 250);
+
+/* ---------- spy: look at your card before anyone draws ---------- */
+function bindSecret() {
+  const f = $('flip'), go = $('gotit'), done = isReady();
+  f.onclick = () => { const open = f.classList.toggle('open'); if (open && !done) { go.disabled = false; go.textContent = 'Got it. Hide my card'; } };
+  go.onclick = () => { go.disabled = true; f.classList.remove('open'); net.update(`draw/${cur().key}/${me}`, { d: '', ready: true }); };
+}
 
 /* ---------- spy: my finger on the shared canvas ---------- */
 const MAX_PIECES = 900; // about three minutes of drawing without lifting a finger
@@ -256,9 +292,14 @@ let leaveArmed = 0;
 function confirmLeave() { if (Date.now() - leaveArmed < 2500) return true; leaveArmed = Date.now(); const n = document.querySelector('.me .nm'); if (n) { const o = n.textContent; n.textContent = 'Tap again to switch'; setTimeout(() => { if (n.isConnected) n.textContent = o; }, 2500); } return false; }
 
 /* ---------- data (subscribed last, so everything above is ready) ---------- */
-keepAwake(); watchConnection(net);
+keepAwake(); watchConnection(net); noZoom();
+stayFresh(() => !!st && cur().type === 'tap' && st.phase === 'go');
+// The projector is on another version for more than a moment: say so instead of playing half a game.
+const old = document.createElement('div'); old.className = 'offline'; old.hidden = true; old.textContent = 'The big screen is out of date. Refresh it to keep playing.'; document.body.appendChild(old);
+let oldSince = 0;
+setInterval(() => { const off = !!st && st.v !== VERSION; if (!off) oldSince = 0; else oldSince = oldSince || Date.now(); old.hidden = !(off && Date.now() - oldSince > 20000); }, 1000);
 net.on('state', (v) => { st = v; watchKeys(); render(); });
-net.on(`players/${me}`, (v) => { myself = v; render(); });
+net.on(`players/${me}`, (v) => { myself = v; if (v && v.name && v.v !== VERSION) net.set(`players/${me}/v`, VERSION); render(); });
 net.on('players', (v) => { players = v || {}; render(); });
 net.on('points', (v) => { points = v || {}; render(); });
 render();

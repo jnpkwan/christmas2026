@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#5C1520">
 <title>Game Night</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=4">
+<link rel="stylesheet" href="theme.css?v=59d797d69c">
 <style>
 /* VOICE: friendly game buzzer. One thing to do per screen, huge buttons.
    LAYOUT: one phone column. A slim header with your avatar, name and points; the rest is the current action.
@@ -28,7 +28,10 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 /* header */
 .me{display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;border-bottom:1px solid var(--line);font-size:16px}
 .me .nm{font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.me .pts{font-family:var(--display);font-weight:800;color:var(--hotInk);background:var(--hot);border-radius:30px;padding:5px 12px}
+.me .pts{display:flex;align-items:baseline;gap:7px;white-space:nowrap;font-family:var(--display);font-weight:800;color:var(--hotInk);background:var(--hot);border-radius:30px;padding:5px 12px}
+.me .pts b{font-size:20px}
+.me .pts small{font-size:12px;opacity:.85}
+.me .pts i{font-style:normal}
 .body{flex:1;display:flex;flex-direction:column;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
 
 /* waiting */
@@ -62,12 +65,19 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 .whack{flex:1;display:flex;flex-direction:column;gap:14px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .wh{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--display);font-weight:800;font-size:26px}
 .wh b{font-size:56px;line-height:1;color:var(--sand)}
-.holes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:auto 0;touch-action:none}
+.holes{display:grid;grid-template-columns:repeat(var(--across,3),1fr);gap:clamp(6px,calc(30px/var(--across,3)),10px);margin:auto 0;touch-action:none}
 .hole{position:relative;aspect-ratio:1;border-radius:26px;overflow:hidden;background:#1B2D24;box-shadow:inset 0 10px 22px rgba(0,0,0,.6);touch-action:none}
 .mole{position:absolute;left:8%;right:8%;bottom:-2%;height:92%;transform:translateY(105%);transition:transform .11s ease-out;pointer-events:none}
 .mole svg{width:100%;height:100%;display:block}
 .hole.up .mole{transform:none}
 .hole.hit{background:#C48A4A}
+.hole.bad{background:#B3283E}
+.hole.bad::after{content:"−2";position:absolute;inset:0;display:grid;place-items:center;font:800 34px/1 var(--display);color:#fff}
+.mid{text-align:center}
+.which{display:flex;gap:22px}
+.which span{width:104px;font-family:var(--display);font-size:20px}
+.which svg{display:block;width:100%;border-radius:20px;background:#1B2D24}
+.which .no{color:#FFB4A6}
 .holes.stun{opacity:.4}
 
 /* spy: drawing and gallery */
@@ -78,10 +88,22 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 .mine i{width:34px;height:14px;border-radius:8px;border:2px solid #F3EEE3}
 .sketch{display:flex;flex-direction:column;gap:12px}
 .word{text-align:center;background:var(--card);border-radius:16px;padding:10px 12px}
-.word.spy{background:#5C1520}
 .word small{display:block;font-size:16px;color:var(--soft)}
 .word b{font-family:var(--display);font-weight:800;font-size:30px;line-height:1.15}
-#pad{width:min(100%,max(210px,100vh - 312px));width:min(100%,max(210px,100dvh - 312px));aspect-ratio:1;margin:0 auto;touch-action:none;cursor:crosshair}
+.word em{display:block;font-style:normal;font-weight:800;font-size:17px;color:var(--sand)}
+.secret{flex:1;display:flex;flex-direction:column;gap:12px}
+.flip{flex:1;max-height:430px;min-height:240px;border-radius:24px;background:var(--card);border:2px solid var(--line);padding:20px}
+.flip span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;height:100%}
+.flip .front{font-size:70px}
+.flip .front b{font-size:24px}
+.flip .back2{display:none}
+.flip.open .front{display:none}
+.flip.open .back2{display:flex;animation:flip .35s ease-out}
+@keyframes flip{from{transform:rotateY(90deg)}}
+.flip b{font-family:var(--display);font-weight:800;font-size:38px;line-height:1.1}
+.flip em{font-style:normal;font-family:var(--display);font-weight:800;font-size:29px;line-height:1.15;color:var(--sand);margin-bottom:10px}
+.flip small{font-size:18px;color:var(--soft)}
+#pad{width:min(100%,max(210px,100vh - 340px));width:min(100%,max(210px,100dvh - 340px));aspect-ratio:1;margin:0 auto;touch-action:none;cursor:crosshair}
 .tools{display:grid;grid-template-columns:1fr 1.8fr;gap:10px}
 .tools button,.cast{background:var(--card);border:1.5px solid var(--line);border-radius:16px;min-height:56px;font-weight:700}
 .tools .go,.cast{background:var(--hot);border-color:transparent;color:var(--hotInk);font-weight:800;font-size:20px}
@@ -96,8 +118,8 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 </head>
 <body>
 <div id="app"></div>
-<script src="content.js?v=4"></script>
-<script src="config.js?v=4"></script>
-<script src="js/phone.js?v=4"></script>
+<script src="content.js?v=59d797d69c"></script>
+<script src="config.js?v=59d797d69c"></script>
+<script src="js/phone.js?v=59d797d69c"></script>
 </body>
 </html>

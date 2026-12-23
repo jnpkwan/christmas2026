@@ -6,14 +6,14 @@
 <meta name="theme-color" content="#5C1520">
 <title>Game Night · Big Screen</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=4">
+<link rel="stylesheet" href="theme.css?v=59d797d69c">
 <style>
 /* VOICE: game-show host. Big, loud, quick to read from across the room.
    LAYOUT: a 16:9 stage that fills the projector, with a thin control bar for the host at the bottom.
    COLOUR and TYPE: theme.css. The outfit palette, one dominant color per game. Bricolage Grotesque. */
 @font-face{font-family:"Bricolage Grotesque";src:url("../fonts/bricolage.woff2") format("woff2");font-weight:200 800;font-display:swap}
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;overflow:hidden}
+html,body{width:100%;height:100%;overflow:hidden;position:relative}
 body{background-image:radial-gradient(75% 65% at 100% 100%,color-mix(in srgb,var(--glow2) 75%,transparent),transparent 65%),radial-gradient(65% 55% at 0% 0%,color-mix(in srgb,var(--glow1) 60%,transparent),transparent 65%);font:clamp(16px,1.4vw,28px)/1.35 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
 h1,h2{font-family:var(--display);font-weight:800;letter-spacing:-.025em;line-height:1.02}
 h1{font-size:clamp(40px,5.4vw,110px)}
@@ -34,8 +34,11 @@ h1{font-size:clamp(40px,5.4vw,110px)}
 .bar-ctl #mode{color:#E2B86B;font-weight:700}
 .bar-ctl .gap{flex:1}
 
-#timerWrap{position:fixed;top:2.2vw;right:2.6vw;width:clamp(64px,6.5vw,120px);height:clamp(64px,6.5vw,120px);border-radius:50%;display:grid;place-items:center;background:var(--hot);box-shadow:0 10px 40px rgba(0,0,0,.35);z-index:4}
+#timerWrap{position:absolute;top:2.2%;right:2.6%;width:clamp(64px,6.5vw,120px);height:clamp(64px,6.5vw,120px);border-radius:50%;display:grid;place-items:center;background:var(--hot);box-shadow:0 10px 40px rgba(0,0,0,.35);z-index:4}
 #timer{font-family:var(--display);font-weight:800;font-size:clamp(28px,3vw,58px);color:var(--hotInk)}
+#timer.long{font-size:clamp(22px,2.3vw,44px)}
+
+#behind{position:absolute;left:0;right:0;bottom:56px;z-index:6;padding:.4em 1em;text-align:center;font-weight:700;font-size:clamp(15px,1.3vw,26px);color:#2A211D;background:#E2B86B}
 
 /* lobby */
 .lobby{height:100%;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);gap:4vw;align-items:center}
@@ -124,6 +127,8 @@ h1{font-size:clamp(40px,5.4vw,110px)}
 .chip b{display:block;font-family:var(--display);font-weight:700;font-size:clamp(17px,1.6vw,32px);line-height:1.1;word-break:break-word}
 .chip .by{display:block;font-size:clamp(11px,.85vw,17px);color:var(--muted);margin-top:.25em;line-height:1.2}
 .chip .tag{position:absolute;right:.6vw;top:.5vw;font-family:var(--display);font-weight:800;font-size:clamp(11px,.9vw,18px)}
+.chip .like{display:inline-block;margin-top:.3em;font-size:clamp(11px,.85vw,17px);font-weight:700;border-radius:1em;padding:.05em .6em;background:#E2B86B;color:#2A211D}
+.crowd .float{cursor:pointer}
 .chip.u{background:#F3EEE3;color:#2A211D;border-color:#F3EEE3}
 .chip.u .by{color:#5A3E3A}
 .chip.u .x{color:#2A211D;background:rgba(42,33,29,.12)}
@@ -165,7 +170,7 @@ h1{font-size:clamp(40px,5.4vw,110px)}
 .race-head h2 span{font-size:.5em;color:var(--muted)}
 .count{font-family:var(--display);font-weight:800;font-size:clamp(50px,6vw,120px);line-height:1;min-width:1.2em;text-align:right;color:var(--sand)}
 .race-msg{font-family:var(--display);font-weight:800;font-size:clamp(20px,2.3vw,46px);text-align:center}
-.lanes{display:grid;grid-auto-flow:column;grid-template-rows:repeat(var(--rows),minmax(0,1fr));grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:.8vh 3vw;height:66vh}
+.lanes{display:grid;grid-auto-flow:column;grid-template-rows:repeat(var(--rows),minmax(0,1fr));grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:.8vh 3vw;height:min(66vh,calc(var(--rows)*10vh))}
 .lane{display:grid;grid-template-columns:7.5vw minmax(0,1fr) 5.5vw;align-items:center;gap:.8vw;max-height:9vh;border-radius:12px}
 .lane.won{background:rgba(226,184,107,.2)}
 .ln{font-family:var(--display);font-weight:700;font-size:clamp(15px,1.5vw,30px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:.4vw}
@@ -177,6 +182,9 @@ h1{font-size:clamp(40px,5.4vw,110px)}
 @keyframes gallop{from{transform:translateY(10%) rotate(-12deg)}to{transform:translateY(-14%) rotate(10deg)}}
 .lane.won .racer i{animation:gallop .25s ease-in-out infinite alternate;scale:1.35}
 .lt{font-family:var(--display);font-weight:800;font-size:clamp(15px,1.5vw,30px);white-space:nowrap}
+.levels{display:flex;align-items:center;justify-content:center;gap:1vw;margin-top:1.6vh;font-size:clamp(16px,1.5vw,30px);color:var(--soft)}
+.levels button{font:800 1em/1 var(--display);color:var(--cream);background:var(--tint);border:2px solid var(--line);border-radius:2em;padding:.5em 1.1em;cursor:pointer}
+.levels .on{background:#F3EEE3;color:#2A211D}
 
 /* spy */
 .card{background:#F3EEE3;border-radius:14px;overflow:hidden}
@@ -227,6 +235,7 @@ h1{font-size:clamp(40px,5.4vw,110px)}
 <canvas id="fx"></canvas>
 <div id="timerWrap" hidden><span id="timer"></span></div>
 <div id="stage"></div>
+<div id="behind" role="status" hidden></div>
 <div class="bar-ctl">
   <button id="back" type="button" title="Back (←)">‹</button>
   <button id="games" type="button" title="Pick a game (g)">🎮 Games</button>
@@ -235,14 +244,16 @@ h1{font-size:clamp(40px,5.4vw,110px)}
   <span class="gap"></span>
   <span id="mode"></span>
   <button id="peek" type="button" hidden title="Show answers as they come in, or keep them for the reveal"></button>
+  <button id="again" type="button" hidden>↺ Replay round</button>
+  <button id="more" type="button" hidden title="Give everyone 30 more seconds">+30 s</button>
   <button id="merge" type="button" hidden>Same answer</button>
   <button id="bots" type="button">Add pretend players</button>
   <button id="reset" type="button">New game</button>
   <button id="next" type="button" title="Next (→ or Space)">Next ›</button>
 </div>
 <div id="gate" hidden><div><h1>Game night</h1><p>Sign in as the host to run the big screen.</p><button id="signin" type="button">Sign in with Google</button><p id="gateMsg"></p></div></div>
-<script src="content.js?v=4"></script>
-<script src="config.js?v=4"></script>
-<script src="js/host.js?v=4"></script>
+<script src="content.js?v=59d797d69c"></script>
+<script src="config.js?v=59d797d69c"></script>
+<script src="js/host.js?v=59d797d69c"></script>
 </body>
 </html>

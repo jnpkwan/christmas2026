@@ -28,7 +28,17 @@ window.GAME = {
   },
 
   // Whack-a-mole on the phone, a race on the big screen.
-  tapRace: { rounds: 2, seconds: 30, points: 1000 }, // points for the winner; everyone else gets a share by moles whacked
+  tapRace: {
+    seconds: 30, points: 1000,
+    penalty: 2,         // whacks lost for hitting a mole with no hat
+    tieSeconds: 20,     // the tiebreaker, on the last level below
+    // hats = moles worth whacking that are up at once, bare = moles with no hat, upMs = how long a mole stays
+    levels: [
+      { name: 'Easy', across: 3, hats: 2, bare: 0, upMs: 1100, rule: 'Whack every mole you see.' },
+      { name: 'Medium', across: 3, hats: 2, bare: 1, upMs: 1100, rule: 'Only whack moles with a hat. No hat? You lose 2!' },
+      { name: 'Hard', across: 4, hats: 2, bare: 2, upMs: 700, rule: 'More holes, faster moles. No hat? You lose 2!' }
+    ]
+  }, // points for the winner; everyone else gets a share by moles whacked
 
   mostLikely: {
     seconds: 30,
@@ -60,7 +70,8 @@ window.GAME = {
   spy: {
     rounds: 15, // stop whenever you like with End game
     drawSeconds: 60,
-    voteSeconds: 60,
+    voteSeconds: 90,  // add more during the game with the +30 s button
+    secretSeconds: 30, // to look at your word and find out if you’re the spy
     catchPoints: 500,  // for each person who votes for the spy
     escapePoints: 1000, // for a spy who isn't the top vote
     // Two things that look alike when drawn. Everyone gets one, the spy gets the other. Picked at random.

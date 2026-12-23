@@ -2,13 +2,14 @@
 import QRCode from 'qrcode';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut, onAuthStateChanged } from 'firebase/auth';
 import { net } from './net.js';
+import { VERSION, stayFresh, noZoom } from './fresh.js';
 import { makeArena, makeFx, snow, flyFrom, countUp } from './motion.js';
 import { makeBoard, inkOf } from './board.js';
-import { G, esc, buildSteps, gamesOf, ranking, fmt, catGroups, voteGroups, keepAwake, watchConnection, av } from './common.js';
+import { G, esc, buildSteps, gamesOf, ranking, leaders, themeOf, fmt, catGroups, voteGroups, keepAwake, watchConnection, av } from './common.js';
 
 const $ = (id) => document.getElementById(id);
 const steps = buildSteps(), games = gamesOf(steps);
-const MENU = steps.findIndex((s) => s.type === 'menu'), FINAL = steps.length - 1;
+const MENU = steps.findIndex((s) => s.type === 'menu'), FINAL = steps.length - 1, TIE = FINAL - 1;
 const demo = !net.live || /[?&]demo\b/.test(location.search);
 
 let st = null, players = {}, points = {}, ans = {}, taps = {}, draws = {}, catfix = {}, meta = {};
@@ -28,13 +29,20 @@ const cur = () => steps[(st && st.step) || 0] || steps[0];
 const joined = () => Object.entries(players).filter(([, p]) => p && p.name).sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
 const ansKey = () => cur().key;
 
+// After the projector reloads, nothing moves or scores until everything has arrived.
+const arrived = new Set(), ready = () => arrived.size >= 7;
+
 /* ---------- moving the game along ---------- */
 const played = (k) => [points[k], ans[k], taps[k]].some((o) => o && Object.keys(o).length);
 const wipe = (k) => ['points', 'ans', 'tap', 'draw', 'catfix', 'catres', 'meta'].forEach((p) => net.remove(`${p}/${k}`));
 // fresh = play it (again) from the top. Otherwise a round that was already played opens on its results.
-function open(i, fresh) {
+function open(i, fresh, shared) {
+  if (!ready()) return;
+  // First place is tied: one more race decides it, unless the host lets them share the crown.
+  if (i === TIE) i = FINAL;
+  if (i === FINAL && !shared && leaders(players, points).length > 1) return startTie();
   const s = steps[i], k = s.key, now = net.now();
-  const base = { step: i, run: (st && st.run) || newRun(), phase: 'show', t0: now, limit: 0, at: now };
+  const base = { step: i, v: VERSION, run: (st && st.run) || newRun(), phase: 'show', t0: now, limit: 0, at: now };
   if (['tap', 'mlt', 'cat', 'spy'].includes(s.type)) {
     if (!fresh && played(k)) return net.set('state', Object.assign(base, { phase: s.type === 'tap' ? 'done' : 'reveal' }, meta[k] || {}));
     wipe(k);
@@ -43,9 +51,13 @@ function open(i, fresh) {
   if (s.type === 'tap') Object.assign(base, { phase: 'ready' });
   if (s.type === 'mlt') Object.assign(base, { phase: 'open', limit: G.mostLikely.seconds * 1000 });
   if (s.type === 'cat') { m = { letter: s.letter }; Object.assign(base, { phase: 'open', limit: G.categories.seconds * 1000 }); }
-  if (s.type === 'spy') { m = pickSpy(k); Object.assign(base, { phase: 'draw', limit: G.spy.drawSeconds * 1000 }); }
+  if (s.type === 'spy') { m = pickSpy(k); Object.assign(base, { phase: 'secret', limit: G.spy.secretSeconds * 1000 }); }
   if (m) net.set(`meta/${k}`, m);
   return net.set('state', Object.assign(base, m || {}));
+}
+function startTie() {
+  net.remove('tap/tie');
+  return net.set('state', { step: TIE, v: VERSION, run: (st && st.run) || newRun(), phase: 'ready', t0: net.now(), limit: 0, at: net.now(), tied: leaders(players, points).map((r) => r.pid) });
 }
 const pickOne = (a) => a[Math.floor(Math.random() * a.length)];
 // A new spy and a new pair of words each round, until they run out.
@@ -59,12 +71,14 @@ const words = () => { const w = G.spy.words[st.pair] || ['?', '?']; return st.fl
 const newRun = () => 'r' + Date.now().toString(36);
 
 function next() {
+  if (!ready()) return;
   if (!st) return open(0);
   const s = cur(), ph = st.phase, now = net.now();
-  if (s.type === 'tap' && ph === 'ready') return net.update('state', { phase: 'go', t0: now + 3500, limit: G.tapRace.seconds * 1000 });
+  if (s.type === 'tap' && ph === 'ready') return net.update('state', { phase: 'go', t0: now + 3500, limit: (s.tie ? G.tapRace.tieSeconds : G.tapRace.seconds) * 1000 });
   if (s.type === 'tap' && ph === 'go') return finishTap();
   if (s.type === 'mlt' && ph === 'open') return reveal();
   if (s.type === 'cat' && ph === 'open') return revealCat();
+  if (s.type === 'spy' && ph === 'secret') return startDraw();
   if (s.type === 'spy' && ph === 'draw') return startVote();
   if (s.type === 'spy' && ph === 'vote') return reveal();
   if (s.type === 'menu') { const g = games.find((x) => progress(x) < x.rounds.length); return g ? startGame(g) : open(FINAL); }
@@ -74,7 +88,7 @@ function next() {
 function back() {
   if (!st || !st.step) return;
   const s = cur();
-  open(s.type === 'menu' ? 0 : s.type === 'intro' || s.type === 'final' || s.key === 'b-now' ? MENU : st.step - 1);
+  open(s.type === 'menu' ? 0 : s.type === 'intro' || s.type === 'final' || s.tie || s.key === 'b-now' ? MENU : st.step - 1);
 }
 
 /* ---------- the game picker ---------- */
@@ -91,9 +105,9 @@ function startGame(g) {
 function toMenu() {
   if (!st || cur().type === 'menu') return;
   const s = cur(), g = s.type !== 'board' && s.type !== 'intro' && games.find((x) => x.id === s.game);
-  const cutShort = ['ready', 'go', 'open', 'draw', 'vote'].includes(st.phase);
+  const cutShort = ['ready', 'go', 'open', 'secret', 'draw', 'vote'].includes(st.phase);
   const n = g ? progress(g) - (cutShort && played(s.key) ? 1 : 0) : 0;
-  if (cutShort) wipe(s.key);
+  if (cutShort && !s.tie) wipe(s.key);
   open(n > 0 ? steps.findIndex((x) => x.type === 'board' && x.game === g.id) : MENU);
 }
 let armedGame = '';
@@ -112,26 +126,43 @@ function drawMenu() {
 }
 
 
+function startDraw() { net.update('state', { phase: 'draw', t0: net.now(), limit: G.spy.drawSeconds * 1000 }); }
 function startVote() { net.update('state', { phase: 'vote', t0: net.now(), limit: G.spy.voteSeconds * 1000 }); }
-function tally(a) { const t = {}; Object.values(a || {}).forEach((v) => { if (v && v.c) t[v.c] = (t[v.c] || 0) + 1; }); return t; }
+// Answers that count: from people still in the game, sent before time was up. One that was sent in time but
+// arrives late (slow Wi-Fi) still counts; one sent after the reveal doesn't.
+function good(k) {
+  const end = st && k === ansKey() && st.phase === 'reveal' ? st.end : 0, o = {};
+  Object.entries(ans[k] || {}).forEach(([pid, v]) => { if (players[pid] && v && v.c && !(end && v.t > end)) o[pid] = v; });
+  return o;
+}
+let scored = '';
+function rescore() {
+  const s = cur(); if (!ready() || !st || st.phase !== 'reveal' || !['cat', 'mlt', 'spy'].includes(s.type)) return;
+  const sig = st.at + JSON.stringify(good(s.key)); if (sig === scored) return;
+  const again = scored.startsWith(String(st.at)); scored = sig; if (!again) return;
+  if (s.type === 'cat') scoreCat(); else if (s.type === 'mlt') scoreVotes(); else { scoreSpy(); builtKey = ''; }
+}
+// A reveal remembers when it happened, so opening the round again later shows the same answers.
+function showAnswers(score) {
+  const k = cur().key, end = net.now() + 250; st = Object.assign({}, st, { phase: 'reveal', end }); scored = st.at + JSON.stringify(good(k));
+  score(); net.update(`meta/${k}`, { end }); return net.update('state', { phase: 'reveal', end });
+}
+function tally(a) { const t = {}; Object.entries(a || {}).forEach(([pid, v]) => { if (v && v.c && v.c !== pid) t[v.c] = (t[v.c] || 0) + 1; }); return t; }
 // Caught = the spy has more votes than anyone else. A tie lets the spy slip away.
 function spyCaught(t) { const mine = t[st.spy] || 0; return mine > 0 && Object.entries(t).every(([pid, v]) => pid === st.spy || v < mine); }
 
-function reveal() {
-  const s = cur(), k = s.key, a = ans[k] || {}, pts = {}, t = tally(a);
-  if (s.type === 'mlt') {
-    picked = new Set(); scoreVotes(); return net.update('state', { phase: 'reveal' });
-  } else if (s.type === 'spy') {
-    Object.entries(a).forEach(([pid, v]) => { if (v && pid !== st.spy && v.c === st.spy) pts[pid] = G.spy.catchPoints; });
-    if (st.spy && !spyCaught(t)) pts[st.spy] = G.spy.escapePoints;
-  }
+function reveal() { picked = new Set(); return showAnswers(cur().type === 'mlt' ? scoreVotes : scoreSpy); }
+function scoreSpy() {
+  const k = cur().key, a = good(k), t = tally(a), pts = {};
+  Object.entries(a).forEach(([pid, v]) => { if (pid !== st.spy && v.c === st.spy) pts[pid] = G.spy.catchPoints; });
+  // Getting away only counts if the spy is still here and somebody actually voted.
+  if (players[st.spy] && Object.keys(t).length && !spyCaught(t)) pts[st.spy] = G.spy.escapePoints;
   net.set(`points/${k}`, Object.keys(pts).length ? pts : null);
-  net.update('state', { phase: 'reveal' });
 }
 
 // Unique answers score; shared answers and answers that don't fit score nothing.
 function scoreCat() {
-  const s = cur(), gs = catGroups(ans[s.key], st.letter, catfix[s.key]), pts = {}, res = {};
+  const s = cur(), gs = catGroups(good(s.key), st.letter, catfix[s.key]), pts = {}, res = {};
   gs.forEach((g) => g.items.forEach((it) => { res[it.pid] = g.status; if (g.status === 'u') pts[it.pid] = G.categories.points; }));
   net.set(`points/${s.key}`, Object.keys(pts).length ? pts : null);
   net.set(`catres/${s.key}`, Object.keys(res).length ? res : null);
@@ -139,10 +170,10 @@ function scoreCat() {
 // Everyone who named the top person scores, however they spelled it.
 function scoreVotes() {
   const s = cur(), pts = {};
-  voteGroups(ans[s.key], players, catfix[s.key]).filter((g) => g.top).forEach((g) => g.items.forEach((it) => { pts[it.pid] = G.mostLikely.points; }));
+  voteGroups(good(s.key), players, catfix[s.key]).filter((g) => g.top).forEach((g) => g.items.forEach((it) => { pts[it.pid] = G.mostLikely.points; }));
   net.set(`points/${s.key}`, Object.keys(pts).length ? pts : null);
 }
-function revealCat() { picked = new Set(); scoreCat(); net.update('state', { phase: 'reveal' }); }
+function revealCat() { picked = new Set(); return showAnswers(scoreCat); }
 function fixUp(mut) {
   const s = cur(), f = JSON.parse(JSON.stringify(catfix[s.key] || {}));
   mut(f); catfix[s.key] = f;
@@ -152,37 +183,46 @@ function fixUp(mut) {
 
 function finishTap() {
   const s = cur(), race = raceStandings(), pts = {}, best = race.length ? race[0].n : 0;
+  if (s.tie) {
+    // Whoever is still in front gets one extra point. If that's more than one person, Next starts another tiebreaker.
+    const top = race.filter((r) => r.n === best), had = points.tie || {};
+    if (top.length < race.length) { const up = Object.assign({}, had); top.forEach((r) => { up[r.pid] = (+up[r.pid] || 0) + 1; }); net.set('points/tie', up); }
+    return net.update('state', { phase: 'done' });
+  }
   race.forEach((r) => { if (r.n > 0) pts[r.pid] = Math.round(G.tapRace.points * r.n / best / 10) * 10; });
   net.set(`points/${s.key}`, Object.keys(pts).length ? pts : null);
   net.update('state', { phase: 'done' });
 }
+const racers = () => joined().filter(([pid]) => !cur().tie || ((st && st.tied) || []).includes(pid));
 function raceStandings() {
   const t = taps[cur().key] || {};
-  return joined().map(([pid, p]) => ({ pid, p, n: +t[pid] || 0 })).sort((x, y) => y.n - x.n);
+  return racers().map(([pid, p]) => ({ pid, p, n: +t[pid] || 0 })).sort((x, y) => y.n - x.n);
 }
 
 async function reset() {
   await net.remove('');
-  await net.set('state', { step: 0, phase: 'show', run: newRun(), t0: net.now(), limit: 0 });
+  await net.set('state', { step: 0, v: VERSION, phase: 'show', run: newRun(), t0: net.now(), limit: 0 });
 }
 
 /* ---------- timer: auto-advance when time is up or everyone is in ---------- */
 setInterval(() => {
-  if (!st) return;
+  if (!st || !ready()) return;
   const s = cur(), now = net.now(), left = st.limit ? Math.max(0, st.t0 + st.limit - now) : 0;
   const t = $('timer');
-  if (t) { t.textContent = Math.ceil(left / 1000); $('timerWrap').classList.toggle('hurry', left > 0 && left < 6000); }
-  if (s.type === 'tap' && st.phase === 'go') { tickRace(now); if (now > st.t0 + st.limit + 700) finishTap(); }
+  if (t) { const sec = Math.ceil(left / 1000); t.textContent = sec > 60 ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : sec; t.classList.toggle('long', sec > 60); $('timerWrap').classList.toggle('hurry', left > 0 && left < 6000); }
+  if (s.type === 'tap' && st.phase === 'go') { tickRace(now); if (now > st.t0 + st.limit + 1200) finishTap(); /* the last whacks need a moment to arrive */ }
   const n = joined().length, k = ansKey();
   const alive = Object.keys(ans[k] || {}).filter((pid) => players[pid]).length;
   if (s.type === 'mlt' && st.phase === 'open' && (left <= 0 || (n && alive >= n))) reveal();
   if (s.type === 'cat' && st.phase === 'open' && (left <= 0 || (n && alive >= n))) revealCat();
+  if (s.type === 'spy' && st.phase === 'secret' && (left <= 0 || (n && readyCount() >= n))) startDraw();
   // Phones send lines as they're drawn; the extra moment lets the last one arrive.
   if (s.type === 'spy' && st.phase === 'draw' && (now > st.t0 + st.limit + 1500 || (n && doneCount() >= n))) startVote();
   if (s.type === 'spy' && st.phase === 'vote' && (left <= 0 || (n && alive >= n))) reveal();
   if (s.type === 'spy' && board) tickSpy(now);
   if (bots) botTick(s, now);
 }, 250);
+const readyCount = () => Object.entries(draws[cur().key] || {}).filter(([pid, v]) => v && v.ready && players[pid]).length;
 const doneCount = () => Object.entries(draws[cur().key] || {}).filter(([pid, v]) => v && v.done && players[pid]).length;
 
 /* ---------- screens ---------- */
@@ -196,7 +236,7 @@ function render() {
   if (!user) return;
   const s = cur();
   followDrawing(st && s.type === 'spy' ? `${s.key}` : '');
-  const key = st ? `${st.run}|${st.step}|${st.phase}|${st.at || 0}` : 'none';
+  const key = st ? `${st.run}|${st.step}|${st.phase}|${st.at || 0}|${s.type === 'tap' && st.phase === 'ready' ? racers().length : ''}` : 'none';
   if (key !== builtKey) { builtKey = key; build(s); }
   live(s);
   $('where').textContent = where(s);
@@ -207,7 +247,8 @@ function where(s) {
   if (s.type === 'lobby') return 'Lobby';
   if (s.type === 'menu') return 'Pick a game';
   if (s.type === 'intro') return s.title;
-  if (s.type === 'tap') return `Tap Race · ${s.n} of ${s.of}`;
+  if (s.tie) return 'Tiebreaker';
+  if (s.type === 'tap') return `Tap Race · ${s.level.name}`;
   if (s.type === 'spy') return `Spy · ${s.n} of ${s.of}`;
   if (s.type === 'mlt') return `Most Likely To · ${s.n} of ${s.of}`;
   if (s.type === 'cat') return `Categories · ${s.n} of ${s.of}`;
@@ -220,7 +261,7 @@ function build(s) {
   came = arena.where(); arena.clear(); board = null; spot = null;
   const ph = st ? st.phase : 'show';
   document.body.dataset.type = s.type;
-  document.body.dataset.theme = (s.type !== 'board' && s.game) || 'home';
+  document.body.dataset.theme = themeOf(s);
   if (s.type === 'lobby') {
     el.innerHTML = `<div class="lobby">
       <div class="join"><p class="eyebrow">Game night</p><h1>Grab your phone!</h1>
@@ -238,10 +279,12 @@ function build(s) {
   } else if (s.type === 'intro') {
     el.innerHTML = `<div class="intro"><div class="big-emoji">${s.emoji}</div><h1>${esc(s.title)}</h1><p class="lede">${esc(s.line)}</p></div>`;
   } else if (s.type === 'tap') {
-    const rs = joined();
+    const rs = racers();
     const cols = rs.length > 12 ? 2 : 1;
-    el.innerHTML = `<div class="race"><div class="race-head"><h2>Tap Race${s.of > 1 ? ` <span>${s.n} of ${s.of}</span>` : ''}</h2><p class="race-msg" id="raceMsg">${ph === 'ready' ? 'Phones ready? Press Next to start.' : ''}</p><div class="count" id="count"></div></div>
+    el.innerHTML = `<div class="race"><div class="race-head"><h2>${s.tie ? '⚡ Tiebreaker' : `Tap Race <span>${esc(s.level.name)}</span>`}</h2><p class="race-msg" id="raceMsg">${ph === 'ready' ? esc(s.level.rule) : ''}</p><div class="count" id="count"></div></div>
       <div class="lanes" style="--rows:${Math.ceil(rs.length / cols) || 1};--cols:${cols}">${rs.map(([pid, p]) => `<div class="lane" id="lane-${esc(pid)}"><span class="ln">${esc(p.name)}</span><div class="track"><div class="run"><span class="racer" id="r-${esc(pid)}"><i>${av(p)}</i></span></div></div><span class="lt" id="lt-${esc(pid)}"></span></div>`).join('')}</div></div>`;
+    if (ph === 'ready') el.querySelector('.race').insertAdjacentHTML('beforeend', `<div class="levels">${s.tie ? '<span>Tied for first! One race decides it. Press Next to start.</span><button type="button" data-share>🤝 Share the crown</button>'
+      : `<span>Press Next to start, or pick a level:</span>${steps.map((x, i) => (x.type === 'tap' && !x.tie ? `<button type="button" data-level="${i}" class="${x === s ? 'on' : ''}">${played(x.key) && x !== s ? '✓ ' : ''}${esc(x.level.name)}</button>` : '')).join('')}`}</div>`);
     if (ph === 'done') showRaceResult();
   } else if (s.type === 'mlt') {
     el.innerHTML = ph === 'open' ? `<div class="q live"><p class="eyebrow">Most Likely To · Round ${s.n} <span class="tally"><b id="inCount">0</b> voted</span></p><h1 class="prompt">${esc(s.prompt)}</h1><div class="arena" id="arena"></div></div>`
@@ -260,14 +303,17 @@ function build(s) {
     }
   } else if (s.type === 'spy') {
     const head = `<p class="eyebrow">Spy · Round ${s.n}</p>`;
-    if (ph === 'draw' || ph === 'vote') {
+    if (ph === 'secret') {
+      el.innerHTML = `<div class="q live"><p class="eyebrow">Spy · Round ${s.n} <span class="tally"><b id="inCount">0</b> ready</span></p><h1 class="prompt">One of you is the spy 🕵️</h1>
+        <p class="lede">Hide your phone and tap your card. It tells you your word, and whether the spy is you.</p><div class="arena" id="arena"></div></div>`;
+    } else if (ph === 'draw' || ph === 'vote') {
       const v = ph === 'vote';
       el.innerHTML = `<div class="q live duel-q"><p class="eyebrow">Spy · Round ${s.n} <span class="tally"><b id="inCount">0</b> ${v ? 'voted' : 'done'}</span></p>
         <h2 class="prompt sm">${v ? 'Who’s the spy?' : 'Everyone, draw your word here!'}</h2>
         <div class="duel" id="duel"><div class="legend" id="legL"></div><div class="card" id="board"></div><div class="legend" id="legR"></div></div></div>`;
       fitBoard(); newBoard(s); legend();
     } else {
-      const sp = players[st.spy], w = words(), t = tally(ans[s.key]), caught = spyCaught(t);
+      const sp = players[st.spy], w = words(), t = tally(good(s.key)), caught = spyCaught(t);
       const rows = Object.entries(t).filter(([pid]) => players[pid]).sort((a, b) => b[1] - a[1]).slice(0, 4)
         .map(([pid, v]) => ({ label: `${av(players[pid])} ${esc(players[pid].name)}${pid === st.spy ? ' 🕵️' : ''}`, v, valText: `${v} vote${v === 1 ? '' : 's'}`, color: pid === st.spy ? 'var(--barfill)' : 'var(--dim)' }));
       el.innerHTML = `<div class="unmask"><div class="card big" id="board"></div>
@@ -288,7 +334,8 @@ function build(s) {
     boardBars(); fx.rain(true); setTimeout(() => boom('.final h1', 120, 2), 300);
   }
   if (s.type !== 'final') fx.rain(false);
-  $('timerWrap').hidden = !(st && st.limit && ['open', 'draw', 'vote'].includes(st.phase));
+  $('timerWrap').hidden = !(st && st.limit && ['open', 'secret', 'draw', 'vote'].includes(st.phase));
+  $('more').hidden = $('timerWrap').hidden;
   if (!(s.type === 'cat' && ph === 'reveal')) $('merge').hidden = true;
 }
 
@@ -313,7 +360,7 @@ function tickSpy(now) {
   document.querySelectorAll('.leg').forEach((e) => e.classList.toggle('busy', st.phase === 'draw' && board.active(e.dataset.spot)));
   if (st.phase !== 'vote' || (spot && spot.held)) return;
   const L = joined().map(([pid]) => pid).filter((pid) => board.has(pid)); if (!L.length) return;
-  const each = Math.max(1500, Math.min(3500, (st.limit - 5000) / L.length)), i = Math.floor((now - st.t0 - 2500) / each), pid = i >= 0 ? L[i] || null : null;
+  const each = Math.max(2000, Math.min(5000, (G.spy.voteSeconds * 1000 - 5000) / L.length)), i = Math.floor((now - st.t0 - 2500) / each), pid = i >= 0 ? L[i % (L.length + 1)] || null : null; // everyone in turn, then the whole canvas, and around again
   if ((spot && spot.pid) !== pid) { spot = { pid }; board.show(pid); legend(); }
 }
 document.addEventListener('click', (e) => {
@@ -328,12 +375,12 @@ function live(s) {
   if (s.type === 'lobby' && $('joinCount')) {
     const list = joined();
     $('joinCount').textContent = list.length ? `${list.length} joined` : 'Waiting for the first player…';
-    arena.set($('arena'), list.map(([pid, p]) => ({ id: pid, cls: 'pill', html: `<i>${av(p)}</i><b>${esc(p.name)}</b>` })));
+    arena.set($('arena'), list.map(([pid, p]) => ({ id: pid, cls: 'pill', html: out === pid ? `<i>✕</i><b>Tap again to remove ${esc(p.name)}</b>` : `<i>${av(p)}</i><b>${esc(p.name)}</b>` })));
   }
   if (s.type === 'menu') { const sig = games.map(progress).join(); if (sig !== menuSig) { menuSig = sig; drawMenu(); } }
   const ic = $('inCount');
   if (ic) {
-    ic.textContent = s.type === 'spy' && st.phase === 'draw' ? doneCount() : Object.keys(ans[s.key] || {}).length;
+    ic.textContent = s.type === 'spy' && st.phase === 'secret' ? readyCount() : s.type === 'spy' && st.phase === 'draw' ? doneCount() : Object.keys(good(s.key)).length;
   }
   const hid = (pid) => ({ id: pid, cls: 'pill', html: `<i>${av(players[pid])}</i><b>…</b>` });
   if ($('arena') && s.type === 'cat') arena.set($('arena'), Object.entries(ans[s.key] || {}).filter(([pid, v]) => players[pid] && v && v.c)
@@ -341,29 +388,31 @@ function live(s) {
   // Every vote exactly as it was typed. Whose vote it was stays secret.
   if ($('arena') && s.type === 'mlt') arena.set($('arena'), Object.entries(ans[s.key] || {}).filter(([pid, v]) => players[pid] && v && v.c)
     .map(([pid, v]) => ({ id: pid, cls: 'pill word', html: `<b>${showLive ? esc(String(v.c).slice(0, 40)) : '…'}</b>` })));
+  if ($('arena') && s.type === 'spy') arena.set($('arena'), Object.entries(draws[s.key] || {}).filter(([pid, v]) => players[pid] && v && v.ready).map(([pid]) => ({ id: pid, cls: 'pill', html: `<i>${av(players[pid])}</i><b>${esc(players[pid].name)}</b>` })));
   if (s.type === 'spy') legend();
   $('games').textContent = s.game && s.type !== 'board' && s.type !== 'intro' ? '🏁 End game' : '🎮 Games';
+  $('again').hidden = !(st && !s.tie && ['cat', 'mlt', 'spy', 'tap'].includes(s.type) && ['reveal', 'done'].includes(st.phase));
   $('peek').hidden = !(st && ['cat', 'mlt'].includes(s.type) && st.phase === 'open');
   if (st && st.phase === 'reveal' && fixSig(s) !== chipSig) { if (s.type === 'cat') drawChips(s); if (s.type === 'mlt') drawPiles(); }
 }
 
-const fixSig = (s) => JSON.stringify([s.key, ans[s.key], catfix[s.key], [...picked]]);
+const fixSig = (s) => JSON.stringify([s.key, good(s.key), catfix[s.key], [...picked]]);
 function drawChips(s) {
   const box = $('chips'); if (!box) return;
   chipSig = fixSig(s); $('merge').textContent = 'Same answer';
-  const gs = catGroups(ans[s.key], st.letter, catfix[s.key]);
+  const gs = catGroups(good(s.key), st.letter, catfix[s.key]);
   const nu = gs.filter((g) => g.status === 'u').length;
   box.innerHTML = gs.length ? gs.map((g, i) => {
     const names = g.items.map((it) => esc((players[it.pid] || {}).name || '?')).join(', ');
     const label = g.status === 'u' ? `+${G.categories.points}` : g.status === 'd' ? `×${g.items.length}` : (g.items[0].fits ? 'Out' : `Not ${esc(st.letter)}`);
-    return `<div class="chip ${g.status}${picked.has(g.key) ? ' sel' : ''}" style="--d:${(-(i * .37) % 3).toFixed(2)}s" data-p="${esc(g.items[0].pid)}" data-g="${esc(g.key)}"><b>${esc(g.items[0].text)}</b><span class="by">${names}</span><span class="tag">${label}</span><button class="x" data-x="${esc(g.key)}" title="${g.status === 'x' ? 'Allow it' : 'Throw it out'}">${g.status === 'x' ? '↺' : '✕'}</button></div>`;
+    return `<div class="chip ${g.status}${picked.has(g.key) ? ' sel' : ''}" style="--d:${(-(i * .37) % 3).toFixed(2)}s" data-p="${esc(g.items[0].pid)}" data-g="${esc(g.key)}"><b>${esc(g.items[0].text)}</b><span class="by">${names}</span>${g.like && g.status !== 'x' ? `<span class="like">Same as “${esc(g.like)}”?</span>` : ''}<span class="tag">${label}</span><button class="x" data-x="${esc(g.key)}" title="${g.status === 'x' ? 'Allow it' : 'Throw it out'}">${g.status === 'x' ? '↺' : '✕'}</button></div>`;
   }).join('') : '<p class="lede">No answers!</p>';
   $('catHint').textContent = `${nu} unique answer${nu === 1 ? '' : 's'} · Tap ✕ to throw an answer out · Select two to mark them the same`;
   $('merge').hidden = picked.size < 2;
 }
 document.addEventListener('click', (e) => {
   const s = cur(); if (!st || s.type !== 'cat' || st.phase !== 'reveal') return;
-  const gs = catGroups(ans[s.key], st.letter, catfix[s.key]);
+  const gs = catGroups(good(s.key), st.letter, catfix[s.key]);
   const x = e.target.closest && e.target.closest('[data-x]');
   if (x) {
     const g = gs.find((q) => q.key === x.dataset.x); if (!g) return;
@@ -376,7 +425,7 @@ document.addEventListener('click', (e) => {
 });
 function mergePicked() {
   const s = cur(), votes = s.type === 'mlt';
-  const gs = (votes ? voteGroups(ans[s.key], players, catfix[s.key]) : catGroups(ans[s.key], st.letter, catfix[s.key])).filter((g) => picked.has(g.key) && g.status !== 'x');
+  const gs = (votes ? voteGroups(good(s.key), players, catfix[s.key]) : catGroups(good(s.key), st.letter, catfix[s.key])).filter((g) => picked.has(g.key) && g.status !== 'x');
   if (gs.length < 2) return;
   const into = ((votes && gs.find((g) => g.who)) || gs[0]).key; // keep the pile that's a real player
   picked = new Set();
@@ -388,7 +437,7 @@ function drawPiles(from) {
   const s = cur(), box = $('piles'); if (!box) return;
   chipSig = fixSig(s); $('merge').textContent = 'Same person';
   if (!from) { from = {}; box.querySelectorAll('[data-w]').forEach((e) => { const r = e.getBoundingClientRect(); from[e.dataset.w] = [r.left + r.width / 2, r.top + r.height / 2]; }); }
-  const gs = voteGroups(ans[s.key], players, catfix[s.key]);
+  const gs = voteGroups(good(s.key), players, catfix[s.key]);
   box.innerHTML = gs.length ? gs.map((g, i) => `<div class="pile${g.top ? ' top' : ''}${picked.has(g.key) ? ' sel' : ''}" data-pile="${esc(g.key)}" style="--i:${i}"><div class="ph">${g.top ? '<u>👑</u>' : ''}<i>${g.who ? av(players[g.who]) : '❓'}</i><b>${esc(g.name)}</b><em>${g.items.length}</em></div>
     <div class="ws">${g.items.map((it) => `<span data-w="${esc(it.pid)}">${esc(it.text)}</span>`).join('')}</div></div>`).join('') : '<p class="lede">No votes!</p>';
   fitPiles();
@@ -441,6 +490,7 @@ function showRaceResult() {
   setTimeout(() => document.querySelectorAll('.lane.won .racer').forEach((e) => { const q = e.getBoundingClientRect(); fx.burst(q.left + q.width / 2, q.top + q.height / 2, 60, 1.8); }), 350);
   rs.forEach((r) => { const i = marks.indexOf(r.n), l = $(`lt-${r.pid}`), q = $(`lane-${r.pid}`); if (i >= 0 && l) l.textContent = `${['🥇', '🥈', '🥉'][i]} ${r.n}`; if (i === 0 && q) q.classList.add('won'); });
   const w = rs.filter((r) => r.n && r.n === marks[0]);
+  if (cur().tie && (w.length > 1 || !w.length)) { $('raceMsg').innerHTML = 'Still tied! Press Next to go again.'; return; }
   $('raceMsg').innerHTML = w.length ? `${w.slice(0, 3).map((r) => `${av(r.p)} <b>${esc(r.p.name)}</b>`).join(' & ')} win${w.length > 1 ? '' : 's'}!` : 'Nobody whacked a mole!';
 }
 
@@ -484,6 +534,7 @@ function botTick(s, now) {
       const n = players[ids[(st.step * 3 + Math.floor(seed * seed * 6)) % ids.length]].name, c = BOT_TYPOS[(i + st.step) % BOT_TYPOS.length](n);
       net.set(`ans/${k}/${pid}`, { c, t: now });
     }
+    if (s.type === 'spy' && st.phase === 'secret' && !((draws[k] || {})[pid] || {}).ready && now - st.t0 > 1000 + seed * 5000) net.update(`draw/${k}/${pid}`, { d: '', ready: true });
     if (s.type === 'spy' && st.phase === 'draw' && now - st.t0 > 1000 + seed * 4000) {
       // One short piece per tick: three lines somewhere on the canvas, then done.
       const m = (botMem[`${k}|${st.at}`] = botMem[`${k}|${st.at}`] || {}), n = (m[pid] = (m[pid] || 0) + 1) - 1, line = Math.floor(n / 8), part = n % 8;
@@ -497,12 +548,12 @@ function botTick(s, now) {
       if (c && c !== pid) net.set(`ans/${k}/${pid}`, { c, t: now });
     }
     if (s.type === 'tap' && st.phase === 'go' && now >= st.t0 && now <= st.t0 + st.limit) {
-      const m = (botMem[s.key] = botMem[s.key] || {});
+      const m = (botMem[s.key + st.at] = botMem[s.key + st.at] || {});
       m[pid] = (m[pid] || 0) + (seed * .35 + .2);
     }
   });
   if (s.type === 'tap' && st.phase === 'go' && now >= st.t0 && now <= st.t0 + st.limit + 300) {
-    const m = botMem[s.key] || {}; const up = {}; Object.entries(m).forEach(([pid, v]) => { up[pid] = Math.floor(v); }); net.update(`tap/${s.key}`, up);
+    const m = botMem[s.key + st.at] || {}; const up = {}; Object.entries(m).forEach(([pid, v]) => { up[pid] = Math.floor(v); }); net.update(`tap/${s.key}`, up);
   }
 }
 
@@ -510,13 +561,29 @@ function botTick(s, now) {
 $('next').onclick = () => { next(); $('next').blur(); };
 $('games').onclick = () => toMenu();
 document.addEventListener('click', (e) => {
-  const b = e.target.closest && e.target.closest('[data-game],[data-go]'); if (!b) return;
+  const b = e.target.closest && e.target.closest('[data-game],[data-go],[data-level],[data-share]'); if (!b) return;
+  if (b.dataset.level) return open(+b.dataset.level);
+  if ('share' in b.dataset) return open(FINAL, false, true);
   if (b.dataset.game) return pickGame(b.dataset.game);
   open(b.dataset.go === 'final' ? FINAL : steps.findIndex((s) => s.key === 'b-now'));
 });
 $('peek').onclick = () => { showLive = !showLive; peekLabel(); $('peek').blur(); schedule(); };
 const peekLabel = () => { $('peek').textContent = showLive ? '👁 Answers showing' : '🙈 Answers hidden'; };
 peekLabel();
+$('more').onclick = () => { if (st && st.limit) net.update('state', { limit: st.limit + 30000 }); $('more').blur(); };
+let sure = false;
+$('again').onclick = () => {
+  if (!sure) { sure = true; $('again').textContent = 'Tap again. Its points get cleared'; setTimeout(() => { sure = false; $('again').textContent = '↺ Replay round'; }, 3000); return; }
+  sure = false; $('again').textContent = '↺ Replay round'; $('again').blur(); open(st.step, true);
+};
+// Lobby: tap a name twice to take someone out (a double, or someone who went home).
+let out = '';
+document.addEventListener('click', (e) => {
+  const f = e.target.closest && e.target.closest('.crowd .float'); if (!f || !st || cur().type !== 'lobby') return;
+  const pid = f.dataset.id;
+  if (out === pid) { out = ''; net.remove(`players/${pid}`); return; }
+  out = pid; schedule(); setTimeout(() => { if (out === pid) { out = ''; schedule(); } }, 4000);
+});
 $('merge').onclick = () => mergePicked();
 $('back').onclick = () => back();
 $('bots').onclick = () => (bots ? null : addBots());
@@ -526,7 +593,7 @@ $('reset').onclick = () => {
   armed = false; $('reset').textContent = 'New game'; bots = false; $('bots').textContent = 'Add pretend players'; reset();
 };
 $('jump').innerHTML = steps.map((s, i) => `<option value="${i}">${i + 1}. ${esc(where(s))}${s.type === 'intro' ? ' (intro)' : ''}</option>`).join('');
-$('jump').onchange = (e) => { open(+e.target.value, true); e.target.blur(); };
+$('jump').onchange = (e) => { open(+e.target.value); e.target.blur(); };
 document.addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
   if (e.target.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return; // the button handles it
@@ -566,11 +633,19 @@ const signIn = hostAuth((u) => {
 $('signin').onclick = () => signIn().catch((e) => { $('gateMsg').textContent = e.message; });
 
 /* ---------- data (subscribed last, so everything above is ready) ---------- */
-keepAwake(); watchConnection(net);
-net.on('state', (v) => { st = v; schedule(); });
-net.on('players', (v) => { players = v || {}; schedule(); });
-net.on('points', (v) => { points = v || {}; schedule(); });
-net.on('ans', (v) => { ans = v || {}; schedule(); });
-net.on('meta', (v) => { meta = v || {}; });
-net.on('tap', (v) => { taps = v || {}; });
-net.on('catfix', (v) => { catfix = v || {}; schedule(); });
+keepAwake(); watchConnection(net); noZoom();
+stayFresh(() => !!st && cur().type === 'tap' && st.phase === 'go');
+// Tell the phones which version this screen runs, and point out phones that are behind.
+setInterval(() => {
+  if (!user || !st || !ready()) return;
+  if (st.v !== VERSION) net.update('state', { v: VERSION });
+  const behind = joined().filter(([pid, p]) => p.v !== VERSION && !pid.startsWith('bot-')).map(([, p]) => p.name), el = $('behind');
+  el.hidden = !behind.length; if (behind.length) el.textContent = `Please refresh your phone: ${behind.slice(0, 6).join(', ')}${behind.length > 6 ? ` and ${behind.length - 6} more` : ''}`;
+}, 2000);
+net.on('state', (v) => { arrived.add('state'); st = v; schedule(); });
+net.on('players', (v) => { arrived.add('players'); players = v || {}; schedule(); });
+net.on('points', (v) => { arrived.add('points'); points = v || {}; schedule(); });
+net.on('ans', (v) => { arrived.add('ans'); ans = v || {}; rescore(); schedule(); });
+net.on('meta', (v) => { arrived.add('meta'); meta = v || {}; });
+net.on('tap', (v) => { arrived.add('tap'); taps = v || {}; });
+net.on('catfix', (v) => { arrived.add('catfix'); catfix = v || {}; schedule(); });

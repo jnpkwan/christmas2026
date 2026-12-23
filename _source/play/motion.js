@@ -35,7 +35,7 @@ export function makeArena(onPop) {
     items.forEach((it) => {
       let b = bodies.get(it.id);
       if (!b) {
-        const out = document.createElement('div'); out.className = 'float'; out.innerHTML = '<div class="pop"></div>';
+        const out = document.createElement('div'); out.className = 'float'; out.dataset.id = it.id; out.innerHTML = '<div class="pop"></div>';
         box.appendChild(out);
         const a = rnd(0, TAU), v = rnd(45, 85);
         b = { el: out, in: out.firstChild, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: rnd(0, TAU), speed: v, html: null };

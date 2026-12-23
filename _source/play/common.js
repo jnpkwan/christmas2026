@@ -10,9 +10,9 @@ export function buildSteps() {
     C.prompts.forEach((p, i) => s.push({ type: 'cat', key: `c${i}`, prompt: p.prompt, letter: p.letter.toUpperCase(), n: i + 1, of: C.prompts.length }));
     s.push({ type: 'board', key: 'b0', title: 'After Categories' });
   }
-  const R = G.tapRace.rounds;
-  s.push({ type: 'intro', key: 'i-tap', title: 'Tap Race', emoji: '🔨', line: 'Whack the moles on your phone. The more you whack, the faster your avatar runs! Hitting an empty hole slows you down.' });
-  for (let i = 0; i < R; i++) s.push({ type: 'tap', key: `tap${i + 1}`, n: i + 1, of: R });
+  const V = G.tapRace.levels;
+  s.push({ type: 'intro', key: 'i-tap', title: 'Tap Race', emoji: '🔨', line: 'Whack the moles on your phone. The more you whack, the faster your avatar runs! Three races: easy, medium, hard.' });
+  V.forEach((v, i) => s.push({ type: 'tap', key: `tap${i + 1}`, n: i + 1, of: V.length, level: v }));
   s.push({ type: 'board', key: 'b1', title: 'After the Tap Race' });
   s.push({ type: 'intro', key: 'i-mlt', title: 'Most Likely To', emoji: '🤔', line: 'Type a name on your phone. Any spelling works! If most people name the same person as you, you score.' });
   G.mostLikely.prompts.forEach((p, i) => s.push({ type: 'mlt', key: `m${i}`, prompt: p, n: i + 1, of: G.mostLikely.prompts.length }));
@@ -20,10 +20,11 @@ export function buildSteps() {
   s.push({ type: 'intro', key: 'i-spy', title: 'Spy', emoji: '🕵️', line: 'Everyone draws on one canvas at the same time. You all have the same word, except the spy. Find the spy. If it’s you, don’t get caught!' });
   for (let i = 0; i < G.spy.rounds; i++) s.push({ type: 'spy', key: `s${i}`, n: i + 1, of: G.spy.rounds });
   s.push({ type: 'board', key: 'b3', title: 'After Spy' });
+  s.push({ type: 'tap', key: 'tie', tie: true, n: 1, of: 1, level: V[V.length - 1] }); // only when first place is tied
   s.push({ type: 'final', key: 'final' });
   // Each intro starts a game; everything up to its leaderboard belongs to it.
   let g = null;
-  s.forEach((x) => { if (x.type === 'intro') g = x.key.slice(2); if (x.type === 'final') g = null; if (g) x.game = g; });
+  s.forEach((x) => { if (x.type === 'intro') g = x.key.slice(2); if (x.tie || x.type === 'final') g = null; if (g) x.game = g; });
   return s;
 }
 
@@ -41,6 +42,9 @@ export function ranking(players, points) {
   rows.forEach((r, i) => { r.place = i && rows[i - 1].score === r.score ? rows[i - 1].place : i + 1; });
   return rows;
 }
+// Everyone sharing first place, once there are points.
+export const leaders = (players, points) => ranking(players, points).filter((r) => r.place === 1 && r.score);
+export const themeOf = (s) => (s.tie ? 'tap' : (s.type !== 'board' && s.game) || 'home');
 // Keep the screen on during the game (browsers want a tap first, and drop it when the tab is hidden).
 export function keepAwake() {
   let lock = null, busy = false;
@@ -83,9 +87,12 @@ export function catGroups(answers, letter, fix) {
     const n = norm(text);
     const fits = !!n && n[0] === L;
     const bad = (fix.reject || {})[pid] || (!fits && !(fix.allow || {})[pid]);
-    const key = bad ? `x:${pid}` : ((fix.merge || {})[pid] || n);
+    const key = bad ? `x:${pid}` : ((fix.merge || {})[pid] || n.replace(/ /g, '')); // "Halo-halo" = "Halohalo"
     (groups[key] = groups[key] || { key, items: [], bad }).items.push({ pid, text, fits });
   });
+  // A likely misspelling of someone else's answer: point it out and let the host decide.
+  const live = Object.values(groups).filter((g) => !g.bad);
+  live.forEach((g) => { const k = norm(g.items[0].text).replace(/ /g, ''), o = live.find((q) => { if (q === g) return false; const j = norm(q.items[0].text).replace(/ /g, ''), n = Math.min(j.length, k.length); return n > 3 && slips(j, k) <= (n > 8 ? 2 : 1); }); g.like = o ? o.items[0].text : ''; });
   return Object.values(groups).map((g) => Object.assign(g, { status: g.bad ? 'x' : g.items.length === 1 ? 'u' : 'd' }))
     .sort((a, b) => ({ u: 0, d: 1, x: 2 })[a.status] - ({ u: 0, d: 1, x: 2 })[b.status] || b.items.length - a.items.length || a.items[0].text.localeCompare(b.items[0].text));
 }
