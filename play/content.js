@@ -10,6 +10,22 @@ window.GAME = {
     { id: 'judges', name: 'The Judges', emoji: '👑', members: ['Lolo', 'Benjo', 'Keila'] }
   ],
 
+  categories: {
+    seconds: 45,
+    points: 500, // for an answer nobody else gave
+    letters: 'ABCDEFGHIKLMNOPRSTW', // the screen picks one at random for each category
+    prompts: [
+      'Something you’d find at Noche Buena',
+      'A Filipino food',
+      'Something on a Christmas tree',
+      'A Christmas gift',
+      'A movie',
+      'A Bible character',
+      'An animal',
+      'Something in the kitchen'
+    ]
+  },
+
   tapRace: { seconds: 15 },
 
   mostLikely: {

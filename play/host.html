@@ -77,6 +77,29 @@ h1{font-size:clamp(40px,5.4vw,110px)}
 .who-wrote{margin-top:3vh;font-size:clamp(26px,3vw,60px)}
 .who-wrote b{font-family:var(--display);font-weight:800;background:var(--hot);-webkit-background-clip:text;background-clip:text;color:transparent}
 
+/* categories */
+.cat-row{display:flex;align-items:center;justify-content:space-between;gap:4vw}
+.letter{flex:none;width:clamp(140px,16vw,300px);aspect-ratio:1;border-radius:14%;display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:clamp(100px,12vw,230px);color:#fff;background:var(--hot);box-shadow:0 20px 70px rgba(255,45,85,.45);animation:pop .6s cubic-bezier(.34,1.56,.64,1)}
+.letter.sm{width:clamp(64px,6vw,110px);font-size:clamp(44px,4.4vw,80px);border-radius:18%;animation:none}
+.cat-head{display:flex;justify-content:space-between;align-items:center}
+.prompt.sm{font-size:clamp(28px,3vw,60px);margin-top:.2em}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(180px,17vw,320px),1fr));gap:.8vw;margin-top:2.4vh}
+.chip{position:relative;border-radius:14px;padding:.7vw 2.4vw .7vw .9vw;background:rgba(255,255,255,.06);border:2px solid transparent;cursor:pointer;user-select:none}
+.chip b{display:block;font-family:var(--display);font-weight:700;font-size:clamp(17px,1.6vw,32px);line-height:1.1;word-break:break-word}
+.chip .by{display:block;font-size:clamp(11px,.85vw,17px);color:var(--muted);margin-top:.25em;line-height:1.2}
+.chip .tag{position:absolute;right:.6vw;top:.5vw;font-family:var(--display);font-weight:800;font-size:clamp(11px,.9vw,18px)}
+.chip.u{background:rgba(25,230,160,.14);border-color:rgba(25,230,160,.5)}
+.chip.u .tag{color:var(--mint)}
+.chip.d b{text-decoration:line-through;text-decoration-thickness:3px;text-decoration-color:var(--red);color:var(--soft)}
+.chip.d .tag{color:var(--red)}
+.chip.x{opacity:.38}
+.chip.x .tag{color:var(--muted)}
+.chip.sel{border-color:#FFB020;box-shadow:0 0 0 3px rgba(255,176,32,.3)}
+.chip .x{position:absolute;right:.4vw;bottom:.4vw;width:clamp(22px,1.7vw,32px);height:clamp(22px,1.7vw,32px);border-radius:50%;border:0;background:rgba(255,255,255,.1);color:var(--cream);font-size:clamp(11px,.9vw,16px);cursor:pointer;opacity:.55}
+.chip:hover .x{opacity:1}
+.hint{margin-top:1.6vh;color:var(--muted);font-size:clamp(12px,.95vw,18px)}
+#merge{background:#FFB020;color:#0A0B1E;border:0;font-weight:800}
+
 /* bars */
 .bars{margin-top:3vh;display:grid;gap:1.4vh;max-width:1300px}
 .bar .bl{display:flex;justify-content:space-between;font-family:var(--display);font-weight:700;font-size:clamp(20px,2vw,40px);margin-bottom:.3vh}
@@ -123,6 +146,7 @@ h1{font-size:clamp(40px,5.4vw,110px)}
   <span id="where"></span>
   <span class="gap"></span>
   <span id="mode"></span>
+  <button id="merge" type="button" hidden>Same answer</button>
   <button id="bots" type="button">Add pretend players</button>
   <button id="reset" type="button">New game</button>
   <button id="next" type="button" title="Next (→ or Space)">Next ›</button>

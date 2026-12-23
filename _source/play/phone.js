@@ -8,7 +8,7 @@ const forced = new URLSearchParams(location.search).get('as'); // testing: sever
 const me = forced ? 'p' + forced : (() => { try { let id = localStorage.getItem('gamenight-me'); if (!id) { id = 'p' + Math.random().toString(36).slice(2, 10); localStorage.setItem('gamenight-me', id); } return id; } catch { return 'p' + Math.random().toString(36).slice(2, 10); } })();
 
 let st = null, myself = null, names = {}, points = {}, players = {}, subsNow = {}, myAns = null, mySub = null;
-let joinTeam = null, builtKey = '', ansOff = null, subOff = null, subsOff = null;
+let joinTeam = null, builtKey = '', ansOff = null, subOff = null, subsOff = null, resOff = null, myRes = null;
 let taps = 0, sentTaps = -1;
 
 
@@ -23,7 +23,9 @@ function watchKeys() {
   const s = cur(), k = ansKey(), w = `${st.run}|${k}`;
   if (w === watched) return;
   watched = w; myAns = null; mySub = null; taps = 0; sentTaps = -1;
-  if (ansOff) ansOff(); if (subOff) subOff(); if (subsOff) subsOff();
+  if (ansOff) ansOff(); if (subOff) subOff(); if (subsOff) subsOff(); if (resOff) resOff();
+  myRes = null;
+  if (s.type === 'cat') resOff = net.on(`catres/${s.key}/${me}`, (v) => { myRes = v; render(); });
   ansOff = net.on(`ans/${k}/${me}`, (v) => { myAns = v; render(); });
   if (s.type === 'gw') {
     subOff = net.on(`subs/${s.key}/${me}`, (v) => { mySub = v; render(); });
@@ -36,7 +38,7 @@ function render() {
   const s = cur();
   const joined = !!(myself && teamById[myself.team]);
   const myPts = st ? (points[ansKey()] || {})[me] || 0 : 0;
-  const key = !joined ? `join|${joinTeam || ''}` : `${st && st.run}|${st && st.step}|${st && st.phase}|${st && st.sub}|${!!myAns}|${!!mySub}|${myPts}`;
+  const key = !joined ? `join|${joinTeam || ''}` : `${st && st.run}|${st && st.step}|${st && st.phase}|${st && st.sub}|${!!myAns}|${!!mySub}|${myPts}|${myRes || ''}`;
   document.body.style.setProperty('--team', joined ? teamColor(myself.team) : 'var(--red)');
   if (key !== builtKey) { builtKey = key; joined ? build(s) : buildJoin(); }
   live();
@@ -83,6 +85,16 @@ function build(s) {
     if (ph === 'ready') body = waiting('🏁<br>Get ready to tap!', 'When it starts, tap the big button as fast as you can.');
     else if (ph === 'go') body = `<button class="tap" id="tap"><span id="tapLbl">Get ready…</span><b id="tapN"></b></button>`;
     else body = waiting(`You tapped <b>${taps || ''}</b>${taps ? ' times!' : '…'}`, 'See who won on the big screen 👀');
+  } else if (s.type === 'cat') {
+    if (ph === 'open' && !myAns) body = `<div class="write cat"><p class="qtext">${esc(s.prompt)}</p><div class="letter">${esc(st.letter || '')}</div>
+      <form id="catf"><input id="catt" maxlength="40" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" placeholder="Starts with ${esc(st.letter || '')}…" enterkeyhint="send"><button>Send</button></form>
+      <p class="hint">Think of something nobody else will say!</p></div>`;
+    else if (ph === 'open') body = waiting(`Locked in!<br><b>${esc(myAns.c)}</b>`, 'Hope nobody else thought of it… 🤞');
+    else if (!myAns) body = waiting('No answer this time', 'Watch the big screen 👀');
+    else if (myRes === 'u') body = waiting(`🎯 +${fmt((points[s.key] || {})[me] || G.categories.points)}<br><small>Nobody else said “${esc(myAns.c)}”!</small>`, 'Watch the big screen 👀');
+    else if (myRes === 'd') body = waiting('😅 Taken!', `Someone else said “${esc(myAns.c)}” too. No points.`);
+    else if (myRes === 'x') body = waiting('❌ Doesn’t count', `“${esc(myAns.c)}” didn’t make the cut.`);
+    else body = waiting('Checking answers…', 'Watch the big screen 👀');
   } else if (s.type === 'quiz') {
     if (ph === 'open' && !myAns) body = `<div class="quiz">${s.emoji ? `<p class="qemoji">${s.emoji}</p>` : `<p class="qtext">${esc(s.q)}</p>`}
       <div class="opts">${s.options.map((o, i) => `<button class="opt" data-c="${i}" style="--c:${COLORS[i]}"><span class="sh">${SHAPES[i]}</span>${esc(o)}</button>`).join('')}</div></div>`;
@@ -112,6 +124,7 @@ function build(s) {
   el.innerHTML = header() + `<main class="body">${body}</main>`;
   el.querySelectorAll('.opt[data-c]').forEach((b) => (b.onclick = () => answer(+b.dataset.c)));
   el.querySelectorAll('.nm-btn[data-v]').forEach((b) => (b.onclick = () => answer(b.dataset.v)));
+  const cf = $('catf'); if (cf) { const inp = $('catt'); setTimeout(() => inp && inp.focus(), 50); cf.onsubmit = (e) => { e.preventDefault(); const v = inp.value.trim(); if (v) answer(v.slice(0, 40)); }; }
   const f = $('gwf'); if (f) f.onsubmit = (e) => { e.preventDefault(); const v = $('gwt').value.trim(); if (v) net.set(`subs/${s.key}/${me}`, { text: v.slice(0, 100), t: net.now() }); };
   const tp = $('tap'); if (tp) bindTap(tp);
 }

@@ -2,14 +2,15 @@
 import QRCode from 'qrcode';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged } from 'firebase/auth';
 import { net } from './net.js';
-import { G, esc, COLORS, SHAPES, buildSteps, teamById, teamName, roster, totals, teamScores, fmt } from './common.js';
+import { G, esc, COLORS, SHAPES, buildSteps, teamById, teamName, roster, totals, teamScores, fmt, catGroups } from './common.js';
 
 const $ = (id) => document.getElementById(id);
 const steps = buildSteps();
 const demo = !net.live || /[?&]demo\b/.test(location.search);
 
-let st = null, players = {}, names = {}, points = {}, ans = {}, taps = {}, subs = {};
-let builtKey = '', user = null, bots = false, firstCheck = false;
+let st = null, players = {}, names = {}, points = {}, ans = {}, taps = {}, subs = {}, catfix = {};
+let picked = new Set(); // answer groups the host has selected to merge
+let builtKey = '', user = null, bots = false, firstCheck = false, chipSig = '';
 
 
 let raf = 0;
@@ -27,6 +28,7 @@ function open(i, extra) {
   const base = { step: i, run: (st && st.run) || newRun(), phase: 'show', t0: now, limit: 0, sub: 0, order: null };
   if (s.type === 'tap') Object.assign(base, { phase: 'ready' });
   if (s.type === 'mlt') Object.assign(base, { phase: 'open', limit: G.mostLikely.seconds * 1000 });
+  if (s.type === 'cat') { const L = G.categories.letters; Object.assign(base, { phase: 'open', limit: G.categories.seconds * 1000, letter: L[Math.floor(Math.random() * L.length)] }); }
   if (s.type === 'quiz') Object.assign(base, { phase: 'open', limit: s.secs * 1000 });
   if (s.type === 'gw') Object.assign(base, { phase: 'write', limit: G.guessWho.writeSeconds * 1000 });
   return net.set('state', Object.assign(base, extra || {}));
@@ -39,6 +41,7 @@ function next() {
   if (s.type === 'tap' && ph === 'ready') return net.update('state', { phase: 'go', t0: now + 3500, limit: G.tapRace.seconds * 1000 });
   if (s.type === 'tap' && ph === 'go') return finishTap();
   if ((s.type === 'mlt' || s.type === 'quiz') && ph === 'open') return reveal();
+  if (s.type === 'cat' && ph === 'open') return revealCat();
   if (s.type === 'gw' && ph === 'write') return startGuessing();
   if (s.type === 'gw' && ph === 'guess') return reveal();
   if (s.type === 'gw' && ph === 'greveal' && (st.sub || 0) + 1 < (st.order || []).length) return net.update('state', { phase: 'guess', sub: (st.sub || 0) + 1, t0: now, limit: G.guessWho.guessSeconds * 1000 });
@@ -64,6 +67,21 @@ function reveal() {
   }
   net.set(`points/${k}`, Object.keys(pts).length ? pts : null);
   net.update('state', { phase: s.type === 'gw' ? 'greveal' : 'reveal' });
+}
+
+// Unique answers score; shared answers and answers that don't fit score nothing.
+function scoreCat() {
+  const s = cur(), gs = catGroups(ans[s.key], st.letter, catfix[s.key]), pts = {}, res = {};
+  gs.forEach((g) => g.items.forEach((it) => { res[it.pid] = g.status; if (g.status === 'u') pts[it.pid] = G.categories.points; }));
+  net.set(`points/${s.key}`, Object.keys(pts).length ? pts : null);
+  net.set(`catres/${s.key}`, Object.keys(res).length ? res : null);
+}
+function revealCat() { picked = new Set(); scoreCat(); net.update('state', { phase: 'reveal' }); }
+function fixCat(mut) {
+  const s = cur(), f = JSON.parse(JSON.stringify(catfix[s.key] || {}));
+  mut(f); catfix[s.key] = f;
+  net.set(`catfix/${s.key}`, f).then(() => { scoreCat(); });
+  builtKey = ''; schedule();
 }
 
 function finishTap() {
@@ -105,6 +123,7 @@ setInterval(() => {
   const gwAuthor = s.type === 'gw' && st.order ? st.order[st.sub || 0] : null;
   const needed = gwAuthor ? Math.max(0, n - 1) : n;
   if ((s.type === 'mlt' || s.type === 'quiz') && st.phase === 'open' && (left <= 0 || (n && inCount >= needed))) reveal();
+  if (s.type === 'cat' && st.phase === 'open' && (left <= 0 || (n && inCount >= needed))) revealCat();
   if (s.type === 'gw' && st.phase === 'guess' && (left <= 0 || (needed && inCount >= needed))) reveal();
   if (s.type === 'gw' && st.phase === 'write' && (left <= 0 || (n && Object.keys(subs[s.key] || {}).length >= n))) startGuessing();
   if (bots) botTick(s, now);
@@ -126,6 +145,7 @@ function where(s) {
   if (s.type === 'intro') return s.title;
   if (s.type === 'tap') return s.final ? 'Tap Race rematch' : 'Tap Race';
   if (s.type === 'mlt') return `Most Likely To · ${s.n} of ${s.of}`;
+  if (s.type === 'cat') return `Categories · ${s.n} of ${s.of}`;
   if (s.type === 'quiz') return `${s.round} · ${s.n} of ${s.of}`;
   if (s.type === 'gw') return `Guess Who Said It · ${s.n} of ${s.of}`;
   if (s.type === 'board') return 'Leaderboard';
@@ -157,6 +177,17 @@ function build(s) {
     el.innerHTML = `<div class="q"><p class="eyebrow">Most Likely To · ${s.n} of ${s.of}</p><h1 class="prompt">${esc(s.prompt)}</h1>
       ${ph === 'open' ? `<div class="answered"><span id="inCount">0</span> voted</div>` : `<div class="bars" id="bars"></div>`}</div>`;
     if (ph === 'reveal') revealMlt();
+  } else if (s.type === 'cat') {
+    if (ph === 'open') {
+      el.innerHTML = `<div class="q cat"><p class="eyebrow">Categories · ${s.n} of ${s.of}</p>
+        <div class="cat-row"><h1 class="prompt">${esc(s.prompt)}</h1><div class="letter">${esc(st.letter)}</div></div>
+        <p class="lede">Type an answer that starts with <b>${esc(st.letter)}</b>. If anyone else says it too, it doesn’t count!</p>
+        <div class="answered"><span id="inCount">0</span> answered</div></div>`;
+    } else {
+      el.innerHTML = `<div class="q cat"><div class="cat-head"><p class="eyebrow">Categories · ${s.n} of ${s.of}</p><div class="letter sm">${esc(st.letter)}</div></div>
+        <h2 class="prompt sm">${esc(s.prompt)}</h2><div class="chips" id="chips"></div><p class="hint" id="catHint"></p></div>`;
+      drawChips(s);
+    }
   } else if (s.type === 'quiz') {
     el.innerHTML = `<div class="q"><p class="eyebrow">${s.round} · ${s.n} of ${s.of}</p>
       ${s.emoji ? `<div class="emoji-q">${s.emoji}</div>` : `<h1 class="prompt">${esc(s.q)}</h1>`}
@@ -185,6 +216,7 @@ function build(s) {
   }
   if (s.type !== 'final') stopConfetti();
   $('timerWrap').hidden = !(st && st.limit && ['open', 'write', 'guess'].includes(st.phase));
+  if (!(s.type === 'cat' && ph === 'reveal')) $('merge').hidden = true;
 }
 
 function joinedTeams() {
@@ -207,6 +239,7 @@ function live(s) {
     const k = s.type === 'gw' && st.phase === 'write' ? null : ansKey();
     ic.textContent = k ? Object.keys(ans[k] || {}).length : Object.keys(subs[s.key] || {}).length;
   }
+  if (s.type === 'cat' && st.phase === 'reveal') { const sig = JSON.stringify([ans[s.key], catfix[s.key], [...picked]]); if (sig !== chipSig) { chipSig = sig; drawChips(s); } }
   if (s.type === 'quiz' && st.phase === 'reveal') {
     const a = Object.values(ans[s.key] || {}); s.options.forEach((o, i) => { const e = $(`oc-${i}`); if (e) e.textContent = a.filter((v) => v && v.c === i).length; });
     const f = $('fastest');
@@ -215,6 +248,39 @@ function live(s) {
       f.innerHTML = best && players[best[0]] ? `⚡ Fastest: <b>${esc(players[best[0]].name)}</b> +${fmt(best[1])}` : `${a.filter((v) => v && v.c === s.answer).length} got it right`;
     }
   }
+}
+
+function drawChips(s) {
+  const box = $('chips'); if (!box) return;
+  const gs = catGroups(ans[s.key], st.letter, catfix[s.key]);
+  const nu = gs.filter((g) => g.status === 'u').length;
+  box.innerHTML = gs.length ? gs.map((g) => {
+    const names = g.items.map((it) => esc((players[it.pid] || {}).name || '?')).join(', ');
+    const label = g.status === 'u' ? `+${G.categories.points}` : g.status === 'd' ? `×${g.items.length}` : (g.items[0].fits ? 'Out' : `Not ${esc(st.letter)}`);
+    return `<div class="chip ${g.status}${picked.has(g.key) ? ' sel' : ''}" data-g="${esc(g.key)}"><b>${esc(g.items[0].text)}</b><span class="by">${names}</span><span class="tag">${label}</span><button class="x" data-x="${esc(g.key)}" title="${g.status === 'x' ? 'Allow it' : 'Throw it out'}">${g.status === 'x' ? '↺' : '✕'}</button></div>`;
+  }).join('') : '<p class="lede">No answers!</p>';
+  $('catHint').textContent = `${nu} unique answer${nu === 1 ? '' : 's'} · Tap ✕ to throw an answer out · Select two to mark them the same`;
+  $('merge').hidden = picked.size < 2;
+}
+document.addEventListener('click', (e) => {
+  const s = cur(); if (!st || s.type !== 'cat' || st.phase !== 'reveal') return;
+  const gs = catGroups(ans[s.key], st.letter, catfix[s.key]);
+  const x = e.target.closest && e.target.closest('[data-x]');
+  if (x) {
+    const g = gs.find((q) => q.key === x.dataset.x); if (!g) return;
+    fixCat((f) => { f.reject = f.reject || {}; f.allow = f.allow || {};
+      g.items.forEach((it) => { if (g.status === 'x') { delete f.reject[it.pid]; if (!it.fits) f.allow[it.pid] = true; } else { f.reject[it.pid] = true; } }); });
+    return;
+  }
+  const c = e.target.closest && e.target.closest('.chip[data-g]');
+  if (c && !c.classList.contains('x')) { const k = c.dataset.g; picked.has(k) ? picked.delete(k) : picked.add(k); drawChips(s); }
+});
+function mergePicked() {
+  const s = cur(), gs = catGroups(ans[s.key], st.letter, catfix[s.key]).filter((g) => picked.has(g.key) && g.status !== 'x');
+  if (gs.length < 2) return;
+  const into = gs[0].key;
+  fixCat((f) => { f.merge = f.merge || {}; gs.forEach((g) => g.items.forEach((it) => { f.merge[it.pid] = into; })); });
+  picked = new Set();
 }
 
 function barsHTML(rows, maxV) {
@@ -280,6 +346,18 @@ function confetti() {
 function stopConfetti() { cancelAnimationFrame(cf); const c = $('fx'); c.getContext('2d').clearRect(0, 0, c.width, c.height); }
 
 /* ---------- pretend players for demo mode ---------- */
+const BOT_WORDS = {
+  A: ['Adobo', 'Angel', 'Apple', 'Arroz caldo', 'Abraham', 'Anchovy', 'Aladdin', 'Ampalaya'], B: ['Bibingka', 'Bell', 'Bow', 'Barbecue', 'Bread', 'Boaz', 'Bear', 'Bilao'],
+  C: ['Candy cane', 'Cake', 'Cheese', 'Chicken', 'Coco', 'Caleb', 'Cat', 'Cups'], D: ['Dinuguan', 'Doll', 'David', 'Dog', 'Dumbo', 'Daing', 'Drone', 'Dishes'],
+  E: ['Ensaymada', 'Egg', 'Elf', 'Esther', 'Eagle', 'Elephant', 'Eggnog', 'E.T.'], F: ['Fruit salad', 'Frozen', 'Fan', 'Fork', 'Fish', 'Flan', 'Frog', 'Frosting'],
+  G: ['Ginataan', 'Gift card', 'Goliath', 'Grinch', 'Ham', 'Garlic', 'Giraffe', 'Grater'], H: ['Ham', 'Hamonado', 'Home Alone', 'Horse', 'Halo-halo', 'Herod', 'Headphones', 'Hotdog'],
+  I: ['Ice cream', 'Inihaw', 'Isaac', 'Iguana', 'iPad', 'Icicle', 'Inception', 'Iron'], K: ['Kakanin', 'Kare-kare', 'Knife', 'Kettle', 'Kangaroo', 'Kinilaw', 'Klaus', 'Keychain'],
+  L: ['Lechon', 'Leche flan', 'Lights', 'Lumpia', 'Lion', 'Lazarus', 'Ladle', 'Lego'], M: ['Mango', 'Macaroni salad', 'Moses', 'Mary', 'Monkey', 'Mug', 'Mulan', 'Menudo'],
+  N: ['Noche Buena', 'Nativity', 'Noah', 'Napkin', 'Nilaga', 'Nemo', 'Nintendo', 'Newt'], O: ['Ornament', 'Orange', 'Oven', 'Owl', 'Okoy', 'Onions', 'Obed', 'Oreo'],
+  P: ['Puto', 'Pancit', 'Parol', 'Paul', 'Peter', 'Pig', 'Pan', 'Perfume'], R: ['Ribbon', 'Ruth', 'Rice', 'Rudolph', 'Rabbit', 'Relleno', 'Ratatouille', 'Ring'],
+  S: ['Star', 'Sapin-sapin', 'Spaghetti', 'Samson', 'Snake', 'Spoon', 'Shrek', 'Socks'], T: ['Turon', 'Tinsel', 'Toy', 'Tiger', 'Timothy', 'Toaster', 'Titanic', 'Teddy bear'],
+  W: ['Wreath', 'Watch', 'Wok', 'Whale', 'Wallet', 'Wall-E', 'Whisk', 'Wine']
+};
 const BOT_ANSWERS = ['A bike when I was 7', 'Lola’s handwritten letter', 'A puppy!!', 'Concert tickets', 'My first phone', 'Socks. I loved them.', 'I can juggle', 'I’m scared of butterflies', 'I once met a celebrity', 'I cried at Up'];
 function botIds() { return Object.keys(players).filter((p) => p.startsWith('bot-')); }
 function addBots() {
@@ -296,6 +374,11 @@ function botTick(s, now) {
     const seed = (i * 7919 + (st.step + 1) * 104729 + (st.sub || 0) * 31) % 1000 / 1000;
     if (s.type === 'quiz' && st.phase === 'open' && !a[pid] && now - st.t0 > 1500 + seed * 9000) {
       const c = seed < 0.62 ? s.answer : Math.floor(seed * 4) % 4;
+      net.set(`ans/${k}/${pid}`, { c, t: now });
+    }
+    if (s.type === 'cat' && st.phase === 'open' && !a[pid] && now - st.t0 > 2000 + seed * 14000) {
+      const pool = BOT_WORDS[st.letter] || ['Something'];
+      const c = seed < 0.12 ? 'Banana' : pool[Math.floor(seed * 97) % pool.length];
       net.set(`ans/${k}/${pid}`, { c, t: now });
     }
     if (s.type === 'mlt' && st.phase === 'open' && !a[pid] && now - st.t0 > 1000 + seed * 8000) {
@@ -321,6 +404,7 @@ function botTick(s, now) {
 
 /* ---------- controls ---------- */
 $('next').onclick = () => next();
+$('merge').onclick = () => mergePicked();
 $('back').onclick = () => back();
 $('bots').onclick = () => (bots ? null : addBots());
 let armed = false;
@@ -367,3 +451,4 @@ net.on('points', (v) => { points = v || {}; schedule(); });
 net.on('ans', (v) => { ans = v || {}; schedule(); });
 net.on('subs', (v) => { subs = v || {}; schedule(); });
 net.on('tap', (v) => { taps = v || {}; });
+net.on('catfix', (v) => { catfix = v || {}; schedule(); });
