@@ -14,8 +14,8 @@ export function buildSteps() {
   s.push({ type: 'intro', key: 'i-tap', title: 'Tap Race', emoji: '🎅', line: 'Whack the Santas on your phone. The more you whack, the faster your avatar runs! Three races: easy, medium, hard.' });
   V.forEach((v, i) => s.push({ type: 'tap', key: `tap${i + 1}`, n: i + 1, of: V.length, level: v }));
   s.push({ type: 'board', key: 'b1', title: 'After the Tap Race' });
-  s.push({ type: 'intro', key: 'i-rel', title: 'Reindeer Relay', emoji: '🛷', line: 'Teams! One sleigh each, and only one of you can move it at a time. When your phone says GO, finish your challenge to pass the baton.' });
-  s.push({ type: 'relay', key: 'relay', n: 1, of: 1 });
+  s.push({ type: 'intro', key: 'i-rel', title: 'Reindeer Relay', emoji: '🛷', line: 'Teams! One sleigh each, and only one of you can move it at a time. When your phone says GO, finish your challenge to pass the baton. Three races: easy, medium, hard.' });
+  const Q = G.relay.levels; Q.forEach((v, i) => s.push({ type: 'relay', key: `relay${i + 1}`, n: i + 1, of: Q.length, level: v }));
   s.push({ type: 'board', key: 'b4', title: 'After the Relay' });
   s.push({ type: 'intro', key: 'i-mlt', title: 'Most Likely To', emoji: '🤔', line: 'Type a name on your phone. Any spelling works! If most people name the same person as you, you score.' });
   G.mostLikely.prompts.forEach((p, i) => s.push({ type: 'mlt', key: `m${i}`, prompt: p, n: i + 1, of: G.mostLikely.prompts.length }));
@@ -160,6 +160,6 @@ export function teamOf(p) {
   const w = whoIs(p.name, L); return w ? +w.split('|')[0] : null;
 }
 // Progress travels as one number, 400 at most: leg * 33 + how far (0 to 32).
-const STEPS = 32, scale = (leg) => Math.max(1, G.relay.legs[leg].need / STEPS);
-export const packLeg = (leg, n) => leg * (STEPS + 1) + Math.min(STEPS, Math.floor(n / scale(leg)));
-export const legDone = (v, leg) => (Math.floor((+v || 0) / (STEPS + 1)) === leg ? Math.min(G.relay.legs[leg].need, Math.ceil(((+v || 0) % (STEPS + 1)) * scale(leg))) : 0);
+const STEPS = 32, scale = (leg) => Math.max(1, leg.need / STEPS);
+export const packLeg = (legs, i, n) => i * (STEPS + 1) + Math.min(STEPS, Math.floor(n / scale(legs[i])));
+export const legDone = (legs, v, i) => (Math.floor((+v || 0) / (STEPS + 1)) === i ? Math.min(legs[i].need, Math.ceil(((+v || 0) % (STEPS + 1)) * scale(legs[i]))) : 0);

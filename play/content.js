@@ -43,7 +43,6 @@ window.GAME = {
   // The only team game. One sleigh per team; only one person can move it at a time.
   relay: {
     points: [500, 400, 300, 200, 100], // for everyone on the team that finishes 1st, 2nd, 3rd…
-    maxSeconds: 480,
     // Names are matched to what people typed, even with small spelling mistakes. Anyone can switch on their phone before the start.
     teams: [
       { name: 'Team 1', color: '#94283A', who: ['Bingbing', 'Kathy', 'Toto', 'Me’an'] },
@@ -53,28 +52,83 @@ window.GAME = {
       { name: 'Team 5', color: '#5A3E3A', who: ['Nida', 'Tata', 'Mai Mai', 'Let Let', 'Micah'] }
     ],
     sitOut: ['Lolo'],
-    // Twelve legs, the same twelve in the same order for every team. need = how many it takes.
-    legs: [
-      { do: 'whack', need: 10, icon: '🎅', say: 'Whack 10 Santas' },
-      { do: 'word', need: 5, list: 0, icon: '🔤', say: 'Unscramble the word' },
-      { do: 'tree', need: 5, icon: '🎄', say: 'Fix the tree' },
-      { do: 'odd', need: 3, icon: '👀', say: 'Spot the odd one out' },
-      { do: 'gifts', need: 5, icon: '🎁', say: 'Line up the gifts' },
-      { do: 'maze', need: 12, icon: '🌀', say: 'Get through the maze' },
-      { do: 'lights', need: 6, icon: '💡', say: 'Connect the lights' },
-      { do: 'pairs', need: 4, icon: '🃏', say: 'Match the pairs' },
-      { do: 'word', need: 6, list: 1, icon: '🔠', say: 'Unscramble a longer word' },
-      { do: 'jigsaw', need: 9, icon: '🧩', say: 'Solve the puzzle' },
-      { do: 'word', need: 6, list: 2, icon: '🎵', say: 'Put the song in order' },
-      { do: 'order', need: 12, icon: '🏁', say: 'Pop the ornaments in order' }
-    ],
+    // Three races. Each has the same twelve challenges, harder every time, with its own words and puzzles. need = how many it takes.
+    // Every team gets the same race. words: each team gets a different one, and every entry in a list has the same length.
     skipAfter: 25, // seconds on one puzzle before "Skip" shows up
     skipCosts: 5, // seconds the runner waits after skipping
-    // Each team gets a different one. Every entry in a list has the same length.
-    words: [
-      ['HOLLY', 'GIFTS', 'CANDY', 'BELLS', 'MERRY', 'ELVES', 'SNOWY'],
-      ['SLEIGH', 'CANDLE', 'TINSEL', 'CAROLS', 'FROSTY', 'RIBBON', 'WREATH'],
-      ['WE WISH YOU A MERRY CHRISTMAS', 'JINGLE BELLS JINGLE ALL THE WAY', 'ON THE FIRST DAY OF CHRISTMAS', 'AWAY IN A MANGER NO CRIB', 'O COME ALL YE FAITHFUL JOYFUL']
+    levels: [
+      {
+        name: 'Easy',
+        maxSeconds: 360,
+        rule: 'Short words, small puzzles.',
+        legs: [
+          { do: 'whack', need: 10, bare: 0, upMs: 1300, icon: '🎅', say: 'Whack 10 Santas' },
+          { do: 'word', need: 4, list: 0, icon: '🔤', say: 'Unscramble the word' },
+          { do: 'tree', need: 5, icon: '🎄', say: 'Fix the tree' },
+          { do: 'odd', need: 3, set: 0, across: 4, down: 4, icon: '👀', say: 'Spot the odd one out' },
+          { do: 'gifts', need: 4, icon: '🎁', say: 'Line up the gifts' },
+          { do: 'maze', need: 12, size: 5, icon: '🌀', say: 'Get through the maze' },
+          { do: 'lights', need: 4, icon: '💡', say: 'Connect the lights' },
+          { do: 'pairs', need: 3, icon: '🃏', say: 'Match the pairs' },
+          { do: 'word', need: 5, list: 1, icon: '🔠', say: 'Unscramble a longer word' },
+          { do: 'jigsaw', need: 6, across: 2, scene: 0, icon: '🧩', say: 'Solve the puzzle' },
+          { do: 'word', need: 4, list: 2, icon: '🎵', say: 'Put the song in order' },
+          { do: 'order', need: 8, icon: '🏁', say: 'Pop the ornaments in order' }
+        ],
+        words: [
+          ['TREE', 'GIFT', 'BELL', 'SLED', 'SNOW', 'NOEL', 'TOYS'],
+          ['HOLLY', 'CANDY', 'MERRY', 'ELVES', 'PARTY', 'SCARF', 'CHEER'],
+          ['JOY TO THE WORLD', 'AWAY IN A MANGER', 'WHAT CHILD IS THIS', 'UP ON THE HOUSETOP', 'ANG PASKO AY SUMAPIT']
+        ]
+      },
+      {
+        name: 'Medium',
+        maxSeconds: 480,
+        rule: 'Longer words, bigger puzzles. Santas with no hat are back!',
+        legs: [
+          { do: 'whack', need: 14, bare: 1, upMs: 1100, icon: '🎅', say: 'Whack 14 Santas' },
+          { do: 'word', need: 5, list: 0, icon: '🔤', say: 'Unscramble the word' },
+          { do: 'tree', need: 7, icon: '🎄', say: 'Fix the tree' },
+          { do: 'odd', need: 4, set: 1, across: 4, down: 5, icon: '👀', say: 'Spot the odd one out' },
+          { do: 'gifts', need: 5, icon: '🎁', say: 'Line up the gifts' },
+          { do: 'maze', need: 12, size: 7, icon: '🌀', say: 'Get through the maze' },
+          { do: 'lights', need: 6, icon: '💡', say: 'Connect the lights' },
+          { do: 'pairs', need: 4, icon: '🃏', say: 'Match the pairs' },
+          { do: 'word', need: 6, list: 1, icon: '🔠', say: 'Unscramble a longer word' },
+          { do: 'jigsaw', need: 9, across: 3, scene: 1, icon: '🧩', say: 'Solve the puzzle' },
+          { do: 'word', need: 6, list: 2, icon: '🎵', say: 'Put the song in order' },
+          { do: 'order', need: 12, icon: '🏁', say: 'Pop the ornaments in order' }
+        ],
+        words: [
+          ['SANTA', 'JOLLY', 'COCOA', 'FEAST', 'STARS', 'LIGHT', 'CAROL'],
+          ['SLEIGH', 'CANDLE', 'TINSEL', 'WINTER', 'FROSTY', 'RIBBON', 'WREATH'],
+          ['WE WISH YOU A MERRY CHRISTMAS', 'JINGLE BELLS JINGLE ALL THE WAY', 'ON THE FIRST DAY OF CHRISTMAS', 'DASHING THROUGH THE SNOW IN A', 'O COME ALL YE FAITHFUL JOYFUL']
+        ]
+      },
+      {
+        name: 'Hard',
+        maxSeconds: 600,
+        rule: 'The longest words and the biggest maze.',
+        legs: [
+          { do: 'whack', need: 18, bare: 2, upMs: 850, icon: '🎅', say: 'Whack 18 Santas' },
+          { do: 'word', need: 7, list: 0, icon: '🔤', say: 'Unscramble the word' },
+          { do: 'tree', need: 9, icon: '🎄', say: 'Fix the tree' },
+          { do: 'odd', need: 5, set: 2, across: 5, down: 6, icon: '👀', say: 'Spot the odd one out' },
+          { do: 'gifts', need: 6, icon: '🎁', say: 'Line up the gifts' },
+          { do: 'maze', need: 12, size: 9, icon: '🌀', say: 'Get through the maze' },
+          { do: 'lights', need: 8, icon: '💡', say: 'Connect the lights' },
+          { do: 'pairs', need: 6, icon: '🃏', say: 'Match the pairs' },
+          { do: 'word', need: 8, list: 1, icon: '🔠', say: 'Unscramble a longer word' },
+          { do: 'jigsaw', need: 12, across: 3, scene: 2, icon: '🧩', say: 'Solve the puzzle' },
+          { do: 'word', need: 7, list: 2, icon: '🎵', say: 'Put the song in order' },
+          { do: 'order', need: 16, icon: '🏁', say: 'Pop the ornaments in order' }
+        ],
+        words: [
+          ['RUDOLPH', 'SNOWMAN', 'CHIMNEY', 'COOKIES', 'HOLIDAY', 'LANTERN', 'PRESENT'],
+          ['REINDEER', 'STOCKING', 'ORNAMENT', 'GREETING', 'MIDNIGHT', 'SNOWBALL', 'DECEMBER'],
+          ['SILENT NIGHT HOLY NIGHT ALL IS CALM', 'DECK THE HALLS WITH BOUGHS OF HOLLY', 'OH WHAT FUN IT IS TO RIDE', 'THE FIRST NOEL THE ANGELS DID SAY', 'O LITTLE TOWN OF BETHLEHEM HOW STILL']
+        ]
+      }
     ]
   },
 
@@ -85,11 +139,9 @@ window.GAME = {
       'Who’s most likely to fall asleep before midnight?',
       'Who’s most likely to cry during a Christmas movie?',
       'Who’s most likely to give the best hugs?',
-      'Who’s most likely to go back for thirds tonight?',
       'Who’s most likely to drop everything to help you?',
       'Who’s most likely to say “on the way” while still in the shower?',
       'Who’s most likely to remember everyone’s birthday?',
-      'Who’s most likely to take 100 selfies tonight?',
       'Who’s most likely to pray for everyone by name?',
       'Who’s most likely to laugh at their own joke before finishing it?',
       'Who’s most likely to give you the last piece of lechon?',
@@ -98,9 +150,6 @@ window.GAME = {
       'Who’s most likely to sing karaoke until the neighbors complain?',
       'Who’s most likely to keep the family together?',
       'Who’s most likely to wrap leftovers to take home before dinner is over?',
-      'Who’s most likely to be late to their own party?',
-      'Who’s most likely to become famous?',
-      'Who’s most likely to be first on the dance floor?',
       'Who’s most likely to make you laugh on your worst day?'
     ]
   },
