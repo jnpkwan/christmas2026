@@ -14,10 +14,10 @@ export function buildSteps() {
   s.push({ type: 'intro', key: 'i-tap', title: 'Tap Race', emoji: '🔨', line: 'Whack the moles on your phone. The more you whack, the faster your avatar runs! Hitting an empty hole slows you down.' });
   for (let i = 0; i < R; i++) s.push({ type: 'tap', key: `tap${i + 1}`, n: i + 1, of: R });
   s.push({ type: 'board', key: 'b1', title: 'After the Tap Race' });
-  s.push({ type: 'intro', key: 'i-mlt', title: 'Most Likely To', emoji: '🤔', line: 'Vote for a family member. Pick who most people pick and you score!' });
+  s.push({ type: 'intro', key: 'i-mlt', title: 'Most Likely To', emoji: '🤔', line: 'Type a name on your phone. Any spelling works! If most people name the same person as you, you score.' });
   G.mostLikely.prompts.forEach((p, i) => s.push({ type: 'mlt', key: `m${i}`, prompt: p, n: i + 1, of: G.mostLikely.prompts.length }));
   s.push({ type: 'board', key: 'b2', title: 'After Most Likely To' });
-  s.push({ type: 'intro', key: 'i-spy', title: 'Spy', emoji: '🕵️', line: 'Everyone draws the same word, except the spy, who gets a different one. Find the spy. If it’s you, don’t get caught!' });
+  s.push({ type: 'intro', key: 'i-spy', title: 'Spy', emoji: '🕵️', line: 'Everyone draws on one canvas at the same time. You all have the same word, except the spy. Find the spy. If it’s you, don’t get caught!' });
   for (let i = 0; i < G.spy.rounds; i++) s.push({ type: 'spy', key: `s${i}`, n: i + 1, of: G.spy.rounds });
   s.push({ type: 'board', key: 'b3', title: 'After Spy' });
   s.push({ type: 'final', key: 'final' });
@@ -90,10 +90,53 @@ export function catGroups(answers, letter, fix) {
     .sort((a, b) => ({ u: 0, d: 1, x: 2 })[a.status] - ({ u: 0, d: 1, x: 2 })[b.status] || b.items.length - a.items.length || a.items[0].text.localeCompare(b.items[0].text));
 }
 
-/* ---------- Spy: drawings are strokes on a 200 x 200 page, "x,y x,y;x,y x,y" ---------- */
-export function drawingSVG(d) {
-  const ok = typeof d === 'string' && /^[\d, ;]*$/.test(d) ? d : '';
-  const lines = ok.split(';').filter(Boolean).map((l) => `<polyline points="${l.includes(' ') ? l : `${l} ${l}`}"/>`).join('');
-  return `<svg class="drawing" viewBox="0 0 200 200" aria-hidden="true">${lines}</svg>`;
+/* ---------- Most Likely To: typed names, any spelling, sorted into one pile per person ---------- */
+const squash = (t) => norm(t).replace(/ /g, '');
+// Spellings that sound the same: Cathy and Kathy, Jhoan and Joan, Yzzie and Izzy.
+const sound = (t) => squash(t).replace(/ph/g, 'f').replace(/ck|c|q/g, 'k').replace(/z/g, 's').replace(/(ie|ey|y)/g, 'i').replace(/h/g, '').replace(/(.)\1+/g, '$1');
+// How many typing slips apart: a wrong, missing, extra or swapped letter counts as one.
+function slips(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+  }
+  return d[a.length][b.length];
+}
+const slack = (n) => (n < 4 ? 0 : n < 6 ? 1 : n < 9 ? 2 : 3);
+// The one name that fits a typed word, or null when none does or it could be two people.
+export function whoIs(text, names, voter) {
+  const t = squash(text), L = Object.entries(names).map(([pid, n]) => ({ pid, all: squash(n), first: squash(String(n).split(' ')[0]), words: norm(n).split(' ') }));
+  if (!t) return null;
+  const only = (f) => { const m = L.filter(f); return m.length === 1 ? m[0].pid : null; };
+  const exact = only((x) => x.all === t); if (exact) return exact;
+  if (voter && names[voter] && ['me', 'myself', 'ako', 'i'].includes(t)) return voter;
+  // "Kuya Johann", "Tita Nida": the title isn't part of the name.
+  const bare = norm(text).replace(/^(tito|tita|kuya|ate|lolo|lola|ninong|ninang|uncle|auntie|aunty|aunt|mommy|daddy|mama|papa|tatay|nanay) (?=.)/, '');
+  if (bare !== norm(text)) return whoIs(bare, names, voter);
+  const r = only((x) => x.first === t || x.words.includes(t)) || only((x) => norm(text).split(' ').some((w) => w.length > 2 && (w === x.first || w === x.all)))
+    || (sound(text).length > 2 ? only((x) => sound(x.all) === sound(text) || sound(x.first) === sound(text)) : null);
+  if (r) return r;
+  if (t.length > 2) { const p = only((x) => x.all.startsWith(t)); if (p) return p; }
+  if (/^(tito|tita|lolo|lola|kuya|ate|ninong|ninang)$/.test(t)) return null; // Lola isn't a misspelled Lolo
+  const near = L.map((x) => ({ pid: x.pid, d: Math.min(slips(t, x.all), slips(t, x.first)) })).sort((a, b) => a.d - b.d);
+  return near[0] && near[0].d <= slack(t.length) && !(near[1] && near[1].d === near[0].d) ? near[0].pid : null;
+}
+// fix = host corrections: { merge: { voter: pile } }. A pile is "p:<player>" or a name nobody here has.
+export function voteGroups(answers, players, fix) {
+  const names = {}, groups = {}, others = [], moved = (fix && fix.merge) || {};
+  Object.entries(players || {}).forEach(([pid, p]) => { if (p && p.name) names[pid] = p.name; });
+  Object.entries(answers || {}).sort((a, b) => ((a[1] || {}).t || 0) - ((b[1] || {}).t || 0) || (a[0] < b[0] ? -1 : 1)).forEach(([pid, v]) => {
+    const text = v && typeof v.c === 'string' ? v.c.trim().slice(0, 40) : ''; if (!text) return;
+    const who = whoIs(text, names, pid), t = squash(text) || text;
+    let key = who ? `p:${who}` : null;
+    if (!key) { const o = others.find((x) => x === t || slips(x, t) <= slack(Math.min(x.length, t.length))); if (!o) others.push(t); key = `o:${o || t}`; }
+    key = moved[pid] || key;
+    (groups[key] = groups[key] || { key, who: key.startsWith('p:') && names[key.slice(2)] ? key.slice(2) : null, items: [] }).items.push({ pid, text });
+  });
+  const L = Object.values(groups).sort((a, b) => b.items.length - a.items.length || a.key.localeCompare(b.key)), top = L.length ? L[0].items.length : 0;
+  L.forEach((g) => { g.top = g.items.length === top; g.name = g.who ? names[g.who] : g.items[0].text; });
+  return L;
 }
 export const av = (p) => esc((p && p.av) || '🎄');

@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#5C1520">
 <title>Game Night · Big Screen</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=3">
+<link rel="stylesheet" href="theme.css?v=4">
 <style>
 /* VOICE: game-show host. Big, loud, quick to read from across the room.
    LAYOUT: a 16:9 stage that fills the projector, with a thin control bar for the host at the bottom.
@@ -93,10 +93,9 @@ h1{font-size:clamp(40px,5.4vw,110px)}
 .live .lede{font-size:clamp(17px,min(1.6vw,3.2vh),32px)}
 .tally{margin-left:1.2em;color:var(--cream);letter-spacing:0;text-transform:none}
 .tally b{font-family:var(--display);font-size:1.5em}
-.voters i{display:inline-block;font-style:normal;margin-left:.15em;animation:popin .55s cubic-bezier(.34,1.7,.5,1)}
 @keyframes wobble{0%,100%{rotate:-3deg}50%{rotate:3deg}}
 @keyframes bob{0%,100%{translate:0 -3px;rotate:-.7deg}50%{translate:0 4px;rotate:.7deg}}
-.chip,.gallery figure{animation:bob 3s ease-in-out var(--d,0s) infinite}
+.chip{animation:bob 3s ease-in-out var(--d,0s) infinite}
 .chip.u{animation:bob 3s ease-in-out var(--d,0s) infinite,glow 2.2s ease-in-out var(--d,0s) infinite}
 @keyframes glow{50%{box-shadow:0 0 24px rgba(226,184,107,.45)}}
 #stage h1,#stage h2{animation:rise .55s cubic-bezier(.2,1.3,.4,1) backwards}
@@ -181,13 +180,35 @@ h1{font-size:clamp(40px,5.4vw,110px)}
 
 /* spy */
 .card{background:#F3EEE3;border-radius:14px;overflow:hidden}
-.drawing{display:block;width:100%;height:100%}
-.drawing polyline{fill:none;stroke:#2A211D;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
-.gallery{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 12px;margin-top:4vh}
-.gallery figure{width:var(--s)}
-.gallery .card{height:var(--s)}
-.gallery figcaption{height:var(--l);line-height:var(--l);text-align:center;font-family:var(--display);font-weight:700;font-size:clamp(14px,calc(var(--l)*.62),26px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.spy .gallery+.answered{margin-top:.6vh}
+.paper{position:relative}
+.paper canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.duel-q .prompt.sm{margin-top:0;font-size:clamp(26px,min(3vw,5.4vh),60px)}
+.duel{flex:1;min-height:0;margin-top:1.6vh;display:grid;grid-template-columns:minmax(0,1fr) var(--b,40vw) minmax(0,1fr);gap:1.6vw;align-items:center}
+.duel #board{width:var(--b,40vw);height:var(--b,40vw);box-shadow:0 14px 50px rgba(0,0,0,.4);animation:pop .5s cubic-bezier(.34,1.4,.64,1)}
+.legend{display:grid;grid-auto-rows:calc((100% - (var(--rows,12) - 1)*.5vh)/var(--rows,12));gap:.5vh;height:var(--b,40vw);align-content:center}
+.leg{display:flex;align-items:center;gap:.45em;min-width:0;font:inherit;font-size:clamp(13px,min(1.45vw,2.5vh),30px);color:var(--cream);background:var(--tint);border:0;border-left:.55em solid var(--c);border-radius:.5em;padding:0 .5em;text-align:left;cursor:pointer;transition:opacity .3s,scale .3s,background .3s}
+.leg i{font-style:normal;font-size:1.25em;line-height:1}
+.leg b{font-family:var(--display);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.leg.ok::after{content:"✓";margin-left:auto;font-weight:800;color:#E2B86B}
+.leg.busy i{animation:gallop .3s ease-in-out infinite alternate}
+.leg.on{background:#F3EEE3;color:#2A211D;scale:1.08}
+.leg.off{opacity:.45}
+
+/* most likely to: one pile per person, every spelling kept */
+.word b{padding-left:.25em}
+.piles{flex:1;min-height:0;margin-top:2vh;display:flex;flex-wrap:wrap;gap:.7em;align-content:center;justify-content:center;font-size:calc(clamp(18px,min(2vw,3.7vh),42px)*var(--fit,1))}
+.pile{flex:0 1 auto;max-width:18em;min-width:0;background:#F3EEE3;border:.12em solid transparent;border-radius:.8em;padding:.5em .65em .6em;cursor:pointer;box-shadow:0 .2em .8em rgba(90,62,58,.25);animation:rise .5s cubic-bezier(.2,1.3,.4,1) calc(var(--i)*.05s) backwards}
+.pile.top{font-size:1.3em;max-width:22em;background:#5C1520;color:#fff}
+.pile.sel{border-color:#C48A4A;box-shadow:0 0 0 .2em rgba(196,138,74,.45)}
+.ph{display:flex;align-items:center;gap:.35em;font-family:var(--display);font-weight:800}
+.ph i{font-style:normal;font-size:1.3em;line-height:1}
+.ph u{text-decoration:none;animation:stamp .45s cubic-bezier(.2,1.6,.4,1) 1.2s backwards}
+.ph b{overflow-wrap:anywhere;line-height:1.05}
+.ph em{margin-left:auto;font-style:normal;min-width:1.6em;text-align:center;border-radius:1em;padding:.05em .4em;color:#fff;background:#A65A1E;animation:popin .55s cubic-bezier(.34,1.7,.5,1) .9s backwards}
+.ws{display:flex;flex-wrap:wrap;gap:.3em;margin-top:.45em;font-size:.72em}
+.ws span{background:rgba(90,62,58,.14);border-radius:1em;padding:.1em .6em;overflow-wrap:anywhere}
+.top .ws span{background:rgba(243,238,227,.2)}
+.live .hint{flex:none}
 .unmask{display:grid;grid-template-columns:min(36vw,64vh) minmax(0,1fr);gap:4vw;align-items:center}
 .unmask .big{aspect-ratio:1;animation:pop .6s cubic-bezier(.34,1.56,.64,1)}
 .unmask h1{font-size:clamp(34px,min(4.4vw,8vh),90px)}
@@ -220,8 +241,8 @@ h1{font-size:clamp(40px,5.4vw,110px)}
   <button id="next" type="button" title="Next (→ or Space)">Next ›</button>
 </div>
 <div id="gate" hidden><div><h1>Game night</h1><p>Sign in as the host to run the big screen.</p><button id="signin" type="button">Sign in with Google</button><p id="gateMsg"></p></div></div>
-<script src="content.js?v=3"></script>
-<script src="config.js?v=3"></script>
-<script src="js/host.js?v=3"></script>
+<script src="content.js?v=4"></script>
+<script src="config.js?v=4"></script>
+<script src="js/host.js?v=4"></script>
 </body>
 </html>

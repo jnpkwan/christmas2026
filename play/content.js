@@ -31,8 +31,8 @@ window.GAME = {
   tapRace: { rounds: 2, seconds: 30, points: 1000 }, // points for the winner; everyone else gets a share by moles whacked
 
   mostLikely: {
-    seconds: 20,
-    points: 200, // for voting with the crowd
+    seconds: 30,
+    points: 200, // for naming the same person as the crowd
     prompts: [
       'Who’s most likely to fall asleep before midnight?',
       'Who’s most likely to cry during a Christmas movie?',

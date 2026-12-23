@@ -18,6 +18,12 @@ function firebaseNet() {
     live: true,
     now: () => Date.now() + offset,
     on: (p, cb) => onValue(r(p), (s) => cb(s.val()), (e) => console.error(p, e)),
+    // For fast-moving data: the latest value, at most once every ms.
+    slow(p, cb, ms) {
+      let snap = null, t = 0;
+      const off = onValue(r(p), (s) => { snap = s; if (!t) t = setTimeout(() => { t = 0; cb(snap.val()); }, ms); }, (e) => console.error(p, e));
+      return () => { off(); clearTimeout(t); };
+    },
     set: (p, v) => set(r(p), v),
     update: (p, v) => update(r(p), v),
     remove: (p) => remove(r(p)),
@@ -56,6 +62,7 @@ function localNet() {
     live: false,
     now: () => Date.now(),
     on(p, cb) { const s = { p, cb, last: undefined }; subs.add(s); const j = JSON.stringify(get(p)); s.last = j; cb(j === undefined ? null : JSON.parse(j)); return () => subs.delete(s); },
+    slow(p, cb) { return this.on(p, cb); },
     set(p, v) { commit(() => put(p, v)); return Promise.resolve(); },
     update(p, obj) { commit(() => Object.entries(obj).forEach(([k, v]) => put(p ? `${p}/${k}` : k, v))); return Promise.resolve(); },
     remove(p) { commit(() => put(p, null)); return Promise.resolve(); },

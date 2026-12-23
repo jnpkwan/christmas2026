@@ -3,7 +3,8 @@ import QRCode from 'qrcode';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut, onAuthStateChanged } from 'firebase/auth';
 import { net } from './net.js';
 import { makeArena, makeFx, snow, flyFrom, countUp } from './motion.js';
-import { G, esc, buildSteps, gamesOf, ranking, fmt, catGroups, keepAwake, watchConnection, drawingSVG, av } from './common.js';
+import { makeBoard, inkOf } from './board.js';
+import { G, esc, buildSteps, gamesOf, ranking, fmt, catGroups, voteGroups, keepAwake, watchConnection, av } from './common.js';
 
 const $ = (id) => document.getElementById(id);
 const steps = buildSteps(), games = gamesOf(steps);
@@ -19,6 +20,7 @@ const fx = makeFx($('fx')), arena = makeArena((x, y) => fx.burst(x, y));
 snow($('snow'));
 let showLive = G.showLive !== false, came = {}; // came = where the floating things were when the screen changed
 
+let board = null, drawKey = '', drawOff = null; // Spy: the shared canvas, and the round it follows
 let raf = 0;
 function schedule() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); }); }
 
@@ -118,8 +120,7 @@ function spyCaught(t) { const mine = t[st.spy] || 0; return mine > 0 && Object.e
 function reveal() {
   const s = cur(), k = s.key, a = ans[k] || {}, pts = {}, t = tally(a);
   if (s.type === 'mlt') {
-    const top = Math.max(0, ...Object.values(t));
-    Object.entries(a).forEach(([pid, v]) => { if (top && v && t[v.c] === top) pts[pid] = G.mostLikely.points; });
+    picked = new Set(); scoreVotes(); return net.update('state', { phase: 'reveal' });
   } else if (s.type === 'spy') {
     Object.entries(a).forEach(([pid, v]) => { if (v && pid !== st.spy && v.c === st.spy) pts[pid] = G.spy.catchPoints; });
     if (st.spy && !spyCaught(t)) pts[st.spy] = G.spy.escapePoints;
@@ -135,12 +136,18 @@ function scoreCat() {
   net.set(`points/${s.key}`, Object.keys(pts).length ? pts : null);
   net.set(`catres/${s.key}`, Object.keys(res).length ? res : null);
 }
+// Everyone who named the top person scores, however they spelled it.
+function scoreVotes() {
+  const s = cur(), pts = {};
+  voteGroups(ans[s.key], players, catfix[s.key]).filter((g) => g.top).forEach((g) => g.items.forEach((it) => { pts[it.pid] = G.mostLikely.points; }));
+  net.set(`points/${s.key}`, Object.keys(pts).length ? pts : null);
+}
 function revealCat() { picked = new Set(); scoreCat(); net.update('state', { phase: 'reveal' }); }
-function fixCat(mut) {
+function fixUp(mut) {
   const s = cur(), f = JSON.parse(JSON.stringify(catfix[s.key] || {}));
   mut(f); catfix[s.key] = f;
-  net.set(`catfix/${s.key}`, f).then(() => { scoreCat(); });
-  builtKey = ''; schedule();
+  net.set(`catfix/${s.key}`, f).then(() => (s.type === 'mlt' ? scoreVotes() : scoreCat()));
+  schedule();
 }
 
 function finishTap() {
@@ -170,17 +177,25 @@ setInterval(() => {
   const alive = Object.keys(ans[k] || {}).filter((pid) => players[pid]).length;
   if (s.type === 'mlt' && st.phase === 'open' && (left <= 0 || (n && alive >= n))) reveal();
   if (s.type === 'cat' && st.phase === 'open' && (left <= 0 || (n && alive >= n))) revealCat();
-  // Phones save each stroke as it's drawn; the extra moment lets the last one arrive.
+  // Phones send lines as they're drawn; the extra moment lets the last one arrive.
   if (s.type === 'spy' && st.phase === 'draw' && (now > st.t0 + st.limit + 1500 || (n && doneCount() >= n))) startVote();
   if (s.type === 'spy' && st.phase === 'vote' && (left <= 0 || (n && alive >= n))) reveal();
+  if (s.type === 'spy' && board) tickSpy(now);
   if (bots) botTick(s, now);
 }, 250);
 const doneCount = () => Object.entries(draws[cur().key] || {}).filter(([pid, v]) => v && v.done && players[pid]).length;
 
 /* ---------- screens ---------- */
+// Lines only for the round that's on screen.
+function followDrawing(k) {
+  if (k === drawKey) return;
+  drawKey = k; if (drawOff) drawOff(); drawOff = null; draws = {};
+  if (k) drawOff = net.slow(`draw/${k}`, (v) => { draws = { [k]: v || {} }; if (board) board.sync(draws[k], players); schedule(); }, 80);
+}
 function render() {
   if (!user) return;
   const s = cur();
+  followDrawing(st && s.type === 'spy' ? `${s.key}` : '');
   const key = st ? `${st.run}|${st.step}|${st.phase}|${st.at || 0}` : 'none';
   if (key !== builtKey) { builtKey = key; build(s); }
   live(s);
@@ -202,7 +217,7 @@ function where(s) {
 
 function build(s) {
   const el = $('stage');
-  came = arena.where(); arena.clear();
+  came = arena.where(); arena.clear(); board = null; spot = null;
   const ph = st ? st.phase : 'show';
   document.body.dataset.type = s.type;
   document.body.dataset.theme = (s.type !== 'board' && s.game) || 'home';
@@ -230,8 +245,8 @@ function build(s) {
     if (ph === 'done') showRaceResult();
   } else if (s.type === 'mlt') {
     el.innerHTML = ph === 'open' ? `<div class="q live"><p class="eyebrow">Most Likely To · Round ${s.n} <span class="tally"><b id="inCount">0</b> voted</span></p><h1 class="prompt">${esc(s.prompt)}</h1><div class="arena" id="arena"></div></div>`
-      : `<div class="q"><p class="eyebrow">Most Likely To · Round ${s.n}</p><h1 class="prompt">${esc(s.prompt)}</h1><div class="bars" id="bars"></div></div>`;
-    if (ph === 'reveal') revealMlt();
+      : `<div class="q live"><p class="eyebrow">Most Likely To · Round ${s.n}</p><h1 class="prompt">${esc(s.prompt)}</h1><div class="piles" id="piles"></div><p class="hint">Tap two piles if they’re the same person · Tap a word to pull it out</p></div>`;
+    if (ph === 'reveal') { drawPiles(came); setTimeout(() => boom('.pile.top .ph'), 1300); }
   } else if (s.type === 'cat') {
     if (ph === 'open') {
       el.innerHTML = `<div class="q live"><p class="eyebrow">Categories · Round ${s.n} <span class="tally"><b id="inCount">0</b> answered</span></p>
@@ -245,21 +260,21 @@ function build(s) {
     }
   } else if (s.type === 'spy') {
     const head = `<p class="eyebrow">Spy · Round ${s.n}</p>`;
-    if (ph === 'draw') {
-      el.innerHTML = `<div class="q live"><p class="eyebrow">Spy · Round ${s.n} <span class="tally"><b id="inCount">0</b> done</span></p><h1 class="prompt">Draw the word on your phone!</h1>
-        <p class="lede">One of you has a different word. Keep your phone to yourself 🤫</p><div class="arena" id="arena"></div></div>`;
-    } else if (ph === 'vote') {
-      el.innerHTML = `<div class="q spy">${head}<h2 class="prompt sm">Who’s the spy?</h2><div class="gallery" id="gallery"></div><div class="answered"><span id="inCount">0</span> voted <span class="voters" id="voters"></span></div></div>`;
-      gallery();
-      flyFrom([...document.querySelectorAll('.gallery figure')], (e) => came[e.dataset.p]);
+    if (ph === 'draw' || ph === 'vote') {
+      const v = ph === 'vote';
+      el.innerHTML = `<div class="q live duel-q"><p class="eyebrow">Spy · Round ${s.n} <span class="tally"><b id="inCount">0</b> ${v ? 'voted' : 'done'}</span></p>
+        <h2 class="prompt sm">${v ? 'Who’s the spy?' : 'Everyone, draw your word here!'}</h2>
+        <div class="duel" id="duel"><div class="legend" id="legL"></div><div class="card" id="board"></div><div class="legend" id="legR"></div></div></div>`;
+      fitBoard(); newBoard(s); legend();
     } else {
       const sp = players[st.spy], w = words(), t = tally(ans[s.key]), caught = spyCaught(t);
       const rows = Object.entries(t).filter(([pid]) => players[pid]).sort((a, b) => b[1] - a[1]).slice(0, 4)
         .map(([pid, v]) => ({ label: `${av(players[pid])} ${esc(players[pid].name)}${pid === st.spy ? ' 🕵️' : ''}`, v, valText: `${v} vote${v === 1 ? '' : 's'}`, color: pid === st.spy ? 'var(--barfill)' : 'var(--dim)' }));
-      el.innerHTML = `<div class="unmask"><div class="card big">${drawingSVG(((draws[s.key] || {})[st.spy] || {}).d)}</div>
+      el.innerHTML = `<div class="unmask"><div class="card big" id="board"></div>
         <div>${head}<h1>${sp ? `${av(sp)} ${esc(sp.name)}` : 'Nobody'} was the spy!</h1>
         <p class="stamp">${caught ? 'Caught!' : 'Got away!'}</p>
         <p class="lede">Everyone drew <b>${esc(w.all)}</b>. The spy drew <b>${esc(w.spy)}</b>.</p><div class="bars" id="bars">${rows.length ? barsHTML(rows, rows[0].v) : ''}</div></div></div>`;
+      newBoard(s); setTimeout(() => board && board.show(st.spy), 700);
       race(); setTimeout(() => boom('.unmask .big', 70, 2), 1300);
     }
   } else if (s.type === 'board') {
@@ -277,17 +292,36 @@ function build(s) {
   if (!(s.type === 'cat' && ph === 'reveal')) $('merge').hidden = true;
 }
 
-// Everyone's drawing, as large as the screen allows.
-function gallery() {
-  const box = $('gallery'), d = draws[cur().key] || {}; if (!box) return;
-  const list = joined(), n = list.length || 1;
-  const W = Math.min(1600, innerWidth * .9), H = innerHeight - 56 - innerHeight * .3, label = Math.max(26, innerHeight * .034);
-  let size = 0;
-  for (let c = 1; c <= n; c++) size = Math.max(size, Math.min(W / c - 12, H / Math.ceil(n / c) - label - 12));
-  box.style.setProperty('--s', `${Math.floor(size)}px`); box.style.setProperty('--l', `${Math.floor(label)}px`);
-  box.innerHTML = list.map(([pid, p], i) => `<figure data-p="${esc(pid)}" style="--d:${(-(i * .37) % 3).toFixed(2)}s"><div class="card">${drawingSVG((d[pid] || {}).d)}</div><figcaption>${av(p)} ${esc(p.name)}</figcaption></figure>`).join('');
+/* ---------- spy: the shared canvas ---------- */
+let spot = null; // the player in the spotlight: { pid, held }
+function newBoard(s) { board = makeBoard($('board'), { rider: 58 }); if (draws[s.key]) board.sync(draws[s.key], players); }
+function fitBoard() { const d = $('duel'); if (d) d.style.setProperty('--b', `${Math.floor(Math.min(d.clientHeight, d.clientWidth * .56))}px`); }
+addEventListener('resize', fitBoard);
+// Who has which color: half the players on each side of the canvas.
+let legSig = '';
+function legend() {
+  if (!$('legL')) return;
+  const L = joined(), look = inkOf(players), d = draws[cur().key] || {}, half = Math.ceil(L.length / 2);
+  const row = ([pid, p]) => `<button type="button" class="leg${(d[pid] || {}).done && st.phase === 'draw' ? ' ok' : ''}${spot && spot.pid === pid ? ' on' : ''}${spot && spot.pid && spot.pid !== pid ? ' off' : ''}" data-spot="${esc(pid)}" style="--c:${look[pid].c}"><i>${av(p)}</i><b>${esc(p.name)}</b></button>`;
+  const l = L.slice(0, half).map(row).join(''), r = L.slice(half).map(row).join('');
+  if (l + r === legSig && $('legL').childElementCount) return; legSig = l + r;
+  $('legL').innerHTML = l; $('legR').innerHTML = r; $('duel').style.setProperty('--rows', Math.max(8, half));
 }
-addEventListener('resize', () => { if (cur().type === 'spy') gallery(); });
+// While people vote, the spotlight goes around the family and draws each person's lines again.
+// Tap a name to stay on that person; tap it again to carry on.
+function tickSpy(now) {
+  document.querySelectorAll('.leg').forEach((e) => e.classList.toggle('busy', st.phase === 'draw' && board.active(e.dataset.spot)));
+  if (st.phase !== 'vote' || (spot && spot.held)) return;
+  const L = joined().map(([pid]) => pid).filter((pid) => board.has(pid)); if (!L.length) return;
+  const each = Math.max(1500, Math.min(3500, (st.limit - 5000) / L.length)), i = Math.floor((now - st.t0 - 2500) / each), pid = i >= 0 ? L[i] || null : null;
+  if ((spot && spot.pid) !== pid) { spot = { pid }; board.show(pid); legend(); }
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('[data-spot]'); if (!b || !board || !st || st.phase !== 'vote') return;
+  const pid = b.dataset.spot; b.blur();
+  spot = spot && spot.held && spot.pid === pid ? { pid: null } : { pid, held: true };
+  board.show(spot.pid); legend();
+});
 
 // Parts that change while a screen is up: lobby names, answer counts.
 function live(s) {
@@ -304,25 +338,19 @@ function live(s) {
   const hid = (pid) => ({ id: pid, cls: 'pill', html: `<i>${av(players[pid])}</i><b>…</b>` });
   if ($('arena') && s.type === 'cat') arena.set($('arena'), Object.entries(ans[s.key] || {}).filter(([pid, v]) => players[pid] && v && v.c)
     .map(([pid, v]) => (showLive ? { id: pid, cls: 'pill', html: `<i>${av(players[pid])}</i><b>${esc(v.c)}</b>` } : hid(pid))));
-  if ($('arena') && s.type === 'mlt') {
-    // One bubble per person, growing with every vote.
-    const t = Object.entries(tally(ans[s.key])).filter(([pid]) => players[pid]);
-    arena.set($('arena'), showLive ? t.map(([pid, n]) => ({ id: `v-${pid}`, cls: 'pill vote', size: Math.min(2.4, 1 + .3 * Math.sqrt(n - 1)).toFixed(2), html: `<i>${av(players[pid])}</i><b>${esc(players[pid].name)}</b><em>${n}</em>` }))
-      : Object.keys(ans[s.key] || {}).filter((pid) => players[pid]).map(hid));
-  }
-  if ($('arena') && s.type === 'spy') arena.set($('arena'), Object.entries(draws[s.key] || {}).filter(([pid, v]) => players[pid] && v && v.done)
-    .map(([pid, v]) => (showLive ? { id: pid, cls: 'snap', html: `<div class="card">${drawingSVG(v.d)}</div><b>${av(players[pid])} ${esc(players[pid].name)}</b>` } : { ...hid(pid), html: `<i>${av(players[pid])}</i><b>🎨</b>` })));
-  if ($('voters')) {
-    const have = new Set([...$('voters').children].map((e) => e.dataset.p));
-    Object.keys(ans[s.key] || {}).forEach((pid) => { if (players[pid] && !have.has(pid)) { const e = document.createElement('i'); e.dataset.p = pid; e.textContent = players[pid].av || '🎄'; $('voters').appendChild(e); } });
-  }
+  // Every vote exactly as it was typed. Whose vote it was stays secret.
+  if ($('arena') && s.type === 'mlt') arena.set($('arena'), Object.entries(ans[s.key] || {}).filter(([pid, v]) => players[pid] && v && v.c)
+    .map(([pid, v]) => ({ id: pid, cls: 'pill word', html: `<b>${showLive ? esc(String(v.c).slice(0, 40)) : '…'}</b>` })));
+  if (s.type === 'spy') legend();
   $('games').textContent = s.game && s.type !== 'board' && s.type !== 'intro' ? '🏁 End game' : '🎮 Games';
-  $('peek').hidden = !(st && ['cat', 'mlt', 'spy'].includes(s.type) && ['open', 'draw'].includes(st.phase));
-  if (s.type === 'cat' && st.phase === 'reveal') { const sig = JSON.stringify([ans[s.key], catfix[s.key], [...picked]]); if (sig !== chipSig) { chipSig = sig; drawChips(s); } }
+  $('peek').hidden = !(st && ['cat', 'mlt'].includes(s.type) && st.phase === 'open');
+  if (st && st.phase === 'reveal' && fixSig(s) !== chipSig) { if (s.type === 'cat') drawChips(s); if (s.type === 'mlt') drawPiles(); }
 }
 
+const fixSig = (s) => JSON.stringify([s.key, ans[s.key], catfix[s.key], [...picked]]);
 function drawChips(s) {
   const box = $('chips'); if (!box) return;
+  chipSig = fixSig(s); $('merge').textContent = 'Same answer';
   const gs = catGroups(ans[s.key], st.letter, catfix[s.key]);
   const nu = gs.filter((g) => g.status === 'u').length;
   box.innerHTML = gs.length ? gs.map((g, i) => {
@@ -339,7 +367,7 @@ document.addEventListener('click', (e) => {
   const x = e.target.closest && e.target.closest('[data-x]');
   if (x) {
     const g = gs.find((q) => q.key === x.dataset.x); if (!g) return;
-    fixCat((f) => { f.reject = f.reject || {}; f.allow = f.allow || {};
+    fixUp((f) => { f.reject = f.reject || {}; f.allow = f.allow || {};
       g.items.forEach((it) => { if (g.status === 'x') { delete f.reject[it.pid]; if (!it.fits) f.allow[it.pid] = true; } else { f.reject[it.pid] = true; } }); });
     return;
   }
@@ -347,24 +375,41 @@ document.addEventListener('click', (e) => {
   if (c && !c.classList.contains('x')) { const k = c.dataset.g; picked.has(k) ? picked.delete(k) : picked.add(k); drawChips(s); }
 });
 function mergePicked() {
-  const s = cur(), gs = catGroups(ans[s.key], st.letter, catfix[s.key]).filter((g) => picked.has(g.key) && g.status !== 'x');
+  const s = cur(), votes = s.type === 'mlt';
+  const gs = (votes ? voteGroups(ans[s.key], players, catfix[s.key]) : catGroups(ans[s.key], st.letter, catfix[s.key])).filter((g) => picked.has(g.key) && g.status !== 'x');
   if (gs.length < 2) return;
-  const into = gs[0].key;
-  fixCat((f) => { f.merge = f.merge || {}; gs.forEach((g) => g.items.forEach((it) => { f.merge[it.pid] = into; })); });
+  const into = ((votes && gs.find((g) => g.who)) || gs[0]).key; // keep the pile that's a real player
   picked = new Set();
+  fixUp((f) => { f.merge = f.merge || {}; gs.forEach((g) => g.items.forEach((it) => { f.merge[it.pid] = into; })); });
 }
+
+/* ---------- Most Likely To: the spellings slide into one pile per person ---------- */
+function drawPiles(from) {
+  const s = cur(), box = $('piles'); if (!box) return;
+  chipSig = fixSig(s); $('merge').textContent = 'Same person';
+  if (!from) { from = {}; box.querySelectorAll('[data-w]').forEach((e) => { const r = e.getBoundingClientRect(); from[e.dataset.w] = [r.left + r.width / 2, r.top + r.height / 2]; }); }
+  const gs = voteGroups(ans[s.key], players, catfix[s.key]);
+  box.innerHTML = gs.length ? gs.map((g, i) => `<div class="pile${g.top ? ' top' : ''}${picked.has(g.key) ? ' sel' : ''}" data-pile="${esc(g.key)}" style="--i:${i}"><div class="ph">${g.top ? '<u>👑</u>' : ''}<i>${g.who ? av(players[g.who]) : '❓'}</i><b>${esc(g.name)}</b><em>${g.items.length}</em></div>
+    <div class="ws">${g.items.map((it) => `<span data-w="${esc(it.pid)}">${esc(it.text)}</span>`).join('')}</div></div>`).join('') : '<p class="lede">No votes!</p>';
+  fitPiles();
+  flyFrom([...box.querySelectorAll('[data-w]')], (e) => from[e.dataset.w]);
+  $('merge').hidden = picked.size < 2;
+}
+function fitPiles() {
+  const box = $('piles'); if (!box) return;
+  for (let k = 1; k > .3; k *= .94) { box.style.setProperty('--fit', k.toFixed(3)); if (box.scrollHeight <= box.clientHeight + 1 && box.scrollWidth <= box.clientWidth + 1) break; }
+}
+addEventListener('resize', fitPiles);
+document.addEventListener('click', (e) => {
+  const s = cur(), p = e.target.closest && e.target.closest('[data-pile]'); if (!p || !st || s.type !== 'mlt' || st.phase !== 'reveal') return;
+  const w = e.target.closest('[data-w]'), k = p.dataset.pile;
+  if (w && p.querySelectorAll('[data-w]').length > 1) { picked = new Set(); return fixUp((f) => { f.merge = f.merge || {}; f.merge[w.dataset.w] = `o:own ${w.dataset.w}`; }); }
+  picked.has(k) ? picked.delete(k) : picked.add(k); drawPiles();
+});
 
 function barsHTML(rows, maxV) {
   return rows.map((r, i) => `<div class="bar" style="--i:${i}"><div class="bl"><span>${r.label}</span><b>${r.count ? `<span data-n="${r.v}">0</span>` : r.valText}</b></div>
     <div class="bt"><i style="--w:${maxV ? (r.v / maxV) * 100 : 0}%;background:${r.color || 'var(--barfill)'}"></i></div></div>`).join('');
-}
-function revealMlt() {
-  const t = tally(ans[cur().key]);
-  const top = Math.max(0, ...Object.values(t));
-  const rows = Object.entries(t).filter(([pid]) => players[pid]).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([pid, v]) => ({ label: `${v === top ? '👑 ' : ''}${av(players[pid])} ${esc(players[pid].name)}`, v, valText: `${v} vote${v === 1 ? '' : 's'}` }));
-  $('bars').innerHTML = rows.length ? barsHTML(rows, rows[0].v) : '<p class="lede">No votes!</p>';
-  if (rows.length) setTimeout(() => boom('.bar .bl'), 900);
-  race();
 }
 // Top ten, in two columns: 1 to 5, then 6 to 10.
 function boardBars() {
@@ -415,7 +460,9 @@ const BOT_WORDS = {
   S: ['Star', 'Sapin-sapin', 'Spaghetti', 'Samson', 'Snake', 'Spoon', 'Shrek', 'Socks'], T: ['Turon', 'Tinsel', 'Toy', 'Tiger', 'Timothy', 'Toaster', 'Titanic', 'Teddy bear'],
   W: ['Wreath', 'Watch', 'Wok', 'Whale', 'Wallet', 'Wall-E', 'Whisk', 'Wine']
 };
-const BOT_DRAWINGS = ['100,20 40,150 160,150 100,20;90,150 90,180 110,180 110,150', '100,30 120,80 175,85 132,118 148,172 100,140 52,172 68,118 25,85 80,80 100,30', '60,60 140,60 140,150 60,150 60,60;100,60 100,150;60,100 140,100', '100,40 130,60 130,90 100,110 70,90 70,60 100,40;100,110 145,135 145,170 100,190 55,170 55,135 100,110'];
+const BOT_LINES = ['100,20 40,150 160,150 100,20', '90,150 90,180 110,180 110,150', '60,60 140,60 140,150 60,150 60,60', '100,30 120,80 175,85 132,118 148,172 100,140 52,172 68,118 25,85 80,80 100,30', '40,100 160,100', '100,40 130,60 130,90 100,110 70,90 70,60 100,40'];
+// Pretend spelling: drop a letter, double one, swap two, or shout.
+const BOT_TYPOS = [(n) => n, (n) => n.toLowerCase(), (n) => n.slice(0, 2) + n.slice(3), (n) => n.slice(0, 3) + n.slice(2), (n) => n.toUpperCase(), (n) => n[0] + n[2] + n[1] + n.slice(3), (n) => `${n}!!!`];
 function botIds() { return Object.keys(players).filter((p) => p.startsWith('bot-')); }
 const BOT_NAMES = ['Ana', 'Ben', 'Carla', 'Dino', 'Ella', 'Franco', 'Gia', 'Hans', 'Iris', 'Jojo', 'Kaye', 'Leo', 'Mia', 'Nico', 'Olive', 'Paolo', 'Rica', 'Sam', 'Tina', 'Vince'];
 function addBots() {
@@ -434,11 +481,16 @@ function botTick(s, now) {
       net.set(`ans/${k}/${pid}`, { c, t: now });
     }
     if (s.type === 'mlt' && st.phase === 'open' && !a[pid] && now - st.t0 > 1000 + seed * 8000) {
-      const c = ids[(st.step * 3 + Math.floor(seed * seed * 6)) % ids.length];
+      const n = players[ids[(st.step * 3 + Math.floor(seed * seed * 6)) % ids.length]].name, c = BOT_TYPOS[(i + st.step) % BOT_TYPOS.length](n);
       net.set(`ans/${k}/${pid}`, { c, t: now });
     }
-    if (s.type === 'spy' && st.phase === 'draw' && !(draws[k] || {})[pid] && now - st.t0 > 2000 + seed * 9000) {
-      net.set(`draw/${k}/${pid}`, { d: BOT_DRAWINGS[(i + st.step) % BOT_DRAWINGS.length], done: true });
+    if (s.type === 'spy' && st.phase === 'draw' && now - st.t0 > 1000 + seed * 4000) {
+      // One short piece per tick: three lines somewhere on the canvas, then done.
+      const m = (botMem[`${k}|${st.at}`] = botMem[`${k}|${st.at}`] || {}), n = (m[pid] = (m[pid] || 0) + 1) - 1, line = Math.floor(n / 8), part = n % 8;
+      if (line > 2) { if (line === 3 && !part) net.update(`draw/${k}/${pid}`, { d: '', done: true }); return; }
+      const P = BOT_LINES[(i + line + st.step) % BOT_LINES.length].split(' ').map((q) => q.split(',').map(Number)), z = .9 + seed, ox = (i * 379) % 640, oy = (i * 241 + line * 60) % 640;
+      const at = (u) => { const w = Math.min(P.length - 1.001, u * (P.length - 1)), a0 = P[Math.floor(w)], a1 = P[Math.floor(w) + 1], f = w % 1; return [0, 1].map((h) => Math.max(0, Math.min(1000, Math.round((h ? oy : ox) + z * (a0[h] + (a1[h] - a0[h]) * f))))).join(','); };
+      net.update(`draw/${k}/${pid}`, { d: '', [`s/c${String(n).padStart(5, '0')}`]: `${line + 1}:${[0, 1, 2, 3, 4].map((q) => at((part + q / 4) / 8)).join(' ')}` });
     }
     if (s.type === 'spy' && st.phase === 'vote' && !a[pid] && now - st.t0 > 1500 + seed * 9000) {
       const c = seed < 0.3 ? st.spy : ids[Math.floor(seed * 97) % ids.length];
@@ -519,7 +571,6 @@ net.on('state', (v) => { st = v; schedule(); });
 net.on('players', (v) => { players = v || {}; schedule(); });
 net.on('points', (v) => { points = v || {}; schedule(); });
 net.on('ans', (v) => { ans = v || {}; schedule(); });
-net.on('draw', (v) => { draws = v || {}; schedule(); });
 net.on('meta', (v) => { meta = v || {}; });
 net.on('tap', (v) => { taps = v || {}; });
 net.on('catfix', (v) => { catfix = v || {}; schedule(); });

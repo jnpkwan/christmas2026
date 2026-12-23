@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#5C1520">
 <title>Game Night</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=3">
+<link rel="stylesheet" href="theme.css?v=4">
 <style>
 /* VOICE: friendly game buzzer. One thing to do per screen, huge buttons.
    LAYOUT: one phone column. A slim header with your avatar, name and points; the rest is the current action.
@@ -72,20 +72,23 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 
 /* spy: drawing and gallery */
 .card{display:block;background:#F3EEE3;border-radius:16px;overflow:hidden}
-.drawing{display:block;width:100%;height:100%}
-.drawing polyline{fill:none;stroke:#2A211D;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.paper{position:relative}
+.paper canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.mine{display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;color:var(--soft)}
+.mine i{width:34px;height:14px;border-radius:8px;border:2px solid #F3EEE3}
 .sketch{display:flex;flex-direction:column;gap:12px}
 .word{text-align:center;background:var(--card);border-radius:16px;padding:10px 12px}
 .word.spy{background:#5C1520}
 .word small{display:block;font-size:16px;color:var(--soft)}
 .word b{font-family:var(--display);font-weight:800;font-size:30px;line-height:1.15}
-#pad{width:min(100%,56vh);aspect-ratio:1;margin:0 auto;touch-action:none;cursor:crosshair}
-.tools{display:grid;grid-template-columns:1fr 1fr 1.6fr;gap:10px}
+#pad{width:min(100%,max(210px,100vh - 312px));width:min(100%,max(210px,100dvh - 312px));aspect-ratio:1;margin:0 auto;touch-action:none;cursor:crosshair}
+.tools{display:grid;grid-template-columns:1fr 1.8fr;gap:10px}
 .tools button,.cast{background:var(--card);border:1.5px solid var(--line);border-radius:16px;min-height:56px;font-weight:700}
 .tools .go,.cast{background:var(--hot);border-color:transparent;color:var(--hotInk);font-weight:800;font-size:20px}
-.pics .pic{background:none;border-radius:18px;padding:5px;font-weight:700;border:3px solid transparent}
-.pics .card{aspect-ratio:1;margin-bottom:5px}
-.pics .pic.on{border-color:var(--sand)}
+.pic{border-left:12px solid var(--c)}
+.pic.on{background:#F3EEE3;color:#2A211D}
+.stick{position:sticky;top:0;z-index:2;background:var(--dark);margin:0 -16px;padding:6px 16px}
+#view{width:min(100%,40vh);aspect-ratio:1;margin:0 auto}
 .cast{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));box-shadow:0 8px 30px rgba(0,0,0,.5)}
 .cast:disabled{background:var(--card);color:var(--soft)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
@@ -93,8 +96,8 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 </head>
 <body>
 <div id="app"></div>
-<script src="content.js?v=3"></script>
-<script src="config.js?v=3"></script>
-<script src="js/phone.js?v=3"></script>
+<script src="content.js?v=4"></script>
+<script src="config.js?v=4"></script>
+<script src="js/phone.js?v=4"></script>
 </body>
 </html>
