@@ -1,4 +1,5 @@
 // Projector motion: floating answers that bump into each other, bursts, confetti and snow.
+export const calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a);
 
 /* ---------- arena: things pop in, then drift, bounce off the walls and off each other ---------- */
@@ -94,18 +95,33 @@ export function flyFrom(els, from) {
     e.animate([{ transform: `translate(${dx}px,${dy}px) scale(${f ? 1.1 : .2})`, opacity: f ? 1 : 0 }, { transform: 'none', opacity: 1 }], { duration: 750, delay: i * 35, easing: 'cubic-bezier(.3,1.35,.5,1)', fill: 'backwards' });
   });
 }
-export function countUp(els) {
-  const t0 = performance.now(), D = 1500, L = [...els].map((e) => ({ e, n: +e.dataset.n || 0 }));
-  const go = (t) => { const k = Math.min(1, (t - t0) / D), q = 1 - (1 - k) ** 3; L.forEach(({ e, n }) => { e.textContent = Math.round(n * q).toLocaleString('en-US'); }); if (k < 1 && L.some(({ e }) => e.isConnected)) requestAnimationFrame(go); };
+export function countUp(els, wait = 0, D = 1500) {
+  const t0 = performance.now() + wait, L = [...els].map((e) => ({ e, n: +e.dataset.n || 0, a: +e.dataset.from || 0 }));
+  const go = (t) => { const k = Math.max(0, Math.min(1, (t - t0) / D)), q = 1 - (1 - k) ** 3; L.forEach(({ e, n, a }) => { e.textContent = Math.round(a + (n - a) * q).toLocaleString('en-US'); }); if (k < 1 && L.some(({ e }) => e.isConnected)) requestAnimationFrame(go); };
   requestAnimationFrame(go);
 }
 
 /* ---------- bursts and confetti, on the canvas in front ---------- */
 const COLS = ['#94283A', '#C48A4A', '#E3D8C3', '#F3EEE3', '#8FA052', '#E2B86B', '#A65A1E'];
+// A snowflake, drawn once and stamped wherever it's needed.
+function flake() {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  x.translate(32, 32); x.strokeStyle = '#fff'; x.lineWidth = 5; x.lineCap = 'round'; x.shadowColor = 'rgba(80,50,40,.55)'; x.shadowBlur = 5;
+  for (let i = 0; i < 6; i++) { x.rotate(TAU / 6); x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -25); x.moveTo(-8, -20); x.lineTo(0, -12); x.lineTo(8, -20); x.stroke(); }
+  return c;
+}
+const stamps = {};
+// Emoji are slow to draw as text, so each one is drawn once too.
+function stampOf(e) {
+  if (stamps[e]) return stamps[e];
+  if (e === '*') return (stamps[e] = flake());
+  const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d'); x.font = '72px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(e, 48, 52);
+  return (stamps[e] = c);
+}
 export function makeFx(c) {
   const x = c.getContext('2d'); let P = [], raf = 0, last = 0, rain = 0;
   const size = () => { c.width = innerWidth; c.height = innerHeight; }; size(); addEventListener('resize', size);
-  const add = (o) => { if (P.length < 500) P.push(Object.assign({ w: rnd(6, 12), h: rnd(8, 16), r: rnd(0, TAU), vr: rnd(-7, 7), p: rnd(0, TAU), c: COLS[Math.floor(rnd(0, COLS.length))] }, o)); };
+  const add = (o) => { if (P.length < 460) P.push(Object.assign({ w: rnd(6, 12), h: rnd(8, 16), r: rnd(0, TAU), vr: rnd(-7, 7), p: rnd(0, TAU), c: COLS[Math.floor(rnd(0, COLS.length))] }, o)); };
   function go() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); } }
   function burst(px, py, n = 14, power = 1) { for (let i = 0; i < n; i++) { const a = rnd(0, TAU), v = rnd(120, 420) * power; add({ x: px, y: py, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120 * power, g: 620, life: rnd(.6, 1.2) * Math.max(1, power) }); } go(); }
   function loop(t) {
@@ -113,15 +129,39 @@ export function makeFx(c) {
     x.clearRect(0, 0, c.width, c.height);
     if (rain && P.length < 240) for (let i = 0; i < 4; i++) add({ x: rnd(0, c.width), y: -20, vx: rnd(-30, 30), vy: rnd(130, 300), g: 0, life: 12 });
     P = P.filter((q) => (q.life -= dt) > 0 && q.y < c.height + 30);
-    P.forEach((q) => { q.vy += q.g * dt; q.x += (q.vx + Math.sin(q.p) * 30) * dt; q.y += q.vy * dt; q.r += q.vr * dt; q.p += dt * 3; x.save(); x.globalAlpha = Math.min(1, q.life * 3); x.translate(q.x, q.y); x.rotate(q.r); x.scale(1, Math.cos(q.p * 1.6)); x.fillStyle = q.c; x.fillRect(-q.w / 2, -q.h / 2, q.w, q.h); x.restore(); });
+    P.forEach((q) => { q.vy += q.g * dt; q.x += (q.vx + Math.sin(q.p) * 30) * dt; q.y += q.vy * dt; q.r += q.vr * dt; q.p += dt * 3; x.save(); x.globalAlpha = Math.min(1, q.life * 3); x.translate(q.x, q.y); x.rotate(q.r); if (q.im) x.drawImage(q.im, -q.w / 2, -q.w / 2, q.w, q.w); else if (q.dot) { x.fillStyle = '#FFFBF3'; x.beginPath(); x.arc(0, 0, q.w, 0, TAU); x.fill(); } else { x.scale(1, Math.cos(q.p * 1.6)); x.fillStyle = q.c; x.fillRect(-q.w / 2, -q.h / 2, q.w, q.h); } x.restore(); });
     if (P.length || rain) raf = requestAnimationFrame(loop);
   }
-  return { burst, rain(on) { rain = on ? 1 : 0; if (on) go(); else P = P.filter((q) => q.g); } };
+  // Snowflakes flying out of a point.
+  function flakes(px, py, n = 9) { if (calm) return; const im = stampOf('*'); for (let i = 0; i < n; i++) { const a = rnd(0, TAU), v = rnd(90, 330); add({ im, w: rnd(16, 38), x: px, y: py, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 90, g: 260, vr: rnd(-3, 3), life: rnd(.7, 1.4) }); } go(); }
+  // Emoji tumbling down from the top.
+  function shower(e, n = 26) { if (calm) return; const im = stampOf(e); for (let i = 0; i < n; i++) add({ im, w: rnd(.03, .06) * c.width, x: rnd(0, c.width), y: -rnd(40, c.height * .9), vx: rnd(-20, 20), vy: rnd(280, 460), g: 160, vr: rnd(-1.6, 1.6), life: 5 }); go(); }
+  // Snow kicked up behind something moving right.
+  function spray(px, py, n = 3) { if (calm || P.length > 260) return; for (let i = 0; i < n; i++) add({ dot: true, w: rnd(1.5, 4.5), x: px, y: py, vx: -rnd(60, 240), vy: -rnd(20, 150), g: 420, life: rnd(.3, .65) }); go(); }
+  // A gust of snow blowing across the whole screen.
+  function gust(n = 60) { if (calm) return; for (let i = 0; i < n; i++) add({ dot: true, w: rnd(2, 6), x: -rnd(0, c.width * .5), y: rnd(-40, c.height), vx: rnd(1.3, 2.3) * c.width, vy: rnd(-40, 120), g: 0, life: 1.1 }); go(); }
+  return { burst, flakes, shower, spray, gust, rain(on) { rain = on ? 1 : 0; if (on) go(); else P = P.filter((q) => q.g); } };
 }
 // Quiet snow behind everything.
 export function snow(c) {
-  const x = c.getContext('2d'); let F = [];
-  const size = () => { c.width = innerWidth / 2; c.height = innerHeight / 2; F = Array.from({ length: 70 }, () => ({ x: rnd(0, c.width), y: rnd(0, c.height), r: rnd(.7, 2.4), v: rnd(8, 26), p: rnd(0, TAU) })); };
+  const x = c.getContext('2d'); let F = [], more = 0;
+  const size = () => { c.width = innerWidth / 2; c.height = innerHeight / 2; F = Array.from({ length: 190 }, () => ({ x: rnd(0, c.width), y: rnd(0, c.height), r: rnd(.7, 2.4), v: rnd(8, 26), p: rnd(0, TAU) })); };
   size(); addEventListener('resize', size); let last = performance.now();
-  (function loop(t) { const dt = Math.min(.05, Math.max(0, ((t || last) - last) / 1000)); last = t || last; x.clearRect(0, 0, c.width, c.height); x.fillStyle = 'rgba(255,251,243,.5)'; x.beginPath(); F.forEach((f) => { f.y += f.v * dt; f.p += dt; f.x += Math.sin(f.p) * 8 * dt; if (f.y > c.height + 4) { f.y = -4; f.x = rnd(0, c.width); } x.moveTo(f.x + f.r, f.y); x.arc(f.x, f.y, f.r, 0, TAU); }); x.fill(); requestAnimationFrame(loop); })();
+  (function loop(t) { const dt = Math.min(.05, Math.max(0, ((t || last) - last) / 1000)); last = t || last; x.clearRect(0, 0, c.width, c.height); x.fillStyle = 'rgba(255,251,243,.5)'; x.beginPath(); F.forEach((f, i) => { if (i >= (more ? 190 : 70)) return; f.y += f.v * (more ? 2 : 1) * dt; f.p += dt; f.x += Math.sin(f.p) * 8 * dt; if (f.y > c.height + 4) { f.y = -4; f.x = rnd(0, c.width); } x.moveTo(f.x + f.r, f.y); x.arc(f.x, f.y, f.r, 0, TAU); }); x.fill(); requestAnimationFrame(loop); })();
+  return (on) => { more = on ? 1 : 0; };
+}
+
+/* ---------- the big moments ---------- */
+// A number or a word that slams in and leaves again. It never takes a tap.
+export function slam(host, text, ms = 560, cls = '') {
+  if (!host) return;
+  const e = document.createElement('div'); e.className = `slam ${cls}`; e.innerHTML = `<b>${text}</b>`; host.appendChild(e);
+  const b = e.firstChild; if (b.animate && !calm) b.animate([{ transform: 'scale(2.6)', opacity: 0 }, { transform: 'scale(.92)', opacity: 1, offset: .28 }, { transform: 'scale(1)', opacity: 1, offset: .72 }, { transform: 'scale(.6)', opacity: 0 }], { duration: ms, easing: 'ease-out', fill: 'both' });
+  setTimeout(() => e.remove(), ms);
+}
+// A title that lands one letter at a time. Words never break in the middle.
+export function letters(h) {
+  if (!h || calm) return;
+  const words = h.textContent.split(' '); let i = 0; h.textContent = '';
+  words.forEach((w, n) => { if (n) h.append(' '); const o = document.createElement('span'); o.className = 'wd'; [...w].forEach((c) => { const l = document.createElement('i'); l.className = 'lt1'; l.style.setProperty('--n', i++); l.textContent = c; o.append(l); }); h.append(o); });
 }

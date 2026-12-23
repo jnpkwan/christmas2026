@@ -33,6 +33,14 @@ export function buildSteps() {
   return s;
 }
 
+// The drumroll: how long the big screen holds a result back. Phones wait just as long, so they never give it away.
+export const SUSPENSE = { cat: 1200, mlt: 1900, spy: 3200, final: 8200 };
+export function holdLeft(s, st, now) {
+  if (!st || st.cut || !SUSPENSE[s.type]) return 0;
+  const from = s.type === 'final' ? st.at : st.phase === 'reveal' ? st.end : 0, left = from ? from + SUSPENSE[s.type] - now : 0;
+  return left > 0 && left <= SUSPENSE[s.type] + 1500 ? left : 0;
+}
+
 // Points: sum each player's points across every round.
 export function totals(points) {
   const tot = {};

@@ -4,7 +4,7 @@ import { VERSION, stayFresh, noZoom } from './fresh.js';
 import { PUZZLES, seeded } from './puzzles.js';
 import { makePanel } from './breakdown.js';
 import { makePad, linesOf, drawingSVG, readPiece, PAGE } from './draw.js';
-import { G, esc, buildSteps, votedFor, ranking, themeOf, teamOf, packLeg, legDone, fmt, keepAwake, watchConnection, av } from './common.js';
+import { G, esc, buildSteps, holdLeft, votedFor, ranking, themeOf, teamOf, packLeg, legDone, fmt, keepAwake, watchConnection, av } from './common.js';
 
 const $ = (id) => document.getElementById(id);
 const steps = buildSteps();
@@ -56,24 +56,51 @@ function render() {
   const s = cur();
   const joined = !!(myself && myself.name);
   const myPts = st ? (points[ansKey()] || {})[me] || 0 : 0;
-  const key = !joined ? `join|${joinName || ''}|${joinName ? takenAvatars().join('') : ''}` : `${st && st.run}|${st && st.step}|${st && st.phase}|${st && st.at}|${!!myAns}|${drawn()}|${isReady()}|${s.type === 'relay' ? relayKey() : s.type === 'mlt' && st.phase === 'open' && !myAns ? roster().map(([pid, p]) => pid + p.name).join() : ''}|${!!draws}|${myPts}|${myRes || ''}`;
+  // The big screen is still holding the result back: so do I.
+  const wait = drum(); if (wait) { clearTimeout(drumT); drumT = setTimeout(render, wait + 40); }
+  const key = !joined ? `join|${joinName || ''}|${joinName ? takenAvatars().join('') : ''}` : `${st && st.run}|${st && st.step}|${st && st.phase}|${st && st.at}|${!!myAns}|${drawn()}|${isReady()}|${s.type === 'relay' ? relayKey() : s.type === 'mlt' && st.phase === 'open' && !myAns ? roster().map(([pid, p]) => pid + p.name).join() : ''}|${!!draws}|${myPts}|${myRes || ''}|${wait ? 1 : 0}|${st && st.cut ? 1 : 0}`;
   const theme = joined ? themeOf(s) : 'home';
   if (document.body.dataset.theme !== theme) { document.body.dataset.theme = theme; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.body).getPropertyValue('--dark').trim(); }
   if (key !== builtKey) { builtKey = key; joined ? build(s) : buildJoin(); }
-  live();
+  live(); cheer(s, wait, myPts);
   if (panel.on) { if (playing() || !joined) panel.close(); else panel.draw(); }
 }
 
+let drumT = 0, lastStand = '', wasIn = '';
+const drum = () => holdLeft(cur(), st, net.now());
+// Points can land a moment before the big screen shows them. The score up top waits too.
+const early = () => !!drum() || !!(st && ['open', 'vote'].includes(st.phase) && points[ansKey()]);
+// Scored? A little party, once, and only if I was here for the round.
+function cheer(s, wait, myPts) {
+  if (!st || !myself) return;
+  const id = `${st.run}|${s.key}|${st.at}`;
+  if (wait || playing()) { wasIn = id; return; }
+  if (wasIn !== id) return;
+  const r = s.type === 'final' && mine();
+  if (r ? r.place === 1 && r.score : myPts > 0) { wasIn = ''; confetti(r ? 60 : 26); }
+}
+function confetti(n) {
+  if (!document.body.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const box = document.createElement('div'); box.className = 'party'; document.body.appendChild(box);
+  for (let i = 0; i < n; i++) {
+    const e = document.createElement('i'), a = Math.random() * Math.PI * 2, d = 90 + Math.random() * 240, x = Math.cos(a) * d, y = Math.sin(a) * d - 60;
+    if (i % 4) e.style.background = ['#E2B86B', '#F3EEE3', '#C8203A', '#8FA052'][i % 4]; else { e.textContent = '❄️'; e.className = 'fl'; }
+    box.appendChild(e);
+    e.animate([{ transform: 'translate(0,0) scale(.3)', opacity: 1 }, { transform: `translate(${x}px,${y}px) rotate(${Math.random() * 500}deg)`, opacity: 1, offset: .45 }, { transform: `translate(${x * 1.15}px,${y + 320}px) rotate(${Math.random() * 900}deg)`, opacity: 0 }], { duration: 1300 + Math.random() * 700, easing: 'cubic-bezier(.15,.7,.5,1)', fill: 'both' });
+  }
+  setTimeout(() => box.remove(), 2100);
+}
 // Always on: my place and my running score.
 function standing() {
+  if (lastStand && early()) return lastStand;
   const rk = ranking(players, points), r = rk.find((q) => q.pid === me); if (!r) return '';
   const any = rk.some((q) => q.score), tied = any && rk.filter((q) => q.place === r.place).length > 1;
-  return `<b>${any ? `#${r.place}` : '#–'}</b>${tied ? '<small>tied</small>' : ''}<i>${fmt(r.score)} pts</i><em>›</em>`;
+  return lastStand = `<b>${any ? `#${r.place}` : '#–'}</b>${tied ? '<small>tied</small>' : ''}<i>${fmt(r.score)} pts</i><em>›</em>`;
 }
 function header() { return `<header class="me"><span class="nm">${av(myself)} ${esc(myself.name)}</span><button class="pts" id="myPts" aria-label="See where my points came from">${standing()}</button></header>`; }
 /* ---------- where my points came from ---------- */
 // Only between rounds, so it never covers a round that's being played.
-const playing = () => !!(st && ['ready', 'go', 'open', 'secret', 'draw', 'vote'].includes(st.phase));
+const playing = () => !!(st && (['ready', 'go', 'open', 'secret', 'draw', 'vote'].includes(st.phase) || drum()));
 let extra = { ans: {}, catfix: {}, meta: {}, tap: {} }, extraOffs = [];
 const panel = makePanel(() => ({ steps, st, players, points, ans: extra.ans, catfix: extra.catfix, meta: extra.meta, taps: extra.tap }), false, () => { extraOffs.forEach((f) => f && f()); extraOffs = []; });
 function openPanel() {
@@ -129,6 +156,7 @@ function build(s) {
   else if (s.type === 'menu') { const r = mine(); body = waiting('🎮<br>Next game coming up', r && r.score ? `You’re #${r.place} with ${fmt(r.score)} points` : undefined) + mineBtn(r); }
   else if (s.type === 'intro') body = waiting(`${s.emoji}<br>${esc(s.title)}`, esc(s.line));
   else if (s.type === 'board') { const r = mine(); body = waiting(r ? `📊<br>You’re #${r.place}` : '📊', r ? `${fmt(r.score)} points. Check the leaderboard on the big screen 👀` : 'Check the leaderboard on the big screen') + mineBtn(r); }
+  else if (drum()) body = waiting('<span class="drum">🥁</span>', 'Watch the big screen 👀');
   else if (s.type === 'final') {
     const r = mine(), w = ranking(players, points)[0], tied = w ? ranking(players, points).filter((q) => q.place === 1).length - 1 : 0;
     body = r && r.place === 1 && r.score ? waiting('🏆<br>You won!', `${fmt(r.score)} points. Merry Christmas! 🎄`)

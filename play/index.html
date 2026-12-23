@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#5C1520">
 <title>Game Night</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=3bc19672ca">
+<link rel="stylesheet" href="theme.css?v=28a1374646">
 <style>
 /* VOICE: friendly game buzzer. One thing to do per screen, huge buttons.
    LAYOUT: one phone column. A slim header with your avatar, name and points; the rest is the current action.
@@ -204,13 +204,17 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 .pic.on{border-color:var(--sand);background:var(--card)}
 .cast{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));box-shadow:0 8px 30px rgba(0,0,0,.5)}
 .cast:disabled{background:var(--card);color:var(--soft)}
+.party{position:fixed;left:50%;top:45%;width:0;height:0;z-index:30;pointer-events:none}
+.party i{position:absolute;width:11px;height:15px;border-radius:2px}.party .fl{width:auto;height:auto;font-style:normal;font-size:24px}
+.drum{display:inline-block;font-size:90px;animation:drum .16s linear infinite alternate}
+@keyframes drum{from{transform:rotate(-7deg)}to{transform:rotate(7deg) scale(1.06)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
 <body>
 <div id="app"></div>
-<script src="content.js?v=3bc19672ca"></script>
-<script src="config.js?v=3bc19672ca"></script>
-<script src="js/phone.js?v=3bc19672ca"></script>
+<script src="content.js?v=28a1374646"></script>
+<script src="config.js?v=28a1374646"></script>
+<script src="js/phone.js?v=28a1374646"></script>
 </body>
 </html>

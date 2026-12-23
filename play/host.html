@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#5C1520">
 <title>Game Night · Big Screen</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=3bc19672ca">
+<link rel="stylesheet" href="theme.css?v=28a1374646">
 <style>
 /* VOICE: game-show host. Big, loud, quick to read from across the room.
    LAYOUT: a 16:9 stage that fills the projector, with a thin control bar for the host at the bottom.
@@ -33,6 +33,8 @@ h1{font-size:clamp(40px,5.4vw,110px)}
 .bar-ctl #where{color:var(--soft);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bar-ctl #mode{color:#E2B86B;font-weight:700}
 .bar-ctl .gap{flex:1}
+.bar-ctl #snd{white-space:nowrap;padding:0 10px}.bar-ctl #vol{width:84px;flex:none;accent-color:#E2B86B}
+@media (max-width:1250px){.bar-ctl #where{display:none}}
 
 #timerWrap{position:absolute;top:2.2%;right:2.6%;width:clamp(64px,6.5vw,120px);height:clamp(64px,6.5vw,120px);border-radius:50%;display:grid;place-items:center;background:var(--hot);box-shadow:0 10px 40px rgba(0,0,0,.35);z-index:4}
 #timer{font-family:var(--display);font-weight:800;font-size:clamp(28px,3vw,58px);color:var(--hotInk)}
@@ -109,6 +111,43 @@ h1{font-size:clamp(40px,5.4vw,110px)}
 .game .ge,.big-emoji{animation:pop .6s cubic-bezier(.34,1.56,.64,1),wobble 2.4s ease-in-out .6s infinite}
 .hurry{animation:hurry .5s ease-in-out infinite alternate}
 @keyframes hurry{to{transform:scale(1.18)}}
+#timerWrap.hurry{background:#C8203A;animation:shake .32s linear infinite}#timerWrap.hurry #timer{color:#fff}
+#timerWrap.hurry::after{content:"";position:absolute;inset:0;border-radius:50%;border:5px solid #FF9C8A;animation:ring 1s ease-out infinite}
+@keyframes shake{0%,100%{transform:scale(1.14) rotate(-5deg)}25%{transform:scale(1.18) translateX(-4px)}50%{transform:scale(1.14) rotate(5deg)}75%{transform:scale(1.18) translateX(4px)}}
+@keyframes ring{to{transform:scale(1.7);opacity:0}}
+
+/* the big moments */
+.slam{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:3}
+.slam b{font-family:var(--display);font-weight:800;line-height:1;font-size:min(24vh,20vw);color:var(--sand);text-shadow:0 .03em .16em rgba(0,0,0,.4)}
+.slam.go b{color:#fff;text-shadow:0 .03em .05em rgba(60,20,20,.75),0 0 .3em rgba(60,20,20,.55)}
+#stage>.slam{max-width:none}.slam.full{background:radial-gradient(closest-side,rgba(20,12,10,.6),transparent)}.slam.full b{font-size:min(46vh,30vw);color:#fff}
+.slam.words b{font-size:min(13vh,9vw)}
+.wd{display:inline-block;white-space:nowrap}.lt1{display:inline-block;font-style:normal;animation:drop .6s cubic-bezier(.3,1.6,.5,1) calc(var(--n)*.035s) backwards}
+@keyframes drop{from{transform:translateY(-1.4em) rotate(-22deg);opacity:0}}
+.chip{transition:background .25s,color .25s,opacity .25s}
+.chips.hold .chip{background:var(--tint);color:var(--cream);border-color:transparent;opacity:1;animation:tremble .13s linear infinite}
+.chips.hold .chip b{text-decoration:none;color:var(--cream)}.chips.hold .chip .by{color:var(--soft)}.chips.hold .tag,.chips.hold .like,.chips.hold .chip .x,.chips.hold+.hint{opacity:0}
+@keyframes tremble{0%,100%{transform:translate(-1px,1px)}50%{transform:translate(1.5px,-1px)}}
+.piles.hold .ph{position:relative}.piles.hold .ph>*{opacity:0;animation:none}
+.piles.hold .ph::before{content:"?";position:absolute;inset:0;display:grid;place-items:center;font-size:1.3em;animation:hurry .3s ease-in-out infinite alternate}
+.piles.hold .pile.top{background:#F3EEE3;color:#2A211D}
+.piles.rel .ph>*{animation:popin .5s cubic-bezier(.34,1.7,.5,1) calc(var(--r)*.11s) backwards}
+.unmask,.final{position:relative}.unmask.hold>:not(.guess),.final.hold>:not(.podium){opacity:0}.unmask.hold>:not(.guess),.unmask.hold>:not(.guess) *{animation:none!important}
+.guess{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vh;text-align:center}
+.guess h2{font-size:clamp(34px,min(4.6vw,8.4vh),94px)}.guess i{display:block;font-style:normal;line-height:1.1;font-size:min(30vh,20vw)}.guess b{font:800 clamp(28px,min(4vw,7vh),80px)/1.1 var(--display)}
+.bars.moving .bar{animation:none;position:relative}.bars.moving .bt i{width:var(--w);transition:none}
+.upby{font-style:normal;font-size:.7em;color:#A9D07A;display:inline-block;animation:popin .5s cubic-bezier(.34,1.7,.5,1)}
+.podium{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);height:calc(100vh - 56px - 6vw);display:flex;flex-direction:column;align-items:center}
+.podium h2{font-size:clamp(34px,min(5vw,9vh),100px);min-height:1.1em}
+.steps{flex:1;min-height:0;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:1.4vw;overflow:hidden}
+.pod{width:min(27vw,480px);display:flex;flex-direction:column;align-items:center;transform:translateY(105%);transition:transform .7s cubic-bezier(.3,1.35,.5,1)}.pod.on{transform:none}
+.pw{text-align:center;padding-bottom:1.4vh;max-width:100%}.pw i{display:block;font-style:normal;font-size:min(11vh,8vw);line-height:1.15;white-space:nowrap}.p1 .pw i{font-size:min(17vh,12vw)}
+.pw b{display:block;font:800 clamp(20px,min(2.5vw,4.6vh),52px)/1.08 var(--display);overflow-wrap:anywhere}.pw small{display:block;color:var(--soft);font-size:clamp(15px,min(1.5vw,2.7vh),30px)}
+.blk{width:100%;border-radius:18px 18px 0 0;display:grid;place-items:center;font:800 min(11vh,8vw)/1 var(--display);color:#2A211D}
+.p1 .blk{height:29vh;background:#E2B86B}.p2 .blk{height:20vh;background:#E3D8C3}.p3 .blk{height:13vh;background:#C48A4A}
+.p1.on .pw i{animation:cheer .5s ease-in-out .7s infinite alternate}
+@keyframes cheer{to{transform:translateY(-7%) rotate(5deg) scale(1.06)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* questions */
 .q .prompt{font-size:clamp(34px,4.2vw,86px);max-width:22em}
@@ -291,6 +330,8 @@ h1{font-size:clamp(40px,5.4vw,110px)}
   <span id="where"></span>
   <span class="gap"></span>
   <span id="mode"></span>
+  <button id="snd" type="button" title="Sound on or off (m)">🔊</button>
+  <input id="vol" type="range" min="0" max="100" step="5" aria-label="Volume" title="Volume">
   <button id="peek" type="button" hidden title="Show answers as they come in, or keep them for the reveal"></button>
   <button id="again" type="button" hidden>↺ Replay round</button>
   <button id="more" type="button" hidden title="Give everyone 30 more seconds">+30 s</button>
@@ -300,8 +341,8 @@ h1{font-size:clamp(40px,5.4vw,110px)}
   <button id="next" type="button" title="Next (→ or Space)">Next ›</button>
 </div>
 <div id="gate" hidden><div><h1>Game night</h1><p>Sign in as the host to run the big screen.</p><button id="signin" type="button">Sign in with Google</button><p id="gateMsg"></p></div></div>
-<script src="content.js?v=3bc19672ca"></script>
-<script src="config.js?v=3bc19672ca"></script>
-<script src="js/host.js?v=3bc19672ca"></script>
+<script src="content.js?v=28a1374646"></script>
+<script src="config.js?v=28a1374646"></script>
+<script src="js/host.js?v=28a1374646"></script>
 </body>
 </html>

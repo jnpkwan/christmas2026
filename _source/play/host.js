@@ -3,10 +3,11 @@ import QRCode from 'qrcode';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut, onAuthStateChanged } from 'firebase/auth';
 import { net } from './net.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
-import { makeArena, makeFx, snow, flyFrom, countUp } from './motion.js';
+import { makeArena, makeFx, snow, flyFrom, countUp, slam, letters, calm } from './motion.js';
+import { sfx } from './sound.js';
 import { linesOf, drawingSVG } from './draw.js';
 import { makePanel } from './breakdown.js';
-import { G, NAMES, esc, buildSteps, gamesOf, ranking, leaders, themeOf, teamOf, legDone, packLeg, fmt, catGroups, voteGroups, votedFor, keepAwake, watchConnection, av } from './common.js';
+import { G, NAMES, SUSPENSE, holdLeft, esc, buildSteps, gamesOf, ranking, leaders, themeOf, teamOf, legDone, packLeg, fmt, catGroups, voteGroups, votedFor, keepAwake, watchConnection, av } from './common.js';
 
 const $ = (id) => document.getElementById(id);
 const steps = buildSteps(), games = gamesOf(steps);
@@ -19,12 +20,17 @@ let picked = new Set(); // answer groups the host has selected to merge
 let builtKey = '', user = null, bots = false, firstCheck = false, chipSig = '', menuSig = '';
 
 
-const fx = makeFx($('fx')), arena = makeArena((x, y) => fx.burst(x, y));
-snow($('snow'));
+const fx = makeFx($('fx')), arena = makeArena((x, y) => { fx.burst(x, y); sfx.play('pop'); });
+const snowHard = snow($('snow'));
 let showLive = G.showLive !== false, came = {}; // came = where the floating things were when the screen changed
 
 let drawKey = '', drawOff = null; // Spy: the round whose drawings are being followed
 let raf = 0;
+// Things that happen a moment later on this screen. Moving on cancels them.
+let waits = []; const later = (ms, f) => waits.push(setTimeout(f, ms));
+let seen = null, lastSec = -1, podium = 0; // seen = what was on screen before; podium = the finale is playing: 1 before the winner is out, 2 after
+let shout = { text: '', until: 0, last: 0 }, leader = '', guests = null, hello = { text: '', until: 0 }, boardBefore = null;
+const mid = (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
 function schedule() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); }); }
 
 const cur = () => steps[(st && st.step) || 0] || steps[0];
@@ -86,6 +92,8 @@ function next() {
   if (s.type === 'spy' && ph === 'secret') return startDraw();
   if (s.type === 'spy' && ph === 'draw') return startVote();
   if (s.type === 'spy' && ph === 'vote') return reveal();
+  // The finale: Next skips ahead to the winner, then to the full list.
+  if (s.type === 'final' && podium) return podium === 1 ? net.update('state', { cut: true }) : endPodium();
   if (s.type === 'menu') { const g = games.find((x) => progress(x) < x.rounds.length); return g ? startGame(g) : open(FINAL); }
   if (s.type === 'board') return open(MENU); // a game is over: back to the picker
   if (st.step + 1 < steps.length) return open(st.step + 1);
@@ -214,7 +222,8 @@ setInterval(() => {
   if (!st || !ready()) return;
   const s = cur(), now = net.now(), left = st.limit ? Math.max(0, st.t0 + st.limit - now) : 0;
   const t = $('timer');
-  if (t) { const sec = Math.ceil(left / 1000); t.textContent = sec > 60 ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : sec; t.classList.toggle('long', sec > 60); $('timerWrap').classList.toggle('hurry', left > 0 && left < 6000); }
+  if (t) { const sec = Math.ceil(left / 1000); t.textContent = sec > 60 ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : sec; t.classList.toggle('long', sec > 60); $('timerWrap').classList.toggle('hurry', left > 0 && left <= 5000); }
+  lastSeconds(s, left);
   if (s.type === 'tap' && st.phase === 'go') { tickRace(now); if (now > st.t0 + st.limit + 1200) finishTap(); /* the last whacks need a moment to arrive */ }
   const n = joined().length, k = ansKey();
   const alive = Object.keys(ans[k] || {}).filter((pid) => players[pid]).length;
@@ -227,6 +236,14 @@ setInterval(() => {
   if (s.type === 'relay' && st.phase === 'go') { tickRelay(); if (now > st.t0 + st.limit) finishRelay(); }
   if (bots) botTick(s, now);
 }, 250);
+// The last five seconds tick, on every timer.
+function lastSeconds(s, left) {
+  const sec = Math.ceil(left / 1000), on = st.limit && ['open', 'secret', 'draw', 'vote', 'go'].includes(st.phase) && net.now() >= st.t0;
+  if (!on || sec === lastSec) return;
+  const was = lastSec; lastSec = sec;
+  if (sec > 0 && sec <= 5) { sfx.play('tick'); const t = $('timer'); if (t && !$('timerWrap').hidden && !calm) t.animate([{ transform: 'scale(1.7)' }, { transform: 'none' }], { duration: 380, easing: 'ease-out' }); }
+  if (!sec && was > 0 && ['tap', 'relay'].includes(s.type)) sfx.play('time');
+}
 const readyCount = () => Object.entries(draws[cur().key] || {}).filter(([pid, v]) => v && v.ready && players[pid]).length;
 const doneCount = () => Object.entries(draws[cur().key] || {}).filter(([pid, v]) => v && v.done && players[pid]).length;
 
@@ -241,7 +258,7 @@ function render() {
   if (!user) return;
   const s = cur();
   followDrawing(st && s.type === 'spy' ? `${s.key}` : '');
-  const key = st ? `${st.run}|${st.step}|${st.phase}|${st.at || 0}|${s.type === 'tap' && st.phase === 'ready' ? racers().length : s.type === 'relay' && st.phase !== 'teams' ? Object.keys((relay && relay.now) || {}).join() : ''}` : 'none';
+  const key = st ? `${st.run}|${st.step}|${st.phase}|${st.at || 0}|${st.cut ? 1 : ''}|${s.type === 'tap' && st.phase === 'ready' ? racers().length : s.type === 'relay' && st.phase !== 'teams' ? Object.keys((relay && relay.now) || {}).join() : ''}` : 'none';
   if (key !== builtKey) { builtKey = key; build(s); }
   live(s);
   $('where').textContent = where(s);
@@ -265,7 +282,12 @@ function where(s) {
 function build(s) {
   const el = $('stage');
   came = arena.where(); arena.clear();
-  const ph = st ? st.phase : 'show';
+  const ph = st ? st.phase : 'show', was = seen, moved = !!(st && was && (was.step !== st.step || was.at !== st.at));
+  seen = st ? { step: st.step, at: st.at, phase: ph } : null;
+  waits.forEach(clearTimeout); waits = []; sfx.stop(); podium = 0; lastSec = -1; shout.until = 0; hello.until = 0; count.last = null;
+  if (moved || !was) leader = '';
+  const hold = calm ? 0 : holdLeft(s, st, net.now()), justDone = !!(was && !moved && was.phase === 'go' && ph === 'done');
+  snowHard(s.type === 'lobby'); if (moved && was.step !== st.step) { fx.gust(); if (s.type !== 'intro') sfx.play('whoosh'); }
   document.body.dataset.type = s.type;
   document.body.dataset.theme = themeOf(s);
   if (s.type === 'lobby') {
@@ -284,6 +306,7 @@ function build(s) {
     drawMenu();
   } else if (s.type === 'intro') {
     el.innerHTML = `<div class="intro"><div class="big-emoji">${s.emoji}</div><h1>${esc(s.title)}</h1><p class="lede">${esc(s.line)}</p></div>`;
+    letters(el.querySelector('h1')); if (moved) { fx.shower(s.emoji); sfx.play('start'); }
   } else if (s.type === 'tap') {
     const rs = racers();
     const cols = rs.length > 12 ? 2 : 1;
@@ -291,23 +314,34 @@ function build(s) {
       <div class="lanes" style="--rows:${Math.ceil(rs.length / cols) || 1};--cols:${cols}">${rs.map(([pid, p]) => `<div class="lane" id="lane-${esc(pid)}"><span class="ln">${esc(p.name)}</span><div class="track"><div class="run"><span class="racer" id="r-${esc(pid)}"><i>${av(p)}</i></span></div></div><span class="lt" id="lt-${esc(pid)}"></span></div>`).join('')}</div></div>`;
     if (ph === 'ready') el.querySelector('.race').insertAdjacentHTML('beforeend', `<div class="levels">${s.tie ? '<span>Tied for first! One race decides it. Press Next to start.</span><button type="button" data-share>🤝 Share the crown</button>'
       : `<span>Press Next to start, or pick a level:</span>${steps.map((x, i) => (x.type === 'tap' && !x.tie ? `<button type="button" data-level="${i}" class="${x === s ? 'on' : ''}">${played(x.key) && x !== s ? '✓ ' : ''}${esc(x.level.name)}</button>` : '')).join('')}`}</div>`);
-    if (ph === 'done') showRaceResult();
+    if (ph === 'done') showRaceResult(justDone);
   } else if (s.type === 'relay') {
-    buildRelay(el, ph);
+    buildRelay(el, ph, justDone);
   } else if (s.type === 'mlt') {
     el.innerHTML = ph === 'open' ? `<div class="q live"><p class="eyebrow">${NAMES.mlt} · Round ${s.n} <span class="tally"><b id="inCount">0</b> voted</span></p><h1 class="prompt">${esc(s.prompt)}</h1><div class="arena" id="arena"></div></div>`
       : `<div class="q live"><p class="eyebrow">${NAMES.mlt} · Round ${s.n}</p><h1 class="prompt">${esc(s.prompt)}</h1><div class="piles" id="piles"></div></div>`;
-    if (ph === 'reveal') { drawPiles(came); setTimeout(() => boom('.pile.top .ph'), 1300); }
+    if (ph === 'reveal') {
+      if (hold) $('piles').classList.add('hold');
+      drawPiles(came);
+      if (!hold) later(1300, () => boom('.pile.top .ph'));
+      else suspense(hold, () => { const b = $('piles'), n = b.children.length; b.classList.replace('hold', 'rel'); later(Math.min(n - 1, 8) * 110 + 250, () => { sfx.play('hit'); boom('.pile.top .ph', 60, 1.8); }); later(2600, () => b.classList.remove('rel')); });
+    } else countIn();
   } else if (s.type === 'cat') {
     if (ph === 'open') {
       el.innerHTML = `<div class="q live"><p class="eyebrow">${NAMES.cat} · Round ${s.n} <span class="tally"><b id="inCount">0</b> answered</span></p>
         <div class="cat-row"><div class="letter">${esc(st.letter)}</div><div><h1 class="prompt">${esc(s.prompt)}</h1><p class="lede">Starts with <b>${esc(st.letter)}</b>. Only unique answers get points!</p></div></div>
         <div class="arena" id="arena"></div></div>`;
+      countIn();
     } else {
       el.innerHTML = `<div class="q cat"><div class="cat-head"><div><p class="eyebrow">${NAMES.cat} · Round ${s.n}</p><h2 class="prompt sm">${esc(s.prompt)}</h2></div><div class="letter sm">${esc(st.letter)}</div></div>
         <div class="chips" id="chips"></div><p class="hint" id="catHint"></p></div>`;
+      if (hold) $('chips').classList.add('hold');
       drawChips(s);
       flyFrom([...document.querySelectorAll('.chip')], (e) => came[e.dataset.p]);
+      if (hold) suspense(hold, () => {
+        $('chips').classList.remove('hold'); const U = [...document.querySelectorAll('.chip.u')]; sfx.play(U.length ? 'hit' : 'time');
+        U.forEach((c, i) => later(120 + i * 80, () => { if (!c.isConnected) return; fx.flakes(...mid(c)); sfx.play('pop'); c.animate([{ transform: 'scale(1.14)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.34,1.56,.64,1)' }); }));
+      });
     }
   } else if (s.type === 'spy') {
     const head = `<p class="eyebrow">${NAMES.spy} · Round ${s.n}</p>`;
@@ -317,6 +351,7 @@ function build(s) {
     } else if (ph === 'draw') {
       el.innerHTML = `<div class="q live"><p class="eyebrow">${NAMES.spy} · Round ${s.n} <span class="tally"><b id="inCount">0</b> done</span></p><h1 class="prompt">Draw your word on your phone!</h1>
         <p class="lede">One of you has a different word. The drawings go up when everyone’s done.</p><div class="arena" id="arena"></div></div>`;
+      countIn();
     } else if (ph === 'vote') {
       el.innerHTML = `<div class="q live"><p class="eyebrow">${NAMES.spy} · Round ${s.n} <span class="tally"><b id="inCount">0</b> voted</span></p><h2 class="prompt sm spyq">Who’s the undercover elf? <small>Click a drawing to enlarge it</small></h2><div class="gallery" id="gallery"></div></div>`;
       gallery();
@@ -329,23 +364,91 @@ function build(s) {
         <div>${head}<h1>${sp ? `${av(sp)} ${esc(sp.name)}` : 'Nobody'} was the undercover elf!</h1>
         <p class="stamp">${caught ? 'Caught!' : 'Got away!'}</p>
         <p class="lede">Everyone drew <b>${esc(w.all)}</b>. The elf drew <b>${esc(w.spy)}</b>.</p><div class="bars" id="bars">${rows.length ? barsHTML(rows, rows[0].v) : ''}</div></div></div>`;
-      race(); setTimeout(() => boom('.unmask .big', 70, 2), 1300);
+      const show = () => { race(); later(1250, () => { boom('.unmask .big', 70, 2); sfx.play(caught ? 'caught' : 'away'); }); };
+      if (hold) unmask(el.firstChild, hold, show); else show();
     }
   } else if (s.type === 'board') {
     el.innerHTML = `<div class="board"><p class="eyebrow">${esc(s.title)}</p><h1>Leaderboard</h1><div class="bars two" id="bars"></div></div>`;
-    boardBars();
+    boardBars(moved ? pointsBefore(s) : null);
   } else if (s.type === 'final') {
     const rk = ranking(players, points), top = rk[0] && rk[0].score ? rk.filter((r) => r.place === 1) : [];
     el.innerHTML = `<div class="final"><p class="eyebrow">Game night champion${top.length > 1 ? 's' : ''}</p>
       <div class="big-emoji">${top.length ? top.slice(0, 3).map((r) => av(r.p)).join('') : '🏆'}</div><h1>${top.length ? top.slice(0, 3).map((r) => esc(r.p.name)).join(' & ') + (top.length > 3 ? ` + ${top.length - 3} more` : '') : 'Nobody scored!'}</h1>
       <p class="lede">${top.length ? `${fmt(top[0].score)} points` : ''}</p><div class="bars two" id="bars"></div></div>`;
-    boardBars(); fx.rain(true); setTimeout(() => boom('.final h1', 120, 2), 300);
+    const party = () => { boardBars(); fx.rain(true); later(300, () => boom('.final h1', 120, 2)); };
+    if (top.length && hold > SUSPENSE.final - 1500) playPodium(el.firstChild, rk, party); else { party(); if (st.cut || moved) sfx.play('fanfare'); }
   }
   if (s.type !== 'final') fx.rain(false);
   $('timerWrap').hidden = !(st && st.limit && ['open', 'secret', 'draw', 'vote'].includes(st.phase));
   $('more').hidden = $('timerWrap').hidden;
   if (!(s.type === 'cat' && ph === 'reveal')) $('merge').hidden = true;
 }
+
+/* ---------- the big moments ---------- */
+// 3, 2, 1, GO in the empty space under the question. Phones can already answer: this only sets the mood.
+function countIn() {
+  const box = $('arena'); if (!box || !st || net.now() - st.t0 > 700) return;
+  ['3', '2', '1', 'GO!'].forEach((t, i) => later(150 + i * 480, () => { slam(box, t, i > 2 ? 750 : 470, i > 2 ? 'go' : ''); sfx.play(i > 2 ? 'go' : 'beep'); }));
+}
+// The races really do wait for this one, so it's as big as the screen.
+function count(toGo) {
+  const n = toGo > 0 ? Math.ceil(toGo / 1000) : 0; if (n === count.last) return;
+  const was = count.last; count.last = n;
+  if (n > 3 || (!n && !was)) return;
+  slam($('stage'), n || 'GO!', n ? 850 : 900, n ? 'full' : 'full go'); sfx.play(n ? 'beep' : 'go');
+}
+function suspense(ms, then) { sfx.roll(ms); later(ms, then); }
+// Everyone's a suspect: the faces spin, slow down, and stop on the elf.
+function unmask(box, ms, then) {
+  const L = joined().sort(() => Math.random() - .5), g = document.createElement('div'); if (!L.length) return then();
+  box.classList.add('hold'); g.className = 'guess'; g.innerHTML = '<h2>The undercover elf is…</h2><div><i></i><b></b></div>'; box.appendChild(g);
+  const i = g.querySelector('i'), b = g.querySelector('b'), t0 = performance.now(); let n = 0;
+  const spin = () => {
+    const [, p] = L[n++ % L.length], k = (performance.now() - t0) / ms; i.textContent = av(p); b.textContent = p.name;
+    i.animate([{ transform: 'translateY(-35%) scale(.8)' }, { transform: 'none' }], { duration: 90 }); const wait = 80 + 380 * k * k * k; if (performance.now() - t0 + wait < ms - 120) later(wait, spin);
+  };
+  spin(); suspense(ms, () => { g.remove(); box.classList.remove('hold'); sfx.play('hit'); then(); });
+}
+// Third, second, first. Then the full list.
+function playPodium(box, rk, party) {
+  const G3 = [1, 2, 3].map((n) => rk.filter((r) => r.score && r.place === n)), pod = document.createElement('div');
+  podium = 1; box.classList.add('hold'); pod.className = 'podium';
+  pod.innerHTML = `<h2></h2><div class="steps">${[1, 0, 2].map((i) => (G3[i].length ? `<div class="pod p${i + 1}"><div class="pw"><i>${G3[i].slice(0, 3).map((r) => av(r.p)).join('')}</i><b>${G3[i].slice(0, 3).map((r) => esc(r.p.name)).join(' & ')}${G3[i].length > 3 ? ` + ${G3[i].length - 3}` : ''}</b><small>${fmt(G3[i][0].score)} points</small></div><div class="blk">${i + 1}</div></div>` : '')).join('')}</div>`;
+  box.appendChild(pod);
+  const say = (t) => { const h = pod.querySelector('h2'); h.textContent = t; h.animate([{ transform: 'scale(1.3)', opacity: 0 }, { transform: 'none', opacity: 1 }], 350); }, up = (i) => { const e = pod.querySelector(`.p${i}`); if (e) e.classList.add('on'); };
+  const at = [[3, 'Third place…', 300, 1500], [2, 'Second place…', 2800, 4000], [1, G3[0].length > 1 ? 'And the winners are…' : 'And the winner is…', 5300, SUSPENSE.final]];
+  at.forEach(([i, t, a, b]) => { if (!G3[i - 1].length) return; later(a, () => { say(t); sfx.roll(b - a); }); later(b, () => { up(i); if (i > 1) { sfx.play('hit'); later(350, () => boom(`.p${i} .pw`, 30, 1.2)); return; } podium = 2; say(G3[0].length > 1 ? 'The champions!' : 'The champion!'); sfx.play('fanfare'); fx.rain(true); [300, 900, 1500].forEach((w) => later(w, () => boom('.p1 .pw', 90, 2))); later(5200, endPodium); }); });
+  playPodium.end = () => { pod.remove(); box.classList.remove('hold'); party(); };
+}
+function endPodium() { if (podium !== 2) return; podium = 0; waits.forEach(clearTimeout); waits = []; playPodium.end(); }
+// The scores as they stood before this game, so the leaderboard can show who climbed.
+function pointsBefore(s) {
+  if (!s.game) return boardBefore;
+  const mine = steps.filter((x) => x.game === s.game).map((x) => x.key); return Object.fromEntries(Object.entries(points).filter(([k]) => !mine.includes(k)));
+}
+function climb(rk, before) {
+  const old = ranking(players, before), box = $('bars'), els = [...box.children]; if (calm || !old.some((r) => r.score)) return false;
+  const at = Object.fromEntries(old.map((r, i) => [r.pid, i])), rects = els.map((e) => e.getBoundingClientRect()), max = Math.max(1, ...old.map((r) => r.score)), WAIT = 900, D = 1300; let jumped = 0;
+  if (!rk.some((r) => (old[at[r.pid]] || {}).score !== r.score)) return false;
+  box.classList.add('moving');
+  rk.forEach((r, i) => {
+    const e = els[i], o = at[r.pid], w = old[o] || { score: 0, place: 0 }, f = rects[o] || { left: rects[i].left, top: innerHeight }, up = o - i, k = e.querySelector('.rk'), now = k.innerHTML, bar = e.querySelector('.bt i');
+    k.textContent = `${w.place}.`; e.querySelector('[data-n]').dataset.from = w.score; e.style.zIndex = up > 0 ? 3 : 1;
+    e.animate([{ transform: `translate(${f.left - rects[i].left}px,${f.top - rects[i].top}px)` }, { transform: 'none' }], { delay: WAIT, duration: D, easing: 'cubic-bezier(.6,-.1,.25,1.1)', fill: 'backwards' });
+    bar.animate([{ width: `${(w.score / max) * 100}%` }, { width: getComputedStyle(bar).getPropertyValue('--w') || '0%' }], { delay: WAIT, duration: D, easing: 'ease-in-out', fill: 'backwards' });
+    later(WAIT + D, () => { k.innerHTML = now; if (up > 0) { e.querySelector('.bl span').insertAdjacentHTML('beforeend', ` <em class="upby">▲${up}</em>`); jumped++; } });
+  });
+  later(WAIT, () => sfx.play('climb')); later(WAIT + D + 30, () => { sfx.play(jumped ? 'sparkle' : 'pop'); if (rk[0] && old[0] && rk[0].pid !== old[0].pid) { boom('#bars .bar', 50, 1.5); sfx.play('hit'); } });
+  countUp(document.querySelectorAll('[data-n]'), WAIT, D); return true;
+}
+// Someone new in front: say it out loud, but not every half second.
+function newLeader(id, text) {
+  const now = performance.now(); if (!id || id === leader) return;
+  const first = !leader; if (!first && now - shout.last < 2500) return;
+  leader = id; if (first) return;
+  shout = { text, until: now + 1900, last: now }; sfx.play('lead'); const m = $('raceMsg'); if (m && !calm) m.animate([{ transform: 'scale(1.7) rotate(-3deg)' }, { transform: 'none' }], { duration: 500, easing: 'cubic-bezier(.34,1.56,.64,1)' });
+}
+const shouting = () => performance.now() < shout.until;
 
 /* ---------- spy: everyone's drawing on its own card, as large as the screen allows ---------- */
 const paper = (pid) => drawingSVG(linesOf((draws[cur().key] || {})[pid]));
@@ -377,13 +480,16 @@ document.addEventListener('click', (e) => {
 function live(s) {
   if (s.type === 'lobby' && $('joinCount')) {
     const list = joined();
-    $('joinCount').textContent = list.length ? `${list.length} joined` : 'Waiting for the first player…';
+    const fresh = guests && list.filter(([pid]) => !guests.has(pid)).pop(); guests = new Set(list.map(([pid]) => pid));
+    if (fresh) { hello = { text: ` · ${av(fresh[1])} ${fresh[1].name} is here!`, until: performance.now() + 2200 }; sfx.play('sparkle'); later(2250, schedule); if (!calm) $('joinCount').animate([{ transform: 'scale(1.18)' }, { transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.34,1.56,.64,1)' }); }
+    $('joinCount').textContent = list.length ? `${list.length} joined${performance.now() < hello.until ? hello.text : ''}` : 'Waiting for the first player…';
     arena.set($('arena'), list.map(([pid, p]) => ({ id: pid, cls: 'pill', html: out === pid ? `<i>✕</i><b>Tap again to remove ${esc(p.name)}</b>` : `<i>${av(p)}</i><b>${esc(p.name)}</b>` })));
   }
   if (s.type === 'menu') { const sig = games.map(progress).join(); if (sig !== menuSig) { menuSig = sig; drawMenu(); } }
   const ic = $('inCount');
   if (ic) {
-    ic.textContent = s.type === 'spy' && st.phase === 'secret' ? readyCount() : s.type === 'spy' && st.phase === 'draw' ? doneCount() : Object.keys(good(s.key)).length;
+    const had = ic.textContent; ic.textContent = s.type === 'spy' && st.phase === 'secret' ? readyCount() : s.type === 'spy' && st.phase === 'draw' ? doneCount() : Object.keys(good(s.key)).length;
+    if (had !== ic.textContent && !calm) ic.animate([{ transform: 'scale(1.8)' }, { transform: 'none' }], { duration: 350, easing: 'ease-out' });
   }
   const hid = (pid) => ({ id: pid, cls: 'pill', html: `<i>${av(players[pid])}</i><b>…</b>` });
   if ($('arena') && s.type === 'cat') arena.set($('arena'), Object.entries(ans[s.key] || {}).filter(([pid, v]) => players[pid] && v && v.c)
@@ -455,7 +561,7 @@ function mergePicked() {
 function drawPiles(from) {
   const s = cur(), box = $('piles'); if (!box) return;
   chipSig = fixSig(s); const gs = voteGroups(good(s.key), players);
-  box.innerHTML = gs.length ? gs.map((g, i) => `<div class="pile${g.top ? ' top' : ''}" style="--i:${i}"><div class="ph">${g.top ? '<u>👑</u>' : ''}<i>${g.who ? av(players[g.who]) : '👋'}</i><b>${esc(g.name)}</b><em>${g.items.length}</em></div>
+  box.innerHTML = gs.length ? gs.map((g, i) => `<div class="pile${g.top ? ' top' : ''}" style="--i:${i};--r:${Math.min(gs.length - 1 - i, 8)}"><div class="ph">${g.top ? '<u>👑</u>' : ''}<i>${g.who ? av(players[g.who]) : '👋'}</i><b>${esc(g.name)}</b><em>${g.items.length}</em></div>
     <div class="ws">${g.items.map((it) => `<span data-w="${esc(it.pid)}">💛</span>`).join('')}</div></div>`).join('') : '<p class="lede">No votes!</p>';
   fitPiles();
   if (from) flyFrom([...box.querySelectorAll('[data-w]')], (e) => from[e.dataset.w]);
@@ -471,11 +577,11 @@ function barsHTML(rows, maxV) {
     <div class="bt"><i style="--w:${maxV ? (r.v / maxV) * 100 : 0}%;background:${r.color || 'var(--barfill)'}"></i></div></div>`).join('');
 }
 // Top ten, in two columns: 1 to 5, then 6 to 10.
-function boardBars() {
+function boardBars(before) {
   const rk = ranking(players, points).slice(0, 10), max = Math.max(1, ...rk.map((r) => r.score));
-  $('bars').innerHTML = barsHTML(rk.map((r) => ({ label: `${(r.score && ['🥇', '🥈', '🥉'][r.place - 1]) || `${r.place}.`} ${av(r.p)} ${esc(r.p.name)}`, v: r.score, count: true, pid: r.pid })), max);
+  $('bars').innerHTML = barsHTML(rk.map((r) => ({ label: `<span class="rk">${(r.score && ['🥇', '🥈', '🥉'][r.place - 1]) || `${r.place}.`}</span> ${av(r.p)} ${esc(r.p.name)}`, v: r.score, count: true, pid: r.pid })), max);
   if (rk.some((r) => r.score)) $('bars').insertAdjacentHTML('afterend', '<p class="hint bd-hint">Click a name to see where the points came from</p>');
-  race();
+  boardBefore = points; if (!before || !climb(rk, before)) race();
 }
 /* ---------- one player's points, shown to the room ---------- */
 const panel = makePanel(() => ({ steps, st, players, points, ans, catfix, meta, taps }), true);
@@ -494,16 +600,26 @@ function tickRace(now) {
   placeRacers(rs);
   const was = c && c.textContent;
   if (c) c.textContent = toGo > 0 ? Math.ceil(toGo / 1000) : Math.max(0, Math.ceil((st.t0 + st.limit - now) / 1000));
+  count(toGo);
   if (c && was !== c.textContent && (toGo > 0 || +c.textContent <= 5)) c.animate([{ transform: 'scale(2)' }, { transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.34,1.56,.64,1)' });
   document.body.classList.toggle('racing', toGo <= 0 && now < st.t0 + st.limit);
-  if (m) m.innerHTML = toGo > 0 ? 'Get ready…' : now >= st.t0 + st.limit ? 'Time!' : rs[0] && rs[0].n ? `${av(rs[0].p)} ${esc(rs[0].p.name)} leads` : 'Whack those Santas!';
+  if (toGo < -1500 && rs[1] && rs[0].n > rs[1].n) newLeader(rs[0].pid, `${av(rs[0].p)} ${esc(rs[0].p.name)} takes the lead!`);
+  if (toGo <= 0) kickSnow(rs.slice(0, 6).map((r) => [r.n, $(`r-${r.pid}`)]));
+  if (m) m.innerHTML = toGo > 0 ? 'Get ready…' : now >= st.t0 + st.limit ? 'Time!' : shouting() ? shout.text : rs[0] && rs[0].n ? `${av(rs[0].p)} ${esc(rs[0].p.name)} leads` : 'Whack those Santas!';
 }
-function showRaceResult() {
+// Snow behind whoever moved since the last look.
+function kickSnow(L) { if (calm) return; L.forEach(([n, e]) => { if (!e) return; if (e._s !== undefined && e._s !== n) { const r = e.getBoundingClientRect(); fx.spray(r.left + r.width * .2, r.bottom - 4); } e._s = n; }); }
+function showRaceResult(live) {
   document.body.classList.remove('racing');
   const rs = raceStandings(); placeRacers(rs);
+  // Close enough to need the camera.
+  if (live && !calm && rs[1] && rs[1].n && rs[0].n - rs[1].n <= Math.max(1, rs[0].n * .05)) {
+    $('raceMsg').textContent = '📸 Photo finish!'; slam($('stage'), '📸 Photo finish!', 1500, 'full words'); sfx.roll(1500); later(1500, () => showRaceResult()); later(1510, () => sfx.play('bells')); return;
+  }
+  if (live) sfx.play(rs[0] && rs[0].n ? 'bells' : 'time');
   // People with the same count share a place.
   const marks = [...new Set(rs.map((r) => r.n))].filter(Boolean).slice(0, 3);
-  setTimeout(() => document.querySelectorAll('.lane.won .racer').forEach((e) => { const q = e.getBoundingClientRect(); fx.burst(q.left + q.width / 2, q.top + q.height / 2, 60, 1.8); }), 350);
+  later(350, () => document.querySelectorAll('.lane.won .racer').forEach((e) => { const q = e.getBoundingClientRect(); fx.burst(q.left + q.width / 2, q.top + q.height / 2, 60, 1.8); }));
   rs.forEach((r) => { const i = marks.indexOf(r.n), l = $(`lt-${r.pid}`), q = $(`lane-${r.pid}`); if (i >= 0 && l) l.textContent = `${['🥇', '🥈', '🥉'][i]} ${r.n}`; if (i === 0 && q) q.classList.add('won'); });
   const w = rs.filter((r) => r.n && r.n === marks[0]);
   if (cur().tie && (w.length > 1 || !w.length)) { $('raceMsg').innerHTML = 'Still tied! Press Next to go again.'; return; }
@@ -537,8 +653,8 @@ function tickRelay() {
     if (!players[b.pid]) return passBaton(k); // the runner left
     if (legDone(legsNow(), t[b.pid], b.leg) < legsNow()[b.leg].need) return;
     const leg = b.leg + 1;
-    if (leg < legsNow().length) { relay.now[k] = { leg, pid: relay.order[k][leg], at: net.now() }; boomLane(k, 14); }
-    else { relay.now[k] = { leg, pid: b.pid, at: net.now(), done: true, place: Object.values(relay.now).filter((x) => x.done).length + 1 }; boomLane(k, 70); }
+    if (leg < legsNow().length) { relay.now[k] = { leg, pid: relay.order[k][leg], at: net.now() }; boomLane(k, 14); sfx.play('baton'); }
+    else { relay.now[k] = { leg, pid: b.pid, at: net.now(), done: true, place: Object.values(relay.now).filter((x) => x.done).length + 1 }; boomLane(k, 70); sfx.play('bells'); }
     net.set(`relay/now/${k}`, relay.now[k]);
   });
   placeSleighs();
@@ -563,7 +679,7 @@ function finishRelay() {
   const res = { race: { now: L.length ? relay.now : null } }; net.set(`meta/${cur().key}`, res); net.update('state', Object.assign({ phase: 'done' }, res));
 }
 let teamSig = '';
-function buildRelay(el, ph) {
+function buildRelay(el, ph, live) {
   if (ph === 'teams') {
     teamSig = ''; el.innerHTML = `<div class="q live"><p class="eyebrow">${NAMES.relay} · Race ${cur().n} of ${cur().of}: ${esc(cur().level.name)}</p><h1 class="prompt">Find your team!</h1><p class="lede">Wrong team? Change it on your phone. Press Next when everyone’s set.</p><div class="squads" id="squads"></div></div>`;
     drawTeams(); return;
@@ -574,7 +690,8 @@ function buildRelay(el, ph) {
       <div class="snowway">${legsNow().map((x, i) => `<i style="left:${((i + 1) / legsNow().length) * 100}%">${x.icon}</i>`).join('')}<div class="srun"><span class="sleigh"><em></em><u>🛷</u><u>🦌</u></span></div></div><span class="lt"></span></div>`).join('')}</div>
     <p class="hint">Runner stuck? Tap their name to pass the baton on.</p></div>`;
   placeSleighs();
-  if (ph === 'done') setTimeout(() => L.filter((k) => ((raceNow() || {}).now || {})[k] && raceNow().now[k].place === 1).forEach((k) => boomLane(k, 90)), 400);
+  if (live) sfx.play('fanfare');
+  if (ph === 'done') later(400, () => L.filter((k) => ((raceNow() || {}).now || {})[k] && raceNow().now[k].place === 1).forEach((k) => boomLane(k, 90)));
 }
 // Tap a name to move that person to the next team.
 function drawTeams() {
@@ -598,7 +715,11 @@ function placeSleighs() {
   });
   const L = Object.keys(raceNow().now).sort((a, b) => (raceNow().now[a].place || 99) - (raceNow().now[b].place || 99) || howFar(b) - howFar(a)), m = $('raceMsg'), first = L[0];
   $('count').textContent = st.phase === 'go' && toGo > 0 ? Math.ceil(toGo / 1000) : '';
-  if (m && first) m.textContent = st.phase === 'done' ? `${RL.teams[first].name} wins! +${RL.points[0]} each` : toGo > 0 ? 'Runners ready…' : raceNow().now[first].done ? `${RL.teams[first].name} is home!` : howFar(first) > 0 ? `${RL.teams[first].name} leads` : 'GO!';
+  if (st.phase === 'go') {
+    count(toGo); kickSnow(Object.keys(raceNow().now).map((k) => [howFar(k), document.querySelector(`#sl-${k} .sleigh`)]));
+    if (toGo < 0 && L[1] && howFar(L[0]) > howFar(L[1])) newLeader(L[0], `${RL.teams[L[0]].name} takes the lead!`);
+  }
+  if (m && first) m.textContent = st.phase === 'done' ? `${RL.teams[first].name} wins! +${RL.points[0]} each` : toGo > 0 ? 'Runners ready…' : raceNow().now[first].done ? `${RL.teams[first].name} is home!` : shouting() ? shout.text : howFar(first) > 0 ? `${RL.teams[first].name} leads` : 'GO!';
 }
 function boomLane(k, n) { const e = document.querySelector(`#sl-${k} .sleigh`); if (!e) return; const r = e.getBoundingClientRect(); fx.burst(r.right, r.top + r.height / 2, n, n > 40 ? 1.8 : 1); }
 document.addEventListener('click', (e) => {
@@ -698,6 +819,13 @@ document.addEventListener('click', (e) => {
   if (out === pid) { out = ''; net.remove(`players/${pid}`); return; }
   out = pid; schedule(); setTimeout(() => { if (out === pid) { out = ''; schedule(); } }, 4000);
 });
+// Sound: click to mute, drag for volume. Browsers keep it off until the first click or key.
+const drawSound = () => { $('snd').textContent = sfx.muted || !sfx.vol ? '🔇' : sfx.waiting ? '🔈 Click for sound' : '🔊'; $('snd').setAttribute('aria-pressed', String(sfx.muted)); $('vol').value = Math.round(sfx.vol * 100); };
+let asleep = true; $('snd').addEventListener('pointerdown', () => { asleep = $('snd').textContent.includes('Click'); }, true);
+const mute = () => { sfx.set(sfx.vol || .7, !sfx.muted); sfx.play('beep'); };
+$('snd').onclick = () => { if (asleep && !sfx.muted) { asleep = false; setTimeout(() => sfx.play('beep'), 150); } else mute(); $('snd').blur(); };
+$('vol').oninput = (e) => sfx.set(e.target.value / 100, false); $('vol').onchange = (e) => { sfx.play('pop'); e.target.blur(); };
+sfx.onChange(drawSound); drawSound();
 $('merge').onclick = () => mergePicked();
 $('back').onclick = () => back();
 $('bots').onclick = () => (bots ? null : addBots());
@@ -714,6 +842,7 @@ document.addEventListener('keydown', (e) => {
   if (e.target.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return; // the button handles it
   if (/^[1-9]$/.test(e.key) && cur().type === 'menu' && games[e.key - 1]) return pickGame(games[e.key - 1].id);
   if (e.key === 'g') return toMenu();
+  if (e.key === 'm') return mute();
   if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter' || e.key === 'PageDown') { e.preventDefault(); next(); }
   if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); back(); }
   if (e.key === 'f') document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
