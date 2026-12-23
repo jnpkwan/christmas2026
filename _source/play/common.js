@@ -156,7 +156,6 @@ export function voteGroups(answers, players) {
   L.forEach((g) => { g.top = g.items.length === top; });
   return L;
 }
-export const av = (p) => esc((p && p.av) || '🎄');
 
 /* ---------- Reindeer Relay ---------- */
 // A player's team: 0, 1, 2… or -1 (sitting out) or null (not picked yet). What they or the host picked wins over the list.

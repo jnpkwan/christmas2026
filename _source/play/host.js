@@ -8,7 +8,8 @@ import { santa } from './santa.js';
 import { sfx } from './sound.js';
 import { linesOf, drawingSVG } from './draw.js';
 import { makePanel } from './breakdown.js';
-import { G, NAMES, SUSPENSE, holdLeft, esc, buildSteps, gamesOf, ranking, leaders, themeOf, teamOf, legDone, packLeg, fmt, catGroups, voteGroups, votedFor, keepAwake, watchConnection, av } from './common.js';
+import { G, NAMES, SUSPENSE, holdLeft, esc, buildSteps, gamesOf, ranking, leaders, themeOf, teamOf, legDone, packLeg, fmt, catGroups, voteGroups, votedFor, keepAwake, watchConnection } from './common.js';
+import { av, tag, watchFaces, hasFace, dropFace } from './faces.js';
 
 const $ = (id) => document.getElementById(id);
 const steps = buildSteps(), games = gamesOf(steps);
@@ -410,7 +411,7 @@ function unmask(box, ms, then) {
   box.classList.add('hold'); g.className = 'guess'; g.innerHTML = '<h2>The undercover elf is…</h2><div><i></i><b></b></div>'; box.appendChild(g);
   const i = g.querySelector('i'), b = g.querySelector('b'), t0 = performance.now(); let n = 0;
   const spin = () => {
-    const [, p] = L[n++ % L.length], k = (performance.now() - t0) / ms; i.textContent = av(p); b.textContent = p.name;
+    const [, p] = L[n++ % L.length], k = (performance.now() - t0) / ms; i.innerHTML = av(p); b.textContent = p.name;
     i.animate([{ transform: 'translateY(-35%) scale(.8)' }, { transform: 'none' }], { duration: 90 }); const wait = 80 + 380 * k * k * k; if (performance.now() - t0 + wait < ms - 120) later(wait, spin);
   };
   spin(); suspense(ms, () => { g.remove(); box.classList.remove('hold'); sfx.play('hit'); then(); });
@@ -487,9 +488,9 @@ function live(s) {
   if (s.type === 'lobby' && $('joinCount')) {
     const list = joined();
     const fresh = guests && list.filter(([pid]) => !guests.has(pid)).pop(); guests = new Set(list.map(([pid]) => pid));
-    if (fresh) { hello = { text: ` · ${av(fresh[1])} ${fresh[1].name} is here!`, until: performance.now() + 2200 }; sfx.play('sparkle'); later(2250, schedule); if (!calm) $('joinCount').animate([{ transform: 'scale(1.18)' }, { transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.34,1.56,.64,1)' }); }
+    if (fresh) { hello = { text: ` · ${fresh[1].av || '🎄'} ${fresh[1].name} is here!`, until: performance.now() + 2200 }; sfx.play('sparkle'); later(2250, schedule); if (!calm) $('joinCount').animate([{ transform: 'scale(1.18)' }, { transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.34,1.56,.64,1)' }); }
     $('joinCount').textContent = list.length ? `${list.length} joined${performance.now() < hello.until ? hello.text : ''}` : 'Waiting for the first player…';
-    arena.set($('arena'), list.map(([pid, p]) => ({ id: pid, cls: 'pill', html: out === pid ? `<i>✕</i><b>Tap again to remove ${esc(p.name)}</b>` : `<i>${av(p)}</i><b>${esc(p.name)}</b>` })));
+    arena.set($('arena'), list.map(([pid, p]) => ({ id: pid, cls: 'pill', html: out === pid ? `<i>✕</i><b>Tap again to remove ${esc(p.name)}${hasFace(pid) ? ' <u data-noface>Only the photo</u>' : ''}</b>` : `<i>${av(p)}</i><b>${esc(p.name)}</b>` })));
   }
   if (s.type === 'menu') { const sig = games.map(progress).join(); if (sig !== menuSig) { menuSig = sig; drawMenu(); } }
   const ic = $('inCount');
@@ -611,7 +612,8 @@ function tickRace(now) {
   document.body.classList.toggle('racing', toGo <= 0 && now < st.t0 + st.limit);
   if (toGo < -1500 && rs[1] && rs[0].n > rs[1].n) newLeader(rs[0].pid, `${av(rs[0].p)} ${esc(rs[0].p.name)} takes the lead!`);
   if (toGo <= 0) kickSnow(rs.slice(0, 6).map((r) => [r.n, $(`r-${r.pid}`)]));
-  if (m) m.innerHTML = toGo > 0 ? 'Get ready…' : now >= st.t0 + st.limit ? 'Time!' : shouting() ? shout.text : rs[0] && rs[0].n ? `${av(rs[0].p)} ${esc(rs[0].p.name)} leads` : 'Whack those Santas!';
+  const say = toGo > 0 ? 'Get ready…' : now >= st.t0 + st.limit ? 'Time!' : shouting() ? shout.text : rs[0] && rs[0].n ? `${av(rs[0].p)} ${esc(rs[0].p.name)} leads` : 'Whack those Santas!';
+  if (m && m._h !== say) { m._h = say; m.innerHTML = say; }
 }
 // Snow behind whoever moved since the last look.
 function kickSnow(L) { if (calm) return; L.forEach(([n, e]) => { if (!e) return; if (e._s !== undefined && e._s !== n) { const r = e.getBoundingClientRect(); fx.spray(r.left + r.width * .2, r.bottom - 4); } e._s = n; }); }
@@ -714,8 +716,8 @@ function placeSleighs() {
     const p = players[b.pid] || {}, leg = legsNow()[b.leg], idle = st.phase === 'go' && !b.done && toGo < 0 && now - Math.max(b.at, (e._n === howFar(k) && e._t) || 0) > 9000;
     if (e._n !== howFar(k)) { e._n = howFar(k); e._t = now; }
     e.querySelector('.sleigh').style.left = `${(howFar(k) / legsNow().length) * 100}%`;
-    const who = b.done ? 'Home!' : `${av(p)} ${p.name || ''} · ${leg.icon}`; const q = e.querySelector('.sn button'); if (q.textContent !== who) { q.textContent = who; if (!b.done) q.animate([{ transform: 'scale(1.3)' }, { transform: 'none' }], 450); }
-    const face = b.done ? '🎉' : p.av || '🎄'; if (e.querySelector('em').textContent !== face) e.querySelector('em').textContent = face;
+    const who = b.done ? 'Home!' : `${av(p)} ${esc(p.name || '')} · ${leg.icon}`; const q = e.querySelector('.sn button'); if (q._h !== who) { q._h = who; q.innerHTML = who; if (!b.done) q.animate([{ transform: 'scale(1.3)' }, { transform: 'none' }], 450); }
+    const face = b.done ? '🎉' : av(p), em = e.querySelector('em'); if (em._h !== face) { em._h = face; em.innerHTML = face; }
     e.classList.toggle('idle', idle); e.classList.toggle('moving', st.phase === 'go' && toGo < 0 && !b.done && now - (e._t || 0) < 900); e.classList.toggle('won', b.place === 1);
     e.querySelector('.lt').textContent = b.place ? ['🥇', '🥈', '🥉'][b.place - 1] || `#${b.place}` : '';
   });
@@ -822,7 +824,8 @@ let out = '';
 document.addEventListener('click', (e) => {
   const f = e.target.closest && e.target.closest('.crowd .float'); if (!f || !st || cur().type !== 'lobby') return;
   const pid = f.dataset.id;
-  if (out === pid) { out = ''; net.remove(`players/${pid}`); return; }
+  if (e.target.closest('[data-noface]')) { out = ''; dropFace(net, pid); schedule(); return; }
+  if (out === pid) { out = ''; net.remove(`players/${pid}`); dropFace(net, pid); return; }
   out = pid; schedule(); setTimeout(() => { if (out === pid) { out = ''; schedule(); } }, 4000);
 });
 // Sound: click to mute, drag for volume. Browsers keep it off until the first click or key.
@@ -893,7 +896,8 @@ setInterval(() => {
   el.hidden = !behind.length; if (behind.length) el.textContent = `Please refresh your phone: ${behind.slice(0, 6).join(', ')}${behind.length > 6 ? ` and ${behind.length - 6} more` : ''}`;
 }, 2000);
 net.on('state', (v) => { arrived.add('state'); st = v; schedule(); });
-net.on('players', (v) => { arrived.add('players'); players = v || {}; schedule(); });
+net.on('players', (v) => { arrived.add('players'); players = tag(v || {}); schedule(); });
+watchFaces(net, () => schedule());
 net.on('points', (v) => { arrived.add('points'); points = v || {}; schedule(); });
 net.on('ans', (v) => { arrived.add('ans'); ans = v || {}; rescore(); schedule(); });
 net.on('meta', (v) => { arrived.add('meta'); meta = v || {}; });

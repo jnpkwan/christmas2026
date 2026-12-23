@@ -1,6 +1,7 @@
 // Where a player's points came from, round by round. Read only: the points are the ones already given out, so this always
 // adds up to the score on screen. The answers are only used to say why.
-import { G, esc, av, fmt, gamesOf, ranking, teamOf, catGroups, voteGroups, votedFor } from './common.js';
+import { G, esc, fmt, gamesOf, ranking, teamOf, catGroups, voteGroups, votedFor } from './common.js';
+import { av } from './faces.js';
 
 const OVER = ['reveal', 'done'];
 // d = { steps, st, players, points, ans, catfix, meta, taps }  ->  { total, games: [{ id, title, emoji, total, rounds: [{ name, pts, why }] }] }

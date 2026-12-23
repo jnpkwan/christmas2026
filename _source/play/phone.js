@@ -5,7 +5,8 @@ import { PUZZLES, seeded } from './puzzles.js';
 import { santa, flyingHat } from './santa.js';
 import { makePanel } from './breakdown.js';
 import { makePad, linesOf, drawingSVG, readPiece, PAGE } from './draw.js';
-import { G, esc, buildSteps, holdLeft, votedFor, ranking, themeOf, teamOf, packLeg, legDone, fmt, keepAwake, watchConnection, av } from './common.js';
+import { G, esc, buildSteps, holdLeft, votedFor, ranking, themeOf, teamOf, packLeg, legDone, fmt, keepAwake, watchConnection } from './common.js';
+import { av, tag, watchFaces, saveFace, dropFace, hasFace, shrink } from './faces.js';
 
 const $ = (id) => document.getElementById(id);
 const steps = buildSteps();
@@ -59,10 +60,11 @@ function render() {
   const myPts = st ? (points[ansKey()] || {})[me] || 0 : 0;
   // The big screen is still holding the result back: so do I.
   const wait = drum(); if (wait) { clearTimeout(drumT); drumT = setTimeout(render, wait + 40); }
-  const key = !joined ? `join|${joinName || ''}|${joinName ? takenAvatars().join('') : ''}` : `${st && st.run}|${st && st.step}|${st && st.phase}|${st && st.at}|${!!myAns}|${drawn()}|${isReady()}|${s.type === 'relay' ? relayKey() : s.type === 'mlt' && st.phase === 'open' && !myAns ? roster().map(([pid, p]) => pid + p.name).join() : ''}|${!!draws}|${myPts}|${myRes || ''}|${wait ? 1 : 0}|${st && st.cut ? 1 : 0}`;
+  const posing = joined && (shot || camNote) && !playing(); // a new photo, waiting for a yes
+  const key = posing ? `shot|${shot.length}|${camNote}` : !joined ? `join|${joinName || ''}|${shot.length}|${camNote}|${joinName ? takenAvatars().join('') : ''}` : `${st && st.run}|${st && st.step}|${st && st.phase}|${st && st.at}|${!!myAns}|${drawn()}|${isReady()}|${s.type === 'relay' ? relayKey() : s.type === 'mlt' && st.phase === 'open' && !myAns ? roster().map(([pid, p]) => pid + p.name).join() : ''}|${!!draws}|${myPts}|${myRes || ''}|${wait ? 1 : 0}|${st && st.cut ? 1 : 0}`;
   const theme = joined ? themeOf(s) : 'home';
   if (document.body.dataset.theme !== theme) { document.body.dataset.theme = theme; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.body).getPropertyValue('--dark').trim(); }
-  if (key !== builtKey) { builtKey = key; if (joined) build(s); else { buildJoin(); refit(); } }
+  if (key !== builtKey) { builtKey = key; if (posing) buildPhoto(); else if (joined) build(s); else buildJoin(); refit(); if (posing) scrollTo(0, 0); }
   live(); cheer(s, wait, myPts);
   if (panel.on) { if (playing() || !joined) panel.close(); else panel.draw(); }
 }
@@ -111,14 +113,49 @@ function openPanel() {
 }
 document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('#myPts,[data-mine]')) openPanel(); });
 
+/* ---------- selfies ---------- */
+// The phone's own camera, through a plain photo picker: that works in old Androids and inside Messenger too.
+// The picker lives outside the page being redrawn, so somebody else joining can't lose my photo.
+const CAM = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 4 7.4 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.4L15 4z"/><circle cx="12" cy="12.8" r="4.3" fill="var(--hot)"/><circle cx="12" cy="12.8" r="2.3" fill="currentColor"/></svg>';
+let shot = '', camNote = ''; // the photo I just took, and what went wrong if it didn't work
+const cam = document.createElement('input'); cam.type = 'file'; cam.accept = 'image/*'; cam.setAttribute('capture', 'user'); cam.id = 'cam'; cam.tabIndex = -1; cam.setAttribute('aria-hidden', 'true'); document.body.appendChild(cam);
+cam.onchange = async () => {
+  const f = cam.files && cam.files[0]; if (!f) return;
+  camNote = 'Getting your photo ready…'; render();
+  try { shot = await shrink(f); camNote = ''; } catch { shot = ''; camNote = 'That photo didn’t work. Try again, or pick one below.'; if (myself && myself.name) { camNote = 'That photo didn’t work.'; } }
+  cam.value = ''; render();
+};
+document.addEventListener('click', (e) => {
+  const t = e.target.closest ? e.target : null; if (!t) return;
+  if (t.closest('[data-cam]')) cam.click();
+  else if (t.closest('[data-noface]')) { dropFace(net, me); builtKey = ''; setTimeout(render, 60); }
+});
+function buildPhoto() {
+  $('app').innerHTML = `<div class="pad mid photo">${shot ? `<img class="shot" src="${shot}" alt="Your selfie">` : ''}<h1>${shot ? 'Looking good!' : camNote}</h1>
+    <div class="pick2">${shot ? '<button class="cam" id="useShot">Use this photo</button>' : ''}<button class="back" data-cam>${shot ? 'Take another' : 'Try again'}</button><button class="back" id="noShot">${myself && myself.name ? 'Cancel' : 'Pick an emoji'}</button></div></div>`;
+  if (shot) $('useShot').onclick = () => {
+    const d = shot; shot = ''; camNote = '';
+    // Join first. The photo follows on its own, so a slow upload never holds anybody up.
+    if (!(myself && myself.name)) {
+      if (holder(joinName)) { joinName = null; render(); return; }
+      const taken = takenAvatars(), free = G.avatars.filter((a) => !taken.includes(a)), from = free.length ? free : G.avatars; join(joinName, from[Math.floor(Math.random() * from.length)]);
+    }
+    saveFace(net, me, d); render();
+  };
+  $('noShot').onclick = () => { shot = ''; camNote = ''; render(); };
+}
+const faceBtn = () => `<div class="faces"><button class="back" data-cam>${hasFace(me) ? 'Retake my selfie' : 'Use a selfie'}</button>${hasFace(me) ? '<button class="back" data-noface>Use my emoji</button>' : ''}</div>`;
+
 function buildJoin() {
   const el = $('app');
   if (joinName) {
     const taken = takenAvatars();
-    el.innerHTML = `<div class="pad"><button class="back" id="jb">‹ Name</button><h1>Hi ${esc(joinName)}! Pick your avatar.</h1>
+    if (shot) { buildPhoto(); return; }
+    el.innerHTML = `<div class="pad join"><button class="back" id="jb">‹ Name</button><h1>Hi ${esc(joinName)}!</h1>
+      <button class="cam" data-cam>${CAM}Take a selfie</button>${camNote ? `<p class="hint">${camNote}</p>` : ''}<p class="or">or pick one of these</p>
       <div class="avatars">${G.avatars.map((a) => `<button data-a="${a}"${taken.includes(a) ? ' disabled' : ''}>${a}</button>`).join('')}</div></div>`;
-    $('jb').onclick = () => { joinName = null; render(); };
-    el.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => { if (holder(joinName)) { joinName = null; render(); } else join(joinName, b.dataset.a); }));
+    $('jb').onclick = () => { joinName = null; camNote = ''; render(); };
+    el.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => { if (holder(joinName)) { joinName = null; render(); } else { camNote = ''; join(joinName, b.dataset.a); } }));
     return;
   }
   el.innerHTML = `<div class="pad mid"><h1>What’s your name?</h1>
@@ -149,7 +186,7 @@ function join(name, a) {
 
 const mineBtn = (r) => (r && r.score ? '<button class="how" data-mine>See how I got my points</button>' : '');
 // A picture on the first line gets drawn big.
-function waiting(big, small) { return `<div class="wait"><div class="big">${big.replace(/^([^\w<&]{1,9})<br>/, '<span class="em">$1</span>')}</div><p>${small || 'Watch the big screen'}</p></div>`; }
+function waiting(big, small) { return `<div class="wait"><div class="big">${big.replace(/^(<span class="av"[^>]*>.*?<\/span>|[^\w<&]{1,9})<br>/, '<span class="em">$1</span>')}</div><p>${small || 'Watch the big screen'}</p></div>`; }
 
 // How much screen is really visible. Browser bars, Display Zoom and page zoom all eat into it, and 100vh ignores the bars.
 const root = document.documentElement, vv = window.visualViewport;
@@ -184,7 +221,7 @@ addEventListener('resize', refit);
 function build(s) {
   const el = $('app'), ph = st ? st.phase : 'show', k = ansKey();
   let body = '';
-  if (!st || s.type === 'lobby') body = waiting(`${av(myself)}<br>You’re in, ${esc(myself.name)}!`, 'The games start soon. Watch the big screen');
+  if (!st || s.type === 'lobby') body = waiting(`${av(myself)}<br>You’re in, ${esc(myself.name)}!`, 'The games start soon. Watch the big screen') + faceBtn();
   else if (s.type === 'menu') { const r = mine(); body = waiting('🎮<br>Next game coming up', r && r.score ? `You’re #${r.place} with ${fmt(r.score)} points` : undefined) + mineBtn(r); }
   else if (s.type === 'intro') body = waiting(`${s.emoji}<br>${esc(s.title)}`, esc(s.line));
   else if (s.type === 'board') { const r = mine(); body = waiting(r ? `📊<br>You’re #${r.place}` : '📊', r ? `${fmt(r.score)} points. Check the leaderboard on the big screen` : 'Check the leaderboard on the big screen') + mineBtn(r); }
@@ -510,10 +547,10 @@ setInterval(flush, 180);
 
 // Leaving the game (e.g., wrong name) — long-press the name in the header.
 document.addEventListener('click', (e) => {
-  if (e.target.closest && e.target.closest('.me .nm') && confirmLeave()) { net.remove(`players/${me}`); joinName = null; }
+  if (e.target.closest && e.target.closest('.me .nm') && confirmLeave()) { net.remove(`players/${me}`); dropFace(net, me); joinName = null; }
 });
 let leaveArmed = 0;
-function confirmLeave() { if (Date.now() - leaveArmed < 2500) return true; leaveArmed = Date.now(); const n = document.querySelector('.me .nm'); if (n) { const o = n.textContent; n.textContent = 'Tap again to switch'; setTimeout(() => { if (n.isConnected) n.textContent = o; }, 2500); } return false; }
+function confirmLeave() { if (Date.now() - leaveArmed < 2500) return true; leaveArmed = Date.now(); const n = document.querySelector('.me .nm'); if (n) { const o = n.innerHTML; n.textContent = 'Tap again to switch'; setTimeout(() => { if (n.isConnected) n.innerHTML = o; }, 2500); } return false; }
 
 /* ---------- data (subscribed last, so everything above is ready) ---------- */
 keepAwake(); watchConnection(net); noZoom();
@@ -523,7 +560,9 @@ const old = document.createElement('div'); old.className = 'offline'; old.hidden
 let oldSince = 0;
 setInterval(() => { const off = !!st && st.v !== VERSION; if (!off) oldSince = 0; else oldSince = oldSince || Date.now(); old.hidden = !(off && Date.now() - oldSince > 20000); }, 1000);
 net.on('state', (v) => { st = v; watchKeys(); render(); });
-net.on(`players/${me}`, (v) => { myself = v; if (v && v.name && v.v !== VERSION) net.set(`players/${me}/v`, VERSION); render(); });
-net.on('players', (v) => { players = v || {}; render(); });
+net.on(`players/${me}`, (v) => { myself = v; if (v) tag({ [me]: v }); if (v && v.name && v.v !== VERSION) net.set(`players/${me}/v`, VERSION); render(); });
+net.on('players', (v) => { players = tag(v || {}); render(); });
+let hadFace = false;
+watchFaces(net, () => { if (hasFace(me) !== hadFace) { hadFace = hasFace(me); if (cur().type === 'lobby') builtKey = ''; } render(); });
 net.on('points', (v) => { points = v || {}; render(); });
 render();
