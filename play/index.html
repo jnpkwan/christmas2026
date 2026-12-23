@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#5C1520">
 <title>Game Night</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=dae5ca88a6">
+<link rel="stylesheet" href="theme.css?v=4f6feaa9f8">
 <style>
 /* The phones. One thing to do per screen, in big plain letters: lolas and six-year-olds both play this.
    Nothing is smaller than 17px on a normal screen. Sizes are in rem: when Safari or Chrome zoom leaves very little room,
@@ -19,6 +19,11 @@ body{font-size:1.25rem;line-height:1.35;letter-spacing:-.01em;min-height:var(--H
 h1{font-weight:700;letter-spacing:-.03em;line-height:1.06;font-size:clamp(2rem,10vw,2.625rem);margin-bottom:1.25rem}
 #app{min-height:var(--H,100vh);display:flex;flex-direction:column}
 .pad{padding:calc(2rem + env(safe-area-inset-top)) 1.25rem calc(1.75rem + env(safe-area-inset-bottom))}
+/* The name screen sits in the middle of what you can see, above the keyboard when it's up. Too tall: it starts at the top and scrolls. */
+.pad.mid{min-height:var(--V,100vh);display:flex;flex-direction:column;text-align:center;padding-top:calc(1.25rem + env(safe-area-inset-top));padding-bottom:calc(1.25rem + env(safe-area-inset-bottom))}
+.pad.mid>:first-child{margin-top:auto}.pad.mid>:last-child{margin-bottom:auto}
+.tight .mid h1{display:none}.tight .mid{padding-top:.75rem;padding-bottom:.75rem}.tight .mid form{margin-top:auto;flex-flow:row wrap;align-items:center}
+.tight .mid form>*+*{margin-top:0}.tight .mid input{flex:1;min-width:0;width:auto;margin-right:.5rem}.tight .mid .hint{width:100%}.tight .mid .hint:not(:empty){margin-top:.5rem}
 button{font:inherit;letter-spacing:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation;-webkit-appearance:none;appearance:none}
 button:focus-visible,input:focus-visible{outline:.1875rem solid var(--gold);outline-offset:.125rem}
 
@@ -229,8 +234,8 @@ input::placeholder{color:var(--soft);opacity:.8}
 </head>
 <body>
 <div id="app"></div>
-<script src="content.js?v=dae5ca88a6"></script>
-<script src="config.js?v=dae5ca88a6"></script>
-<script src="js/phone.js?v=dae5ca88a6"></script>
+<script src="content.js?v=4f6feaa9f8"></script>
+<script src="config.js?v=4f6feaa9f8"></script>
+<script src="js/phone.js?v=4f6feaa9f8"></script>
 </body>
 </html>

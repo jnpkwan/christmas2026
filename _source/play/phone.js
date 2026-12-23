@@ -62,7 +62,7 @@ function render() {
   const key = !joined ? `join|${joinName || ''}|${joinName ? takenAvatars().join('') : ''}` : `${st && st.run}|${st && st.step}|${st && st.phase}|${st && st.at}|${!!myAns}|${drawn()}|${isReady()}|${s.type === 'relay' ? relayKey() : s.type === 'mlt' && st.phase === 'open' && !myAns ? roster().map(([pid, p]) => pid + p.name).join() : ''}|${!!draws}|${myPts}|${myRes || ''}|${wait ? 1 : 0}|${st && st.cut ? 1 : 0}`;
   const theme = joined ? themeOf(s) : 'home';
   if (document.body.dataset.theme !== theme) { document.body.dataset.theme = theme; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.body).getPropertyValue('--dark').trim(); }
-  if (key !== builtKey) { builtKey = key; joined ? build(s) : buildJoin(); }
+  if (key !== builtKey) { builtKey = key; if (joined) build(s); else { buildJoin(); refit(); } }
   live(); cheer(s, wait, myPts);
   if (panel.on) { if (playing() || !joined) panel.close(); else panel.draw(); }
 }
@@ -121,7 +121,7 @@ function buildJoin() {
     el.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => { if (holder(joinName)) { joinName = null; render(); } else join(joinName, b.dataset.a); }));
     return;
   }
-  el.innerHTML = `<div class="pad"><h1>What’s your name?</h1>
+  el.innerHTML = `<div class="pad mid"><h1>What’s your name?</h1>
     <form id="nameForm" class="write"><input id="nameIn" maxlength="24" placeholder="Your name" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" value="${esc(lastName())}"><button id="nameGo">Next</button><p class="hint" id="nameMsg"></p></form></div>`;
   const inp = $('nameIn'), go = $('nameGo'), msg = $('nameMsg');
   let armed = '';
@@ -158,6 +158,8 @@ let H = innerHeight, lastW = 0;
 function room() {
   const zoomed = !!vv && vv.scale > 1.02, typing = document.activeElement && document.activeElement.tagName === 'INPUT';
   root.classList.toggle('zoomed', zoomed);
+  const V = Math.floor(vv ? vv.height * vv.scale : innerHeight); root.style.setProperty('--V', `${V}px`); // shrinks with the keyboard too
+  root.classList.toggle('tight', typing && V < 270);
   const W = root.clientWidth;
   if (typing && W === lastW) return; // the keyboard is up
   lastW = W; H = Math.floor(vv ? vv.height * vv.scale : innerHeight);
@@ -175,7 +177,7 @@ function fit() {
   root.classList.toggle('tall', over() > 1);
 }
 const refit = () => { room(); fit(); requestAnimationFrame(fit); };
-if (vv) vv.addEventListener('resize', refit);
+if (vv) vv.addEventListener('resize', () => { refit(); if (document.querySelector('.pad.mid') && $('app').offsetHeight <= H + 2) scrollTo(0, 0); });
 document.addEventListener('focusout', () => setTimeout(refit, 350)); // keyboard gone
 addEventListener('resize', refit);
 
