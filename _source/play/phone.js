@@ -5,7 +5,7 @@ import { PUZZLES, seeded } from './puzzles.js';
 import { santa, flyingHat } from './santa.js';
 import { makePanel } from './breakdown.js';
 import { makePad, linesOf, drawingSVG, readPiece, PAGE } from './draw.js';
-import { G, esc, buildSteps, holdLeft, votedFor, ranking, themeOf, teamOf, packLeg, legDone, fmt, keepAwake, watchConnection } from './common.js';
+import { G, esc, buildSteps, holdLeft, elvesOf, introLine, votedFor, ranking, themeOf, teamOf, packLeg, legDone, fmt, keepAwake, watchConnection } from './common.js';
 import { av, tag, watchFaces, saveFace, dropFace, hasFace, shrink } from './faces.js';
 
 const $ = (id) => document.getElementById(id);
@@ -61,7 +61,7 @@ function render() {
   // The big screen is still holding the result back: so do I.
   const wait = drum(); if (wait) { clearTimeout(drumT); drumT = setTimeout(render, wait + 40); }
   const posing = joined && (shot || camNote) && !playing(); // a new photo, waiting for a yes
-  const key = posing ? `shot|${shot.length}|${camNote}` : !joined ? `join|${joinName || ''}|${shot.length}|${camNote}|${joinName ? takenAvatars().join('') : ''}` : `${st && st.run}|${st && st.step}|${st && st.phase}|${st && st.at}|${!!myAns}|${drawn()}|${isReady()}|${s.type === 'relay' ? relayKey() : s.type === 'mlt' && st.phase === 'open' && !myAns ? roster().map(([pid, p]) => pid + p.name).join() : ''}|${!!draws}|${myPts}|${myRes || ''}|${wait ? 1 : 0}|${st && st.cut ? 1 : 0}`;
+  const key = posing ? `shot|${shot.length}|${camNote}` : !joined ? `join|${joinName || ''}|${shot.length}|${camNote}|${joinName ? takenAvatars().join('') : ''}` : `${st && st.run}|${st && st.step}|${st && st.phase}|${st && st.at}|${(st && st.elves) || ""}|${!!myAns}|${drawn()}|${isReady()}|${s.type === 'relay' ? relayKey() : s.type === 'mlt' && st.phase === 'open' && !myAns ? roster().map(([pid, p]) => pid + p.name).join() : ''}|${!!draws}|${myPts}|${myRes || ''}|${wait ? 1 : 0}|${st && st.cut ? 1 : 0}`;
   const theme = joined ? themeOf(s) : 'home';
   if (document.body.dataset.theme !== theme) { document.body.dataset.theme = theme; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.body).getPropertyValue('--dark').trim(); }
   if (key !== builtKey) { builtKey = key; if (posing) buildPhoto(); else if (joined) build(s); else buildJoin(); refit(); if (posing) scrollTo(0, 0); }
@@ -223,7 +223,7 @@ function build(s) {
   let body = '';
   if (!st || s.type === 'lobby') body = waiting(`${av(myself)}<br>You’re in, ${esc(myself.name)}!`, 'The games start soon. Watch the big screen') + faceBtn();
   else if (s.type === 'menu') { const r = mine(); body = waiting('🎮<br>Next game coming up', r && r.score ? `You’re #${r.place} with ${fmt(r.score)} points` : undefined) + mineBtn(r); }
-  else if (s.type === 'intro') body = waiting(`${s.emoji}<br>${esc(s.title)}`, esc(s.line));
+  else if (s.type === 'intro') body = waiting(`${s.emoji}<br>${esc(s.title)}`, esc(introLine(s, st)));
   else if (s.type === 'board') { const r = mine(); body = waiting(r ? `📊<br>You’re #${r.place}` : '📊', r ? `${fmt(r.score)} points. Check the leaderboard on the big screen` : 'Check the leaderboard on the big screen') + mineBtn(r); }
   else if (drum()) body = waiting('<span class="drum">🥁</span>', 'Watch the big screen');
   else if (s.type === 'final') {
@@ -258,10 +258,11 @@ function build(s) {
     else if (ph === 'open') body = waiting(`${av(players[myAns.c])}<br>You voted for ${esc(votedFor(myAns, players))}`);
     else { const p = (points[s.key] || {})[me]; body = waiting(p ? `🎉<br>+${p}<br><small>You picked with the family!</small>` : myAns ? '😅<br>Not this time!' : '🗳️<br>You didn’t vote', 'See the results on the big screen'); }
   } else if (s.type === 'spy') {
-    const spy = st.spy === me, w = G.spy.words[st.pair] || ['?', '?'], word = w[(spy ? 1 : 0) ^ (st.flip ? 1 : 0)];
+    const elves = elvesOf(st), two = elves.length === 2, spy = elves.includes(me), w = G.spy.words[st.pair] || ['?', '?'], word = w[(spy ? 1 : 0) ^ (st.flip ? 1 : 0)];
     // Both roles get the same card in the same color, so a glance from the next seat gives nothing away.
-    const role = spy ? '🧝 You’re the undercover ELF' : '🎨 You’re not the elf', tip = spy ? 'Everyone else has a different word. Blend in!' : 'One person has a different word. Find them!';
-    if (ph === 'secret') body = `<div class="secret"><p class="qtext">Are you the undercover elf?</p><p class="hint">Hide your screen, then tap the card.</p>
+    const role = two ? (spy ? '🧝 You’re an ELF' : '🎨 You’re not an elf') : spy ? '🧝 You’re the undercover ELF' : '🎨 You’re not the elf';
+    const tip = two ? (spy ? 'One other elf has your word. Blend in!' : 'Two people have a different word. Find one!') : spy ? 'Everyone else has a different word. Blend in!' : 'One person has a different word. Find them!';
+    if (ph === 'secret') body = `<div class="secret"><p class="qtext">Are you ${two ? 'an' : 'the'} undercover elf?</p><p class="hint">Hide your screen, then tap the card.</p>
       <button class="flip" id="flip"><span class="front">🤫<b>Tap to look</b></span><span class="back2"><em>${role}</em><small>Your word:</small><b>${esc(word)}</b><small>${tip}</small></span></button>
       <button class="cast" id="gotit" disabled>${isReady() ? '✓ Ready. Waiting for the others…' : 'Look at your card first'}</button></div>`;
     else if (ph === 'draw' && !drawn()) body = `<div class="sketch"><div class="word"><em>${role}</em><b>${esc(word)}</b>
@@ -272,14 +273,14 @@ function build(s) {
     else if (ph === 'draw') body = waiting('🎨<br>Done!', 'Watch the big screen');
     else if (ph === 'vote' && !myAns) {
       const list = Object.entries(players).filter(([pid, p]) => p && p.name && pid !== me);
-      body = `<div class="vote"><p class="qtext">Who’s the undercover elf?</p><p class="hint">${spy ? 'It’s you! Vote for someone else.' : `The word was “${esc(word)}”.`} Tap a drawing.</p>
+      body = `<div class="vote"><p class="qtext">Who’s ${two ? 'an' : 'the'} undercover elf?</p><p class="hint">${spy ? (two ? 'You’re one! Vote for someone else.' : 'It’s you! Vote for someone else.') : `The word was “${esc(word)}”.`} Tap a drawing.</p>
         <div class="grid">${list.map(([pid, p]) => `<button class="pic${pickedSpy === pid ? ' on' : ''}" data-p="${esc(pid)}"><span class="card" data-d="${esc(pid)}"></span><span>${av(p)} ${esc(p.name)}</span></button>`).join('')}</div>
         <button class="cast" id="cast"${pickedSpy ? '' : ' disabled'}>${castLabel()}</button></div>`;
-    } else if (ph === 'vote') body = waiting(`${av(players[myAns.c])}<br>You voted for ${esc((players[myAns.c] || {}).name || '')}`, 'The elf is about to be unmasked');
+    } else if (ph === 'vote') body = waiting(`${av(players[myAns.c])}<br>You voted for ${esc((players[myAns.c] || {}).name || '')}`, two ? 'The elves are about to be unmasked' : 'The elf is about to be unmasked');
     else {
       const p = (points[k] || {})[me], sp = players[st.spy] || {};
       body = spy ? waiting(p ? `😎<br>+${fmt(p)}<br><small>You got away with it!</small>` : '🚨<br>Caught!', 'See the votes on the big screen')
-        : waiting(p ? `🎯<br>+${fmt(p)}<br><small>You found the elf!</small>` : myAns ? '😅<br>Not the elf!' : '🗳️<br>You didn’t vote', `It was ${av(sp)} ${esc(sp.name || '')}`);
+        : waiting(p ? `🎯<br>+${fmt(p)}<br><small>You found ${two ? 'an' : 'the'} elf!</small>` : myAns ? (two ? '😅<br>Not an elf!' : '😅<br>Not the elf!') : '🗳️<br>You didn’t vote', two ? `It was ${elves.map((e) => `${av(players[e] || {})} ${esc((players[e] || {}).name || '')}`).join(' and ')}` : `It was ${av(sp)} ${esc(sp.name || '')}`);
     }
   }
   el.innerHTML = header() + `<main class="body">${body}</main>`;

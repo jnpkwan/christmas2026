@@ -1,6 +1,6 @@
 // Where a player's points came from, round by round. Read only: the points are the ones already given out, so this always
 // adds up to the score on screen. The answers are only used to say why.
-import { G, esc, fmt, gamesOf, ranking, teamOf, catGroups, voteGroups, votedFor } from './common.js';
+import { G, esc, fmt, gamesOf, elvesOf, ranking, teamOf, catGroups, voteGroups, votedFor } from './common.js';
 import { av } from './faces.js';
 
 const OVER = ['reveal', 'done'];
@@ -44,7 +44,13 @@ function why(pid, s, pts, d) {
     return `Voted for ${pick}${top.length && !top.some((g) => g.items.some((i) => i.pid === pid)) ? `${/\.$/.test(pick) ? '' : '.'} Most people chose ${top.length > 2 ? 'someone else' : top.map((g) => g.name).join(' or ')}` : ''}`;
   }
   if (s.type === 'spy') {
-    const spy = m.spy;
+    const spy = m.spy, elves = elvesOf(m);
+    if (elves.length === 2) {
+      const both = elves.map(name).join(' and ');
+      if (elves.includes(pid)) return pts ? 'Was an elf, and got away!' : Object.entries(A).some(([p, v]) => p !== v.c) ? 'Was an elf, and got caught' : 'Was an elf, but nobody voted';
+      if (!mine) return 'Didn’t vote';
+      return pts ? `Found an elf, ${name(mine.c)}` : `Voted for ${name(mine.c)}. The elves were ${both}`;
+    }
     if (spy === pid) return pts ? 'Was the elf, and got away!' : Object.entries(A).some(([p, v]) => p !== v.c) ? 'Was the elf, and got caught' : 'Was the elf, but nobody voted';
     if (!mine) return 'Didn’t vote';
     return pts ? `Caught the elf, ${name(spy)}` : `Voted for ${name(mine.c)}. The elf was ${name(spy)}`;

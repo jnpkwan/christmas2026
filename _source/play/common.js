@@ -35,6 +35,9 @@ export function buildSteps() {
 
 // The drumroll: how long the big screen holds a result back. Phones wait just as long, so they never give it away.
 export const SUSPENSE = { cat: 1200, mlt: 1900, spy: 3200, final: 8200 };
+// The undercover elves of a round: one, or two when the host picks Two elves.
+export const elvesOf = (x) => [x && x.spy, x && x.spy2].filter(Boolean);
+export const introLine = (s, st) => (s.key === 'i-spy' && st && st.elves === 2 ? 'Everyone draws the same word, except two undercover elves, who have a different one. Find either elf. If you’re one of them, don’t get caught!' : s.line);
 export function holdLeft(s, st, now) {
   if (!st || st.cut || !SUSPENSE[s.type]) return 0;
   const from = s.type === 'final' ? st.at : st.phase === 'reveal' ? st.end : 0, left = from ? from + SUSPENSE[s.type] - now : 0;

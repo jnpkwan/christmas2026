@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#5C1520">
 <title>Game Night · Big Screen</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=2c333f0910">
+<link rel="stylesheet" href="theme.css?v=2b48d66ceb">
 <style>
 /* The projector. One thing to look at per screen, big enough for the back of the room.
    Color and type live in theme.css. A thin dock at the bottom is for the host. */
@@ -327,6 +327,11 @@ body[data-theme=mlt] .bar-ctl{background:rgba(255,253,248,.72);color:#4B2A25}bod
 .unmask .big{aspect-ratio:1;animation:pop .6s cubic-bezier(.34,1.56,.64,1)}
 .unmask h1{font-size:clamp(34px,min(4.4vw,8vh),90px)}
 .unmask .stamp{display:inline-block;margin-top:.6em}
+.elves{display:flex;flex-wrap:wrap;align-items:center;gap:.4em .9em;font-size:clamp(15px,1.5vw,30px);color:var(--cream)}.elves small{font-size:.8em}.elves small:empty{display:none}.elves .levels{margin-top:0;font-size:1em}.elves button:disabled{opacity:.4;cursor:default}
+.intro .elves{flex-direction:column;margin-top:4.4vh;gap:.7em}.intro .elves .levels{font-size:clamp(20px,min(2.2vw,4vh),44px)}
+.unmask .elves{margin-top:3vh}.intro.pick .big-emoji{font-size:clamp(70px,20vh,240px)}.intro.pick .elves{margin-top:3.2vh}.spyq .below{display:block;margin:.35em 0 0}
+.unmask.two{grid-template-columns:min(48vw,108vh) minmax(0,1fr);gap:3.4vw}.pair{display:grid;grid-template-columns:1fr 1fr;gap:2vw;text-align:center}.pair figure{margin:0;min-width:0}.pair figcaption{font:700 clamp(20px,2vw,40px)/1.15 var(--sans);margin-top:.7em;overflow-wrap:anywhere}.pair .stamp{margin-top:.4em;font-size:clamp(20px,2.2vw,44px)}.pair figure:nth-child(2) .big{animation-delay:.25s;animation-fill-mode:backwards}
+.unmask.two h1{font-size:clamp(28px,min(3.3vw,6vh),66px)}
 .unmask .bl{font-size:clamp(16px,1.6vw,32px)}
 
 /* welcome */
@@ -392,8 +397,8 @@ body[data-theme=mlt] .bar-ctl{background:rgba(255,253,248,.72);color:#4B2A25}bod
   <button id="next" type="button" title="Next (→ or Space)">Next ›</button>
 </div>
 <div id="gate" hidden><div><h1>Game night</h1><p>Sign in as the host to run the big screen.</p><button id="signin" type="button">Sign in with Google</button><p id="gateMsg"></p></div></div>
-<script src="content.js?v=2c333f0910"></script>
-<script src="config.js?v=2c333f0910"></script>
-<script src="js/host.js?v=2c333f0910"></script>
+<script src="content.js?v=2b48d66ceb"></script>
+<script src="config.js?v=2b48d66ceb"></script>
+<script src="js/host.js?v=2b48d66ceb"></script>
 </body>
 </html>
