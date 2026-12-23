@@ -2,7 +2,7 @@
 import { net } from './net.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
 import { PUZZLES, seeded } from './puzzles.js';
-import { santa } from './santa.js';
+import { santa, flyingHat } from './santa.js';
 import { makePanel } from './breakdown.js';
 import { makePad, linesOf, drawingSVG, readPiece, PAGE } from './draw.js';
 import { G, esc, buildSteps, holdLeft, votedFor, ranking, themeOf, teamOf, packLeg, legDone, fmt, keepAwake, watchConnection, av } from './common.js';
@@ -282,18 +282,21 @@ function live() {
 const STUN_MS = 450, LATE_MS = 300;
 const missed = (h) => { h.classList.add('miss'); setTimeout(() => h.classList.remove('miss'), STUN_MS); };
 let left = {}; // hole -> when its last Santa went down
-let ups = {}, stunned = 0; // ups = hole -> { until, hat }
+let ups = {}, stunned = 0, fakeNo = 0; // ups = hole -> { until, hat, flip }, fakeNo = how many fake-outs have popped up
+const GRACE_MS = 220; // a whack that lands just after the hat comes off still counts: the finger was already on its way
 const racing = (now) => st && cur().type === 'tap' && st.phase === 'go' && now >= st.t0 && now <= st.t0 + st.limit;
 function bindWhack(box) {
   ups = {}; rest = {}; left = {}; stunned = 0;
+  fakeNo = fakeTimes().filter((t) => net.now() > t + 400).length;
   box.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     const h = e.target.closest('.hole'), now = net.now();
     if (!h || !racing(now) || now < stunned) return;
     const m = ups[h.dataset.h];
     if (m) {
+      if (m.flip) m.hat = now < m.flip + GRACE_MS;
       const was = taps; taps = Math.max(0, taps + (m.hat ? 1 : -G.tapRace.penalty)); $('tapN').textContent = taps; delete ups[h.dataset.h]; left[h.dataset.h] = now; rest[h.dataset.h] = now + 160;
-      h.classList.remove('up'); const c = m.hat ? 'hit' : 'bad'; h.classList.add(c); setTimeout(() => h.classList.remove(c), m.hat ? 180 : 420);
+      h.classList.remove('up', 'fake'); const c = m.hat ? 'hit' : 'bad'; h.classList.add(c); setTimeout(() => h.classList.remove(c), m.hat ? 180 : 420);
       if (!m.hat && was) $('tapN').animate([{ color: '#FF9C8A', transform: 'scale(1.4)' }, { transform: 'none' }], 400);
       popSantas(box, now, +h.dataset.h);
     } else if (now - (left[h.dataset.h] || 0) > LATE_MS) { stunned = now + STUN_MS; missed(h); }
@@ -302,23 +305,30 @@ function bindWhack(box) {
 // There are always enough hats up, so the Santas with no hat never slow a good player down.
 function popSantas(box, now, justHit) {
   const v = cur().level; if (!v) return;
-  Object.keys(ups).forEach((h) => { if (now > ups[h].until) { delete ups[h]; left[h] = now; box.children[h].classList.remove('up'); } });
+  Object.keys(ups).forEach((h) => { if (now > ups[h].until) { delete ups[h]; left[h] = now; box.children[h].classList.remove('up', 'fake'); } });
+  Object.entries(ups).forEach(([h, m]) => { if (m.flip && !m.off && now >= m.flip) { m.off = true; box.children[h].firstElementChild.innerHTML = santa(false) + flyingHat; box.children[h].classList.add('bare', 'fake'); } });
+  if (now >= (fakeTimes()[fakeNo] || Infinity) && pop(box, now, justHit, { hat: true, flip: now + 420 + Math.random() * 160 })) fakeNo++;
   [[true, v.hats], [false, v.bare]].forEach(([hat, want]) => {
-    while (Object.values(ups).filter((m) => m.hat === hat).length < want) {
-      // A hole rests until its last Santa is out of sight, so a hat never turns into no hat under your finger.
-      const free = [...box.children].map((_, h) => h).filter((h) => !ups[h] && h !== justHit && now > (rest[h] || 0)); if (!free.length) return;
-      const h = free[Math.floor(Math.random() * free.length)];
-      ups[h] = { until: now + v.upMs * (1 + Math.random() * .36), hat }; rest[h] = ups[h].until + 160;
-      box.children[h].firstElementChild.innerHTML = santa(hat); box.children[h].classList.toggle('bare', !hat); box.children[h].classList.add('up');
+    while (Object.values(ups).filter((m) => m.hat === hat && !m.flip).length < want) {
+      if (!pop(box, now, justHit, { hat, until: now + v.upMs * (1 + Math.random() * .36) })) return;
     }
   });
+}
+const fakeTimes = () => ((cur().level || {}).fakes || []).map((f) => st.t0 + st.limit * f);
+function pop(box, now, justHit, m) {
+  // A hole rests until its last Santa is out of sight, so only a fake-out ever turns into no hat under your finger.
+  const free = [...box.children].map((_, h) => h).filter((h) => !ups[h] && h !== justHit && now > (rest[h] || 0)); if (!free.length) return false;
+  const h = free[Math.floor(Math.random() * free.length)], c = box.children[h];
+  if (m.flip) m.until = m.flip + 950; // long enough with no hat to see what happened
+  ups[h] = m; rest[h] = m.until + 160;
+  c.firstElementChild.innerHTML = santa(m.hat); c.classList.remove('fake'); c.classList.toggle('bare', !m.hat); c.classList.add('up'); return true;
 }
 let rest = {};
 setInterval(() => {
   const box = $('holes'); if (!box || !st) return;
   const now = net.now(), on = racing(now), toGo = st.t0 - now;
   $('tapLbl').textContent = toGo > 0 ? `Starts in ${Math.ceil(toGo / 1000)}…` : on ? `${Math.ceil((st.t0 + st.limit - now) / 1000)}s` : 'Time!';
-  if (on) popSantas(box, now); else { ups = {}; [...box.children].forEach((c) => c.classList.remove('up')); }
+  if (on) popSantas(box, now); else { ups = {}; [...box.children].forEach((c) => c.classList.remove('up', 'fake')); }
 }, 80);
 setInterval(() => {
   if (!st || cur().type !== 'tap' || st.phase !== 'go' || !tapsReady || taps === sentTaps) return;

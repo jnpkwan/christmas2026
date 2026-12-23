@@ -36,7 +36,8 @@ window.GAME = {
     levels: [
       { name: 'Easy', across: 3, hats: 2, bare: 0, upMs: 1100, rule: 'Whack every Santa you see.' },
       { name: 'Medium', across: 3, hats: 2, bare: 1, upMs: 1100, rule: 'Only whack Santas with a hat. No hat? You lose 2!' },
-      { name: 'Hard', across: 4, hats: 2, bare: 2, upMs: 700, rule: 'More holes, faster Santas. No hat? You lose 2!' }
+      // fakes = when a Santa pops up in a hat and then whips it off, as a share of the race. Everyone gets the same ones.
+      { name: 'Hard', across: 4, hats: 2, bare: 2, upMs: 700, fakes: [.5, .58, .66, .73, .79, .85, .9, .95], rule: 'No hat? You lose 2! Watch out: some Santas take off their hats.' }
     ]
   }, // points for the winner; everyone else gets a share by Santas whacked
 
