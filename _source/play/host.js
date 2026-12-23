@@ -5,7 +5,7 @@ import { net } from './net.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
 import { makeArena, makeFx, snow, flyFrom, countUp } from './motion.js';
 import { makeBoard, inkOf } from './board.js';
-import { G, esc, buildSteps, gamesOf, ranking, leaders, themeOf, fmt, catGroups, voteGroups, keepAwake, watchConnection, av } from './common.js';
+import { G, esc, buildSteps, gamesOf, ranking, leaders, themeOf, teamOf, legDone, fmt, catGroups, voteGroups, keepAwake, watchConnection, av } from './common.js';
 
 const $ = (id) => document.getElementById(id);
 const steps = buildSteps(), games = gamesOf(steps);
@@ -13,6 +13,7 @@ const MENU = steps.findIndex((s) => s.type === 'menu'), FINAL = steps.length - 1
 const demo = !net.live || /[?&]demo\b/.test(location.search);
 
 let st = null, players = {}, points = {}, ans = {}, taps = {}, draws = {}, catfix = {}, meta = {};
+let relay = null; // Reindeer Relay: { order: { team: [player per leg] }, words, now: { team: { leg, pid, at, done, place } } }
 let picked = new Set(); // answer groups the host has selected to merge
 let builtKey = '', user = null, bots = false, firstCheck = false, chipSig = '', menuSig = '';
 
@@ -30,7 +31,7 @@ const joined = () => Object.entries(players).filter(([, p]) => p && p.name).sort
 const ansKey = () => cur().key;
 
 // After the projector reloads, nothing moves or scores until everything has arrived.
-const arrived = new Set(), ready = () => arrived.size >= 7;
+const arrived = new Set(), ready = () => arrived.size >= 8;
 
 /* ---------- moving the game along ---------- */
 const played = (k) => [points[k], ans[k], taps[k]].some((o) => o && Object.keys(o).length);
@@ -43,11 +44,12 @@ function open(i, fresh, shared) {
   if (i === FINAL && !shared && leaders(players, points).length > 1) return startTie();
   const s = steps[i], k = s.key, now = net.now();
   const base = { step: i, v: VERSION, run: (st && st.run) || newRun(), phase: 'show', t0: now, limit: 0, at: now };
-  if (['tap', 'mlt', 'cat', 'spy'].includes(s.type)) {
-    if (!fresh && played(k)) return net.set('state', Object.assign(base, { phase: s.type === 'tap' ? 'done' : 'reveal' }, meta[k] || {}));
+  if (['tap', 'mlt', 'cat', 'spy', 'relay'].includes(s.type)) {
+    if (!fresh && played(k)) return net.set('state', Object.assign(base, { phase: ['tap', 'relay'].includes(s.type) ? 'done' : 'reveal' }, meta[k] || {}));
     wipe(k);
   }
   let m = null;
+  if (s.type === 'relay') { net.remove('relay'); Object.assign(base, { phase: 'teams' }); }
   if (s.type === 'tap') Object.assign(base, { phase: 'ready' });
   if (s.type === 'mlt') Object.assign(base, { phase: 'open', limit: G.mostLikely.seconds * 1000 });
   if (s.type === 'cat') { m = { letter: s.letter }; Object.assign(base, { phase: 'open', limit: G.categories.seconds * 1000 }); }
@@ -76,6 +78,8 @@ function next() {
   const s = cur(), ph = st.phase, now = net.now();
   if (s.type === 'tap' && ph === 'ready') return net.update('state', { phase: 'go', t0: now + 3500, limit: (s.tie ? G.tapRace.tieSeconds : G.tapRace.seconds) * 1000 });
   if (s.type === 'tap' && ph === 'go') return finishTap();
+  if (s.type === 'relay' && ph === 'teams') return startRelay();
+  if (s.type === 'relay' && ph === 'go') return finishRelay();
   if (s.type === 'mlt' && ph === 'open') return reveal();
   if (s.type === 'cat' && ph === 'open') return revealCat();
   if (s.type === 'spy' && ph === 'secret') return startDraw();
@@ -105,7 +109,7 @@ function startGame(g) {
 function toMenu() {
   if (!st || cur().type === 'menu') return;
   const s = cur(), g = s.type !== 'board' && s.type !== 'intro' && games.find((x) => x.id === s.game);
-  const cutShort = ['ready', 'go', 'open', 'secret', 'draw', 'vote'].includes(st.phase);
+  const cutShort = ['teams', 'ready', 'go', 'open', 'secret', 'draw', 'vote'].includes(st.phase);
   const n = g ? progress(g) - (cutShort && played(s.key) ? 1 : 0) : 0;
   if (cutShort && !s.tie) wipe(s.key);
   open(n > 0 ? steps.findIndex((x) => x.type === 'board' && x.game === g.id) : MENU);
@@ -120,7 +124,7 @@ function drawMenu() {
   const box = $('picker'); if (!box) return;
   box.innerHTML = games.map((g, i) => {
     const n = progress(g), all = g.rounds.length, done = n >= all;
-    const tag = armedGame === g.id ? 'Tap again to replay. This clears its scores.' : done ? '✓ Played' : n ? `${n} of ${all} rounds played. Carry on` : `${all} rounds`;
+    const tag = armedGame === g.id ? 'Tap again to replay. This clears its scores.' : done ? '✓ Played' : n ? `${n} of ${all} rounds played. Carry on` : `${all} round${all === 1 ? '' : 's'}`;
     return `<button class="game t-${g.id}${done ? ' done' : ''}${armedGame === g.id ? ' armed' : ''}" data-game="${g.id}" type="button"><span class="ge">${g.emoji}</span><span><b>${esc(g.title)}</b><small>${tag}</small></span><kbd>${i + 1}</kbd></button>`;
   }).join('');
 }
@@ -219,6 +223,7 @@ setInterval(() => {
   // Phones send lines as they're drawn; the extra moment lets the last one arrive.
   if (s.type === 'spy' && st.phase === 'draw' && (now > st.t0 + st.limit + 1500 || (n && doneCount() >= n))) startVote();
   if (s.type === 'spy' && st.phase === 'vote' && (left <= 0 || (n && alive >= n))) reveal();
+  if (s.type === 'relay' && st.phase === 'go') { tickRelay(); if (now > st.t0 + st.limit) finishRelay(); }
   if (s.type === 'spy' && board) tickSpy(now);
   if (bots) botTick(s, now);
 }, 250);
@@ -236,7 +241,7 @@ function render() {
   if (!user) return;
   const s = cur();
   followDrawing(st && s.type === 'spy' ? `${s.key}` : '');
-  const key = st ? `${st.run}|${st.step}|${st.phase}|${st.at || 0}|${s.type === 'tap' && st.phase === 'ready' ? racers().length : ''}` : 'none';
+  const key = st ? `${st.run}|${st.step}|${st.phase}|${st.at || 0}|${s.type === 'tap' && st.phase === 'ready' ? racers().length : s.type === 'relay' && st.phase !== 'teams' ? Object.keys((relay && relay.now) || {}).join() : ''}` : 'none';
   if (key !== builtKey) { builtKey = key; build(s); }
   live(s);
   $('where').textContent = where(s);
@@ -248,6 +253,7 @@ function where(s) {
   if (s.type === 'menu') return 'Pick a game';
   if (s.type === 'intro') return s.title;
   if (s.tie) return 'Tiebreaker';
+  if (s.type === 'relay') return 'Reindeer Relay';
   if (s.type === 'tap') return `Tap Race · ${s.level.name}`;
   if (s.type === 'spy') return `Spy · ${s.n} of ${s.of}`;
   if (s.type === 'mlt') return `Most Likely To · ${s.n} of ${s.of}`;
@@ -286,6 +292,8 @@ function build(s) {
     if (ph === 'ready') el.querySelector('.race').insertAdjacentHTML('beforeend', `<div class="levels">${s.tie ? '<span>Tied for first! One race decides it. Press Next to start.</span><button type="button" data-share>🤝 Share the crown</button>'
       : `<span>Press Next to start, or pick a level:</span>${steps.map((x, i) => (x.type === 'tap' && !x.tie ? `<button type="button" data-level="${i}" class="${x === s ? 'on' : ''}">${played(x.key) && x !== s ? '✓ ' : ''}${esc(x.level.name)}</button>` : '')).join('')}`}</div>`);
     if (ph === 'done') showRaceResult();
+  } else if (s.type === 'relay') {
+    buildRelay(el, ph);
   } else if (s.type === 'mlt') {
     el.innerHTML = ph === 'open' ? `<div class="q live"><p class="eyebrow">Most Likely To · Round ${s.n} <span class="tally"><b id="inCount">0</b> voted</span></p><h1 class="prompt">${esc(s.prompt)}</h1><div class="arena" id="arena"></div></div>`
       : `<div class="q live"><p class="eyebrow">Most Likely To · Round ${s.n}</p><h1 class="prompt">${esc(s.prompt)}</h1><div class="piles" id="piles"></div><p class="hint">Tap two piles if they’re the same person · Tap a word to pull it out</p></div>`;
@@ -389,9 +397,11 @@ function live(s) {
   if ($('arena') && s.type === 'mlt') arena.set($('arena'), Object.entries(ans[s.key] || {}).filter(([pid, v]) => players[pid] && v && v.c)
     .map(([pid, v]) => ({ id: pid, cls: 'pill word', html: `<b>${showLive ? esc(String(v.c).slice(0, 40)) : '…'}</b>` })));
   if ($('arena') && s.type === 'spy') arena.set($('arena'), Object.entries(draws[s.key] || {}).filter(([pid, v]) => players[pid] && v && v.ready).map(([pid]) => ({ id: pid, cls: 'pill', html: `<i>${av(players[pid])}</i><b>${esc(players[pid].name)}</b>` })));
+  if (s.type === 'relay' && st.phase === 'teams') drawTeams();
+  if (s.type === 'relay' && relay) placeSleighs();
   if (s.type === 'spy') legend();
   $('games').textContent = s.game && s.type !== 'board' && s.type !== 'intro' ? '🏁 End game' : '🎮 Games';
-  $('again').hidden = !(st && !s.tie && ['cat', 'mlt', 'spy', 'tap'].includes(s.type) && ['reveal', 'done'].includes(st.phase));
+  $('again').hidden = !(st && !s.tie && ['cat', 'mlt', 'spy', 'tap', 'relay'].includes(s.type) && ['reveal', 'done'].includes(st.phase));
   $('peek').hidden = !(st && ['cat', 'mlt'].includes(s.type) && st.phase === 'open');
   if (st && st.phase === 'reveal' && fixSig(s) !== chipSig) { if (s.type === 'cat') drawChips(s); if (s.type === 'mlt') drawPiles(); }
 }
@@ -494,6 +504,99 @@ function showRaceResult() {
   $('raceMsg').innerHTML = w.length ? `${w.slice(0, 3).map((r) => `${av(r.p)} <b>${esc(r.p.name)}</b>`).join(' & ')} win${w.length > 1 ? '' : 's'}!` : 'Nobody whacked a mole!';
 }
 
+/* ---------- reindeer relay ---------- */
+const RL = G.relay;
+const squad = (t) => joined().filter(([, p]) => teamOf(p) === t);
+function startRelay() {
+  const order = {}, now = {}, words = {}, W = RL.words.slice().sort(() => Math.random() - .5), t0 = net.now() + 4000;
+  RL.teams.forEach((_, t) => {
+    const L = squad(t).map(([pid]) => pid).sort(() => Math.random() - .5); if (!L.length) return;
+    // Five legs for every team. A short team has someone go twice.
+    order[t] = RL.legs.map((_x, i) => L[i % L.length]); words[t] = W[t % W.length]; now[t] = { leg: 0, pid: order[t][0], at: t0 };
+  });
+  if (!Object.keys(order).length) return;
+  net.remove('tap/relay'); relay = { id: newRun(), order, words, now };
+  net.set('relay', relay); return net.update('state', { phase: 'go', t0, limit: RL.maxSeconds * 1000 });
+}
+// The referee: when a runner finishes a leg, the baton moves to the next phone.
+function tickRelay() {
+  if (!user || !ready() || !st || cur().type !== 'relay' || st.phase !== 'go' || !relay || !relay.now) return;
+  const t = taps.relay || {};
+  Object.entries(relay.now).forEach(([k, b]) => {
+    if (b.done) return;
+    if (!players[b.pid]) return passBaton(k); // the runner left
+    if (legDone(t[b.pid], b.leg) < RL.legs[b.leg].need) return;
+    const leg = b.leg + 1;
+    if (leg < RL.legs.length) { relay.now[k] = { leg, pid: relay.order[k][leg], at: net.now() }; boomLane(k, 14); }
+    else { relay.now[k] = { leg, pid: b.pid, at: net.now(), done: true, place: Object.values(relay.now).filter((x) => x.done).length + 1 }; boomLane(k, 70); }
+    net.set(`relay/now/${k}`, relay.now[k]);
+  });
+  placeSleighs();
+  if (Object.values(relay.now).every((b) => b.done)) finishRelay();
+}
+// Give the same leg to the next teammate who's here (phone died, runner froze).
+function passBaton(k) {
+  const b = relay && relay.now[k]; if (!b || b.done || st.phase !== 'go') return;
+  const L = squad(+k).map(([pid]) => pid), i = L.indexOf(b.pid), pid = L[(i + 1) % L.length];
+  if (!pid) { if (!players[b.pid]) { delete relay.now[k]; net.remove(`relay/now/${k}`); } return; }
+  if (pid === b.pid) return;
+  net.remove(`tap/relay/${pid}`); if (taps.relay) delete taps.relay[pid];
+  relay.now[k] = { leg: b.leg, pid, at: net.now() }; net.set(`relay/now/${k}`, relay.now[k]); placeSleighs();
+}
+const howFar = (k) => { const b = relay.now[k]; return b.done ? RL.legs.length : b.leg + Math.min(1, legDone((taps.relay || {})[b.pid], b.leg) / RL.legs[b.leg].need); };
+function finishRelay() {
+  if (st.phase !== 'go') return;
+  // Sleighs that didn't make it home are placed by how far they got.
+  const L = Object.keys((relay && relay.now) || {}).sort((a, b) => (relay.now[a].place || 99) - (relay.now[b].place || 99) || howFar(b) - howFar(a)), pts = {};
+  L.forEach((k, i) => { relay.now[k].place = i + 1; squad(+k).forEach(([pid]) => { if (howFar(k) > 0 && RL.points[i]) pts[pid] = RL.points[i]; }); });
+  net.set('relay/now', L.length ? relay.now : null); net.set('points/relay', Object.keys(pts).length ? pts : null);
+  net.update('state', { phase: 'done' });
+}
+let teamSig = '';
+function buildRelay(el, ph) {
+  if (ph === 'teams') {
+    teamSig = ''; el.innerHTML = `<div class="q live"><p class="eyebrow">Reindeer Relay</p><h1 class="prompt">Find your team!</h1><p class="lede">Wrong team? Change it on your phone. Press Next when everyone’s set.</p><div class="squads" id="squads"></div></div>`;
+    drawTeams(); return;
+  }
+  const L = Object.keys((relay && relay.now) || {});
+  el.innerHTML = `<div class="relay"><div class="race-head"><h2>Reindeer Relay</h2><p class="race-msg" id="raceMsg"></p><div class="count" id="count"></div></div>
+    <div class="sleighs" style="--rows:${L.length || 1}">${L.map((k) => `<div class="sl" id="sl-${k}" style="--c:${RL.teams[k].color}"><div class="sn"><b>${esc(RL.teams[k].name)}</b><button type="button" data-pass="${k}" title="Pass the baton to the next teammate"></button></div>
+      <div class="snowway">${RL.legs.map((x, i) => `<i style="left:${((i + 1) / RL.legs.length) * 100}%">${x.icon}</i>`).join('')}<div class="srun"><span class="sleigh"><em></em><u>🛷</u><u>🦌</u></span></div></div><span class="lt"></span></div>`).join('')}</div>
+    <p class="hint">Runner stuck? Tap their name to pass the baton on.</p></div>`;
+  placeSleighs();
+  if (ph === 'done') setTimeout(() => L.filter((k) => relay && relay.now && relay.now[k] && relay.now[k].place === 1).forEach((k) => boomLane(k, 90)), 400);
+}
+// Tap a name to move that person to the next team.
+function drawTeams() {
+  const box = $('squads'); if (!box) return;
+  const col = (t, name, color) => { const L = squad(t); return (t !== null && t >= 0) || L.length ? `<div class="squad" style="--c:${color}"><b>${name}</b>${L.map(([pid, p]) => `<button type="button" data-move="${esc(pid)}">${av(p)} ${esc(p.name)}</button>`).join('') || '<small>Nobody yet</small>'}</div>` : ''; };
+  const h = RL.teams.map((t, i) => col(i, esc(t.name), t.color)).join('') + col(null, 'Pick a team!', '#E2B86B') + col(-1, 'Watching', '#B0A798');
+  if (h !== teamSig) { teamSig = h; box.innerHTML = h; }
+}
+function placeSleighs() {
+  if (!relay || !relay.now || !document.querySelector('.sleighs')) return;
+  const now = net.now(), toGo = st.t0 - now;
+  Object.entries(relay.now).forEach(([k, b]) => {
+    const e = $(`sl-${k}`); if (!e) return;
+    const p = players[b.pid] || {}, leg = RL.legs[b.leg], idle = st.phase === 'go' && !b.done && toGo < 0 && now - Math.max(b.at, (e._n === howFar(k) && e._t) || 0) > 9000;
+    if (e._n !== howFar(k)) { e._n = howFar(k); e._t = now; }
+    e.querySelector('.sleigh').style.left = `${(howFar(k) / RL.legs.length) * 100}%`;
+    const who = b.done ? 'Home!' : `${av(p)} ${p.name || ''} · ${leg.icon}`; const q = e.querySelector('.sn button'); if (q.textContent !== who) { q.textContent = who; if (!b.done) q.animate([{ transform: 'scale(1.3)' }, { transform: 'none' }], 450); }
+    const face = b.done ? '🎉' : p.av || '🎄'; if (e.querySelector('em').textContent !== face) e.querySelector('em').textContent = face;
+    e.classList.toggle('idle', idle); e.classList.toggle('moving', st.phase === 'go' && toGo < 0 && !b.done && now - (e._t || 0) < 900); e.classList.toggle('won', b.place === 1);
+    e.querySelector('.lt').textContent = b.place ? ['🥇', '🥈', '🥉'][b.place - 1] || `#${b.place}` : '';
+  });
+  const L = Object.keys(relay.now).sort((a, b) => (relay.now[a].place || 99) - (relay.now[b].place || 99) || howFar(b) - howFar(a)), m = $('raceMsg'), first = L[0];
+  $('count').textContent = st.phase === 'go' && toGo > 0 ? Math.ceil(toGo / 1000) : '';
+  if (m && first) m.textContent = st.phase === 'done' ? `${RL.teams[first].name} wins! +${RL.points[0]} each` : toGo > 0 ? 'Runners ready…' : relay.now[first].done ? `${RL.teams[first].name} is home!` : howFar(first) > 0 ? `${RL.teams[first].name} leads` : 'GO!';
+}
+function boomLane(k, n) { const e = document.querySelector(`#sl-${k} .sleigh`); if (!e) return; const r = e.getBoundingClientRect(); fx.burst(r.right, r.top + r.height / 2, n, n > 40 ? 1.8 : 1); }
+document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('[data-pass],[data-move]'); if (!b || !st) return; b.blur();
+  if (b.dataset.pass) return passBaton(b.dataset.pass);
+  const p = players[b.dataset.move], t = teamOf(p), n = RL.teams.length; if (p) net.set(`players/${b.dataset.move}/rt`, t === null ? 0 : t + 1 >= n ? -1 : t + 1);
+});
+
 // A burst from the middle of something on screen.
 function boom(sel, n = 40, power = 1.5) { const e = document.querySelector(sel); if (!e) return; const r = e.getBoundingClientRect(); fx.burst(r.left + r.width / 2, r.top + r.height / 2, n, power); }
 
@@ -516,7 +619,7 @@ const BOT_TYPOS = [(n) => n, (n) => n.toLowerCase(), (n) => n.slice(0, 2) + n.sl
 function botIds() { return Object.keys(players).filter((p) => p.startsWith('bot-')); }
 const BOT_NAMES = ['Ana', 'Ben', 'Carla', 'Dino', 'Ella', 'Franco', 'Gia', 'Hans', 'Iris', 'Jojo', 'Kaye', 'Leo', 'Mia', 'Nico', 'Olive', 'Paolo', 'Rica', 'Sam', 'Tina', 'Vince'];
 function addBots() {
-  const up = {}; BOT_NAMES.forEach((name, i) => { up[`bot-${i}`] = { name, team: 'solo', av: G.avatars[i % G.avatars.length], at: net.now() + i }; });
+  const up = {}; BOT_NAMES.forEach((name, i) => { up[`bot-${i}`] = { name, team: 'solo', av: G.avatars[i % G.avatars.length], at: net.now() + i, rt: i % G.relay.teams.length }; });
   net.update('players', up); bots = true; $('bots').textContent = 'Pretend players: on';
 }
 const botMem = {};
@@ -551,6 +654,10 @@ function botTick(s, now) {
       const m = (botMem[s.key + st.at] = botMem[s.key + st.at] || {});
       m[pid] = (m[pid] || 0) + (seed * .35 + .2);
     }
+  });
+  if (s.type === 'relay' && st.phase === 'go' && now > st.t0 && relay && relay.now) Object.values(relay.now).forEach((b) => {
+    if (b.done || !b.pid.startsWith('bot-')) return;
+    const m = (botMem[relay.id] = botMem[relay.id] || {}), q = `${b.pid}|${b.leg}`; m[q] = (m[q] || 0) + RL.legs[b.leg].need * (.02 + Math.random() * .05); net.set(`tap/relay/${b.pid}`, b.leg * 80 + Math.min(79, Math.floor(m[q])));
   });
   if (s.type === 'tap' && st.phase === 'go' && now >= st.t0 && now <= st.t0 + st.limit + 300) {
     const m = botMem[s.key + st.at] || {}; const up = {}; Object.entries(m).forEach(([pid, v]) => { up[pid] = Math.floor(v); }); net.update(`tap/${s.key}`, up);
@@ -634,7 +741,7 @@ $('signin').onclick = () => signIn().catch((e) => { $('gateMsg').textContent = e
 
 /* ---------- data (subscribed last, so everything above is ready) ---------- */
 keepAwake(); watchConnection(net); noZoom();
-stayFresh(() => !!st && cur().type === 'tap' && st.phase === 'go');
+stayFresh(() => !!st && ['tap', 'relay'].includes(cur().type) && st.phase === 'go');
 // Tell the phones which version this screen runs, and point out phones that are behind.
 setInterval(() => {
   if (!user || !st || !ready()) return;
@@ -647,5 +754,6 @@ net.on('players', (v) => { arrived.add('players'); players = v || {}; schedule()
 net.on('points', (v) => { arrived.add('points'); points = v || {}; schedule(); });
 net.on('ans', (v) => { arrived.add('ans'); ans = v || {}; rescore(); schedule(); });
 net.on('meta', (v) => { arrived.add('meta'); meta = v || {}; });
-net.on('tap', (v) => { arrived.add('tap'); taps = v || {}; });
+net.on('tap', (v) => { arrived.add('tap'); taps = v || {}; tickRelay(); });
+net.on('relay', (v) => { arrived.add('relay'); relay = v; schedule(); });
 net.on('catfix', (v) => { arrived.add('catfix'); catfix = v || {}; schedule(); });

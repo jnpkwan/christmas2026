@@ -2,7 +2,7 @@
 import { net } from './net.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
 import { makeBoard, inkOf, readPiece, PAGE } from './board.js';
-import { G, esc, buildSteps, ranking, themeOf, fmt, keepAwake, watchConnection, av } from './common.js';
+import { G, esc, buildSteps, ranking, themeOf, teamOf, packLeg, legDone, fmt, keepAwake, watchConnection, av } from './common.js';
 
 const $ = (id) => document.getElementById(id);
 const steps = buildSteps();
@@ -12,6 +12,7 @@ const me = forced ? 'p' + forced : (() => { try { let id = localStorage.getItem(
 let st = null, myself = null, points = {}, players = {}, myAns = null, draws = null;
 let joinName = null, builtKey = '', offs = [], myRes = null;
 let taps = 0, sentTaps = 0, tapsReady = false;
+let relay = null, lap = null; // Relay: who has each baton, and my challenge { leg, n }
 let board = null, pen = null, pickedSpy = null; // Spy: the shared canvas, my line in progress, and who I'm about to vote for
 
 
@@ -33,6 +34,8 @@ function watchKeys() {
   if (s.type === 'cat') offs.push(net.on(`catres/${k}/${me}`, (v) => { myRes = v; render(); }));
   // A refresh mid-race keeps the count.
   if (s.type === 'tap') offs.push(net.on(`tap/${k}/${me}`, (v) => { if (!tapsReady) { tapsReady = true; taps += +v || 0; render(); if ($('tapN')) $('tapN').textContent = taps; } }));
+  lap = null; saved = null;
+  if (s.type === 'relay') { offs.push(net.on('relay', (v) => { relay = v; render(); })); offs.push(net.on(`tap/${k}/${me}`, (v) => { const first = saved === null; saved = +v || 0; if (first) { builtKey = ''; render(); } })); }
   if (s.type === 'spy') offs.push(net.slow(`draw/${k}`, (v) => { draws = v || {}; render(); if (board) board.sync(draws, players); }, 120));
 }
 
@@ -41,7 +44,7 @@ function render() {
   const s = cur();
   const joined = !!(myself && myself.name);
   const myPts = st ? (points[ansKey()] || {})[me] || 0 : 0;
-  const key = !joined ? `join|${joinName || ''}|${joinName ? takenAvatars().join('') : ''}` : `${st && st.run}|${st && st.step}|${st && st.phase}|${st && st.at}|${!!myAns}|${drawn()}|${isReady()}|${!!draws}|${myPts}|${myRes || ''}`;
+  const key = !joined ? `join|${joinName || ''}|${joinName ? takenAvatars().join('') : ''}` : `${st && st.run}|${st && st.step}|${st && st.phase}|${st && st.at}|${!!myAns}|${drawn()}|${isReady()}|${s.type === 'relay' ? relayKey() : ''}|${!!draws}|${myPts}|${myRes || ''}`;
   const theme = joined ? themeOf(s) : 'home';
   if (document.body.dataset.theme !== theme) { document.body.dataset.theme = theme; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.body).getPropertyValue('--dark').trim(); }
   if (key !== builtKey) { builtKey = key; joined ? build(s) : buildJoin(); }
@@ -112,6 +115,8 @@ function build(s) {
     else if (ph === 'go') body = `<div class="whack"><div class="wh"><span id="tapLbl">Get ready…</span><b id="tapN">${taps}</b></div>
       <div class="holes" id="holes" style="--across:${v.across}">${Array.from({ length: n }, (_, i) => `<button class="hole" data-h="${i}" aria-label="Hole ${i + 1}"><span class="mole">${mole(true)}</span></button>`).join('')}</div>${v.bare ? '<p class="hint mid">No hat? Don’t whack!</p>' : ''}</div>`;
     else body = waiting(`${av(myself)}<br>${taps} point${taps === 1 ? '' : 's'} in the race!`, myPts && !s.tie ? `+${fmt(myPts)} to your score. See who won on the big screen 👀` : 'See who won on the big screen 👀');
+  } else if (s.type === 'relay') {
+    body = relayBody(ph);
   } else if (s.type === 'cat') {
     if (ph === 'open' && !myAns) body = `<div class="write cat"><p class="qtext">${esc(s.prompt)}</p><div class="letter">${esc(st.letter || '')}</div>
       <form id="catf"><input id="catt" maxlength="40" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" placeholder="Starts with ${esc(st.letter || '')}…" enterkeyhint="send"><button>Send</button></form>
@@ -159,6 +164,7 @@ function build(s) {
   shown = $('myPts') ? standing() : '';
   if ($('holes')) bindWhack($('holes'));
   if ($('flip')) bindSecret();
+  if (s.type === 'relay') bindRelay();
   board = null;
   if ($('pad')) bindPad();
   if ($('view')) { board = makeBoard($('view'), { rider: 84 }); if (draws) board.sync(draws, players); board.show(pickedSpy); }
@@ -233,6 +239,74 @@ setInterval(() => {
   sentTaps = taps; net.set(`tap/${cur().key}/${me}`, taps);
 }, 250);
 
+/* ---------- reindeer relay ---------- */
+const RL = G.relay;
+let saved = null, relaySent = 0; // saved = my progress as the database has it; null until it arrives
+const myTeam = () => teamOf(myself), holding = () => { const t = myTeam(), b = relay && relay.now && relay.now[t]; return b && !b.done ? b : null; };
+const passed = () => !!(lap && lap.n >= RL.legs[lap.leg].need);
+function relayKey() { const b = holding(); return `${myTeam()}|${b ? `${b.leg}|${b.pid}` : (relay && relay.now && relay.now[myTeam()] || {}).place || ''}|${passed()}|${(relay || {}).id || ''}`; }
+function relayBody(ph) {
+  const t = myTeam(), T = RL.teams[t], nm = (pid) => `${av(players[pid])} ${esc((players[pid] || {}).name || '')}`;
+  if (ph === 'teams') {
+    return `<div class="vote"><p class="qtext">${T ? `You’re on ${esc(T.name)}!` : t === -1 ? 'You’re sitting this one out.' : 'Which team are you on?'}</p>${T ? '<p class="hint">Wrong team? Tap the right one.</p>' : ''}
+      <div class="teams">${RL.teams.map((x, i) => `<button class="team${i === t ? ' on' : ''}" data-t="${i}" style="--c:${x.color}"><b>${esc(x.name)}</b><small>${x.who.map(esc).join(', ')}</small></button>`).join('')}<button class="team${t === -1 ? ' on' : ''}" data-t="-1" style="--c:#B0A798"><b>Just watching</b></button></div></div>`;
+  }
+  if (ph === 'done') { const p = relay && relay.now && relay.now[t] && relay.now[t].place, v = (points.relay || {})[me]; return T && p ? waiting(`${['🥇', '🥈', '🥉'][p - 1] || '🛷'}<br>${esc(T.name)} finished #${p}!`, v ? `+${fmt(v)} for everyone on your team` : undefined) : waiting('🛷<br>What a race!'); }
+  const b = holding(), order = (relay && relay.order && relay.order[t]) || [];
+  if (!T || !relay || !order.length) return waiting('🛷<br>The sleighs are off!', 'Pick a team and cheer 📣');
+  if (!b) return waiting(`🎉<br>${esc(T.name)} is home!`, 'Watch the others race for it 👀');
+  if (b.pid !== me || (lap && lap.leg === b.leg && passed())) {
+    const next = order[b.leg + 1] === me && b.pid !== me;
+    return waiting(next ? '⚠️<br>You’re next!' : b.pid === me ? '✅<br>Baton passed!' : `📣<br>Scream for ${nm(b.pid)}!`, next ? `Get ready: ${esc(RL.legs[b.leg + 1].say)}` : b.pid === me ? 'Now scream for your team!' : esc(RL.legs[b.leg].say));
+  }
+  if (saved === null) return waiting('🛷');
+  const leg = RL.legs[b.leg];
+  if (!lap || lap.leg !== b.leg || lap.id !== relay.id) lap = { leg: b.leg, id: relay.id, n: legDone(saved, b.leg) };
+  const dots = `<div class="wh"><span id="lapSay">${esc(leg.say)}</span><b id="lapN">${lap.n}/${leg.need}</b></div>`;
+  if (leg.do === 'whack') return `<div class="whack go">${dots}<div class="holes" id="lapBox">${Array.from({ length: 9 }, () => `<button class="hole"><span class="mole">${mole(true)}</span></button>`).join('')}</div></div>`;
+  if (leg.do === 'mash') return `<div class="whack go">${dots}<button class="mash" id="lapBox"><span>🦌</span><b>TAP!</b></button></div>`;
+  if (leg.do === 'word') { const w = (relay.words || {})[t] || RL.words[0]; if (!lap.tiles) lap.tiles = shuffle(w); return `<div class="whack go">${dots}<div class="slots">${[...w].map((c, i) => `<i>${i < lap.n ? c : ''}</i>`).join('')}</div><p class="hint mid">A Christmas word. Tap the letters in order.</p><div class="tiles" id="lapBox">${lap.tiles.map((x) => `<button data-c="${x.c}" data-i="${x.i}"${x.i < lap.n ? ' disabled' : ''}>${x.c}</button>`).join('')}</div></div>`; }
+  if (!lap.tiles) lap.tiles = mix([...Array(12).keys()]);
+  return `<div class="whack go">${dots}<div class="balls" id="lapBox">${lap.tiles.map((x) => (x < leg.need ? `<button data-o="${x}" class="b${x % 4}${x < lap.n ? ' gone' : ''}">${x + 1}</button>` : '<span></span>')).join('')}</div></div>`;
+}
+const mix = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function shuffle(w) { const L = [...w].map((c, i) => ({ c, i })); let m; do m = mix(L.slice()); while (m.map((x) => x.c).join('') === w); return m; }
+function bindRelay() {
+  document.querySelectorAll('.team').forEach((b) => (b.onclick = () => net.set(`players/${me}/rt`, +b.dataset.t)));
+  const box = $('lapBox'); if (!box) return;
+  const leg = RL.legs[lap.leg], mineNow = lap, started = () => net.now() >= st.t0;
+  if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate(200);
+  const forward = () => {
+    mineNow.n++; $('lapN').textContent = `${mineNow.n}/${leg.need}`;
+    if (mineNow.n >= leg.need || Date.now() - relaySent > 140) sendLap(mineNow);
+    if (mineNow.n >= leg.need) render();
+  };
+  const no = (e) => { e.classList.add('no'); setTimeout(() => e.classList.remove('no'), 350); };
+  if (leg.do === 'whack') {
+    const up = {}; mineNow.pop = (just) => {
+      const now = Date.now(); Object.keys(up).forEach((h) => { if (now > up[h]) { delete up[h]; box.children[h].classList.remove('up'); } });
+      while (Object.keys(up).length < 2) { const f = [0, 1, 2, 3, 4, 5, 6, 7, 8].filter((h) => !up[h] && h !== just), h = f[Math.floor(Math.random() * f.length)]; up[h] = now + 1300; box.children[h].classList.add('up'); }
+    };
+    let stun = 0;
+    box.addEventListener('pointerdown', (e) => { e.preventDefault(); const h = e.target.closest('.hole'); if (!h || !started() || Date.now() < stun) return; const i = [...box.children].indexOf(h);
+      if (up[i]) { delete up[i]; h.classList.remove('up'); h.classList.add('hit'); setTimeout(() => h.classList.remove('hit'), 180); forward(); mineNow.pop(i); } else { stun = Date.now() + STUN_MS; box.classList.add('stun'); setTimeout(() => box.classList.remove('stun'), STUN_MS); } });
+  } else if (leg.do === 'mash') box.addEventListener('pointerdown', (e) => { e.preventDefault(); if (!started() || mineNow.n >= leg.need) return; box.animate([{ transform: 'scale(.93)' }, { transform: 'none' }], 120); forward(); });
+  else if (leg.do === 'word') {
+    const w = [...((relay.words || {})[myTeam()] || RL.words[0])];
+    box.addEventListener('pointerdown', (e) => { e.preventDefault(); const b = e.target.closest('button'); if (!b || b.disabled || !started()) return;
+      if (b.dataset.c === w[mineNow.n]) { b.disabled = true; document.querySelectorAll('.slots i')[mineNow.n].textContent = b.dataset.c; mineNow.at = Date.now(); forward(); } else no(b); });
+    // Nobody gets stuck: after a while the next letter lights up.
+    mineNow.at = Date.now(); mineNow.pop = () => { if (Date.now() - mineNow.at > 7000 && started()) { const b = [...box.children].find((q) => !q.disabled && q.dataset.c === w[mineNow.n]); if (b) b.classList.add('tip'); } };
+  } else box.addEventListener('pointerdown', (e) => { e.preventDefault(); const b = e.target.closest('button'); if (!b || !started() || b.classList.contains('gone')) return; if (+b.dataset.o === mineNow.n) { b.classList.add('gone'); forward(); } else no(b); });
+}
+function sendLap(l) { relaySent = Date.now(); l.sent = l.n; net.set(`tap/relay/${me}`, packLeg(l.leg, l.n)); }
+setInterval(() => {
+  if (!lap || !st || cur().type !== 'relay' || st.phase !== 'go' || !$('lapBox')) return;
+  const wait = st.t0 - net.now(); $('lapSay').textContent = wait > 0 ? `Starts in ${Math.ceil(wait / 1000)}…` : RL.legs[lap.leg].say;
+  if (lap.pop && wait <= 0) lap.pop();
+  if (lap.n !== (lap.sent || 0) && Date.now() - relaySent > 140) sendLap(lap);
+}, 100);
+
 /* ---------- spy: look at your card before anyone draws ---------- */
 function bindSecret() {
   const f = $('flip'), go = $('gotit'), done = isReady();
@@ -293,7 +367,7 @@ function confirmLeave() { if (Date.now() - leaveArmed < 2500) return true; leave
 
 /* ---------- data (subscribed last, so everything above is ready) ---------- */
 keepAwake(); watchConnection(net); noZoom();
-stayFresh(() => !!st && cur().type === 'tap' && st.phase === 'go');
+stayFresh(() => !!st && ['tap', 'relay'].includes(cur().type) && st.phase === 'go');
 // The projector is on another version for more than a moment: say so instead of playing half a game.
 const old = document.createElement('div'); old.className = 'offline'; old.hidden = true; old.textContent = 'The big screen is out of date. Refresh it to keep playing.'; document.body.appendChild(old);
 let oldSince = 0;

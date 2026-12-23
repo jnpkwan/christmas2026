@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#5C1520">
 <title>Game Night</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=59d797d69c">
+<link rel="stylesheet" href="theme.css?v=b1fc0c1f5b">
 <style>
 /* VOICE: friendly game buzzer. One thing to do per screen, huge buttons.
    LAYOUT: one phone column. A slim header with your avatar, name and points; the rest is the current action.
@@ -80,6 +80,34 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 .which .no{color:#FFB4A6}
 .holes.stun{opacity:.4}
 
+/* reindeer relay */
+.teams{display:grid;gap:9px}
+.team{background:var(--card);border:2px solid var(--line);border-left:14px solid var(--c);border-radius:16px;padding:10px 14px;text-align:left}
+.team b{display:block;font-family:var(--display);font-weight:800;font-size:21px}
+.team small{font-size:15px;color:var(--soft)}
+.team.on{background:#F3EEE3;color:#2A211D}.team.on small{color:#5A3E3A}
+.go{animation:go .5s ease-out}
+@keyframes go{from{background:#E2B86B;box-shadow:0 0 0 100vmax #E2B86B}}
+.go .wh{font-size:23px;align-items:center;gap:10px}
+.go .wh b{font-size:40px;white-space:nowrap}
+.mash{flex:1;max-height:440px;min-height:220px;border-radius:40px;background:var(--hot);color:#fff;font-size:90px;line-height:1.1;touch-action:none;user-select:none;-webkit-user-select:none}
+.mash span{display:block}
+.mash b{font-family:var(--display);font-weight:800;font-size:54px}
+.slots{margin-top:auto}.tiles{margin-bottom:auto}
+.slots,.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.slots i,.tiles button{aspect-ratio:.86;border-radius:16px;display:grid;place-items:center;font:800 38px/1 var(--display)}
+.slots i{border:3px dashed var(--line)}
+.tiles button{background:#F3EEE3;color:#2A211D;touch-action:none}
+.tiles button:disabled{opacity:.15}
+.tip{box-shadow:0 0 0 5px #E2B86B}
+.no{animation:no .3s;background:#B3283E!important;color:#fff!important}
+@keyframes no{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.balls{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:auto 0;touch-action:none}
+.balls>*{aspect-ratio:1}
+.balls button{border-radius:50%;font:800 36px/1 var(--display);color:#fff;background:#94283A;box-shadow:inset -8px -10px 18px rgba(0,0,0,.35),inset 8px 8px 14px rgba(255,255,255,.35);touch-action:none}
+.balls .b1{background:#A65A1E}.balls .b2{background:#2E4A3A}.balls .b3{background:#5A3E3A}
+.balls .gone{transform:scale(0);transition:transform .15s}
+
 /* spy: drawing and gallery */
 .card{display:block;background:#F3EEE3;border-radius:16px;overflow:hidden}
 .paper{position:relative}
@@ -118,8 +146,8 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 </head>
 <body>
 <div id="app"></div>
-<script src="content.js?v=59d797d69c"></script>
-<script src="config.js?v=59d797d69c"></script>
-<script src="js/phone.js?v=59d797d69c"></script>
+<script src="content.js?v=b1fc0c1f5b"></script>
+<script src="config.js?v=b1fc0c1f5b"></script>
+<script src="js/phone.js?v=b1fc0c1f5b"></script>
 </body>
 </html>

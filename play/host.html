@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#5C1520">
 <title>Game Night · Big Screen</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=59d797d69c">
+<link rel="stylesheet" href="theme.css?v=b1fc0c1f5b">
 <style>
 /* VOICE: game-show host. Big, loud, quick to read from across the room.
    LAYOUT: a 16:9 stage that fills the projector, with a thin control bar for the host at the bottom.
@@ -186,6 +186,29 @@ h1{font-size:clamp(40px,5.4vw,110px)}
 .levels button{font:800 1em/1 var(--display);color:var(--cream);background:var(--tint);border:2px solid var(--line);border-radius:2em;padding:.5em 1.1em;cursor:pointer}
 .levels .on{background:#F3EEE3;color:#2A211D}
 
+/* reindeer relay */
+.game:last-child:nth-child(odd){grid-column:1/-1}
+.squads{flex:1;min-height:0;margin-top:3vh;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:1vw;align-items:start}
+.squad{background:var(--tint);border-top:.5em solid var(--c);border-radius:1em;padding:1em .8em;display:grid;gap:.45em;font-size:clamp(14px,min(1.4vw,2.7vh),30px)}
+.squad>b{font-family:var(--display);font-weight:800;font-size:1.35em}
+.squad button{font:700 1em/1.2 var(--display);color:#2A211D;background:#F3EEE3;border:0;border-radius:1.4em;padding:.4em .6em;text-align:left;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;animation:popin .5s cubic-bezier(.34,1.7,.5,1)}
+.squad small{color:var(--muted)}
+.sleighs{display:grid;grid-template-rows:repeat(var(--rows),minmax(0,1fr));gap:1.4vh;height:min(62vh,calc(var(--rows)*16vh))}
+.sl{display:grid;grid-template-columns:15vw minmax(0,1fr) 5vw;gap:1.2vw;align-items:center;background:var(--tint);border-left:.7vw solid var(--c);border-radius:1vw;padding:0 1vw}
+.sn b{display:block;font:800 clamp(18px,min(1.9vw,3.4vh),38px)/1.1 var(--display)}
+.sn button{font:700 clamp(14px,min(1.4vw,2.5vh),28px)/1.2 var(--display);color:#2A211D;background:#F3EEE3;border:0;border-radius:2em;padding:.25em .7em;margin-top:.35em;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.idle .sn button{background:#E2B86B;animation:hurry .4s ease-in-out infinite alternate}
+.snowway{position:relative;height:72%;border-radius:3em;background:linear-gradient(180deg,transparent 58%,rgba(255,251,243,.85) 60%,rgba(255,251,243,.6));padding-left:min(17vh,11vw)}
+.snowway>i{position:absolute;bottom:4%;translate:-110% 0;font-style:normal;font-size:min(2.6vh,28px);opacity:.8}
+.srun{position:relative;height:100%}
+.sleigh{position:absolute;left:0;top:44%;translate:-100% -50%;white-space:nowrap;font-size:min(6vh,4vw);line-height:1;transition:left .35s ease-out}
+.sleigh u{display:inline-block;text-decoration:none;transform:scaleX(-1)}
+.sleigh em{position:absolute;left:.28em;top:-.42em;font-style:normal;font-size:.72em}
+.moving .sleigh u:last-child{animation:deer .22s ease-in-out infinite alternate}
+@keyframes deer{from{transform:scaleX(-1) translateY(8%) rotate(-7deg)}to{transform:scaleX(-1) translateY(-14%) rotate(7deg)}}
+.sl.won{background:rgba(226,184,107,.35)}
+.sl .lt{font-size:clamp(20px,min(3vw,5vh),60px)}
+
 /* spy */
 .card{background:#F3EEE3;border-radius:14px;overflow:hidden}
 .paper{position:relative}
@@ -252,8 +275,8 @@ h1{font-size:clamp(40px,5.4vw,110px)}
   <button id="next" type="button" title="Next (→ or Space)">Next ›</button>
 </div>
 <div id="gate" hidden><div><h1>Game night</h1><p>Sign in as the host to run the big screen.</p><button id="signin" type="button">Sign in with Google</button><p id="gateMsg"></p></div></div>
-<script src="content.js?v=59d797d69c"></script>
-<script src="config.js?v=59d797d69c"></script>
-<script src="js/host.js?v=59d797d69c"></script>
+<script src="content.js?v=b1fc0c1f5b"></script>
+<script src="config.js?v=b1fc0c1f5b"></script>
+<script src="js/host.js?v=b1fc0c1f5b"></script>
 </body>
 </html>

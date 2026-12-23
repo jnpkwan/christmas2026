@@ -14,6 +14,9 @@ export function buildSteps() {
   s.push({ type: 'intro', key: 'i-tap', title: 'Tap Race', emoji: '🔨', line: 'Whack the moles on your phone. The more you whack, the faster your avatar runs! Three races: easy, medium, hard.' });
   V.forEach((v, i) => s.push({ type: 'tap', key: `tap${i + 1}`, n: i + 1, of: V.length, level: v }));
   s.push({ type: 'board', key: 'b1', title: 'After the Tap Race' });
+  s.push({ type: 'intro', key: 'i-rel', title: 'Reindeer Relay', emoji: '🛷', line: 'Teams! One sleigh each, and only one of you can move it at a time. When your phone says GO, finish your challenge to pass the baton.' });
+  s.push({ type: 'relay', key: 'relay', n: 1, of: 1 });
+  s.push({ type: 'board', key: 'b4', title: 'After the Relay' });
   s.push({ type: 'intro', key: 'i-mlt', title: 'Most Likely To', emoji: '🤔', line: 'Type a name on your phone. Any spelling works! If most people name the same person as you, you score.' });
   G.mostLikely.prompts.forEach((p, i) => s.push({ type: 'mlt', key: `m${i}`, prompt: p, n: i + 1, of: G.mostLikely.prompts.length }));
   s.push({ type: 'board', key: 'b2', title: 'After Most Likely To' });
@@ -147,3 +150,15 @@ export function voteGroups(answers, players, fix) {
   return L;
 }
 export const av = (p) => esc((p && p.av) || '🎄');
+
+/* ---------- Reindeer Relay ---------- */
+// A player's team: 0, 1, 2… or -1 (sitting out) or null (not picked yet). What they or the host picked wins over the list.
+export function teamOf(p) {
+  if (!p) return null;
+  if (typeof p.rt === 'number') return p.rt;
+  const L = {}; G.relay.teams.forEach((t, i) => t.who.forEach((n) => { L[`${i}|${n}`] = n; })); G.relay.sitOut.forEach((n) => { L[`-1|${n}`] = n; });
+  const w = whoIs(p.name, L); return w ? +w.split('|')[0] : null;
+}
+// Progress travels as one number: leg * 80 + how far.
+export const packLeg = (leg, n) => leg * 80 + Math.min(79, n);
+export const legDone = (v, leg) => (Math.floor((+v || 0) / 80) === leg ? (+v || 0) % 80 : 0);

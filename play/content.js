@@ -40,6 +40,30 @@ window.GAME = {
     ]
   }, // points for the winner; everyone else gets a share by moles whacked
 
+  // The only team game. One sleigh per team; only one person can move it at a time.
+  relay: {
+    points: [500, 400, 300, 200, 100], // for everyone on the team that finishes 1st, 2nd, 3rd…
+    maxSeconds: 240,
+    // Names are matched to what people typed, even with small spelling mistakes. Anyone can switch on their phone before the start.
+    teams: [
+      { name: 'Team 1', color: '#94283A', who: ['Bingbing', 'Kathy', 'Toto', 'Me’an'] },
+      { name: 'Team 2', color: '#C48A4A', who: ['Johann', 'Bren', 'Bop', 'Joelle'] },
+      { name: 'Team 3', color: '#2E4A3A', who: ['Maw', 'Kitan', 'Oshie', 'Yzzie', 'Benjo'] },
+      { name: 'Team 4', color: '#E3D8C3', who: ['Joseph', 'Paula', 'Paul', 'Lucas', 'Keila'] },
+      { name: 'Team 5', color: '#5A3E3A', who: ['Nida', 'Tata', 'Mai Mai', 'Let Let', 'Micah'] }
+    ],
+    sitOut: ['Lolo'],
+    // Five legs. need = how many it takes (79 at most).
+    legs: [
+      { do: 'whack', need: 10, icon: '🔨', say: 'Whack 10 moles' },
+      { do: 'mash', need: 40, icon: '👆', say: 'Tap 40 times' },
+      { do: 'word', need: 5, icon: '🔤', say: 'Unscramble the word' },
+      { do: 'order', need: 8, icon: '🎄', say: 'Pop the ornaments in order' },
+      { do: 'mash', need: 60, icon: '🏁', say: 'Mad tap to the finish' }
+    ],
+    words: ['HOLLY', 'GIFTS', 'CANDY', 'BELLS', 'MERRY', 'ELVES', 'SNOWY'] // five letters each
+  },
+
   mostLikely: {
     seconds: 30,
     points: 200, // for naming the same person as the crowd
