@@ -151,13 +151,32 @@ const mineBtn = (r) => (r && r.score ? '<button class="how" data-mine>See how I 
 // A picture on the first line gets drawn big.
 function waiting(big, small) { return `<div class="wait"><div class="big">${big.replace(/^([^\w<&]{1,9})<br>/, '<span class="em">$1</span>')}</div><p>${small || 'Watch the big screen'}</p></div>`; }
 
-// Puzzles, holes and the drawing page take all the room there is, and give back whatever doesn't fit on this screen.
-function fit() {
-  const root = document.documentElement; let cut = 0; root.style.setProperty('--cut', '0px');
-  if (!document.querySelector('.whack,#pad')) return;
-  for (let i = 0; i < 16; i++) { const over = root.scrollHeight - innerHeight; if (over <= 0 || cut > innerHeight * .55) break; cut += over + 1; root.style.setProperty('--cut', `${cut}px`); }
+// How much screen is really visible. Browser bars, Display Zoom and page zoom all eat into it, and 100vh ignores the bars.
+const root = document.documentElement, vv = window.visualViewport;
+const probe = document.createElement('div'); probe.style.cssText = 'position:fixed;top:0;bottom:0;width:0;visibility:hidden;pointer-events:none'; document.body.appendChild(probe);
+let H = innerHeight, lastW = 0;
+function room() {
+  const zoomed = !!vv && vv.scale > 1.02, typing = document.activeElement && document.activeElement.tagName === 'INPUT';
+  root.classList.toggle('zoomed', zoomed);
+  const W = root.clientWidth;
+  if (typing && W === lastW) return; // the keyboard is up
+  lastW = W; H = Math.floor(vv ? vv.height * vv.scale : innerHeight);
+  const small = Math.min(1, W / 300, H / 462), floor = Math.min(1, W / 340); // a wide, short screen is a phone on its side: scroll, don't shrink
+  root.style.fontSize = `${(16 * Math.max(small, floor)).toFixed(2)}px`;
+  root.style.setProperty('--H', `${H}px`);
+  root.style.setProperty('--bar', `${zoomed ? 0 : Math.min(120, Math.max(0, probe.clientHeight - H))}px`);
 }
-const refit = () => { fit(); requestAnimationFrame(fit); };
+// Puzzles, holes and the drawing page take all the room there is, and give back whatever doesn't fit on this screen.
+// If that still isn't enough, the page scrolls.
+function fit() {
+  let cut = 0; root.style.setProperty('--cut', '0px');
+  const app = $('app'), over = () => Math.max(app.offsetHeight, app.scrollHeight) - H;
+  if (document.querySelector('.whack,#pad')) for (let i = 0; i < 16 && over() > 0 && cut < H * .55; i++) { cut += over() * 1.3 + 1; root.style.setProperty('--cut', `${cut}px`); }
+  root.classList.toggle('tall', over() > 1);
+}
+const refit = () => { room(); fit(); requestAnimationFrame(fit); };
+if (vv) vv.addEventListener('resize', refit);
+document.addEventListener('focusout', () => setTimeout(refit, 350)); // keyboard gone
 addEventListener('resize', refit);
 
 function build(s) {
