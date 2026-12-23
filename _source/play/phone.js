@@ -307,7 +307,14 @@ function answer(c, n) {
 }
 
 let shown = '';
+// A runner who's wandered off can't hold the team up: after a while any teammate can move the baton along.
+setInterval(() => {
+  const b = $('passOn') && holding(); if (!b) return;
+  $('passOn').hidden = net.now() - b.at < RL.passAfter * 1000;
+  $('passOn').onclick = () => { net.set(`players/${me}/pass`, `${relay.id}|${b.leg}|${b.pid}`); $('passOn').textContent = 'Passing it on…'; };
+}, 500);
 function live() {
+  document.querySelectorAll('[data-size]').forEach((e) => { const h = headcount(+e.dataset.size); if (e.textContent !== h) e.textContent = h; });
   const p = $('myPts'); if (!p || !myself) return;
   const h = standing(); if (h === shown) return;
   if (shown && p.animate) p.animate([{ transform: 'scale(1.25)' }, { transform: 'none' }], { duration: 500, easing: 'cubic-bezier(.34,1.56,.64,1)' });
@@ -381,19 +388,20 @@ const myTeam = () => teamOf(myself), holding = () => { const t = myTeam(), b = r
 // Finished the leg I'm holding? (Only that leg: an older one must not count, or the screen would be drawn twice.)
 const passed = () => { const b = holding(); return !!(b && lap && lap.leg === b.leg && lap.id === relay.id && lap.n >= legsNow()[lap.leg].need); };
 function relayKey() { const b = holding(); return `${myTeam()}|${b ? `${b.leg}|${b.pid}` : (relay && relay.now && relay.now[myTeam()] || {}).place || ''}|${passed()}|${(relay || {}).id || ''}`; }
+const headcount = (t) => { const n = Object.values(players).filter((p) => teamOf(p) === t).length; return n ? `${n} player${n === 1 ? '' : 's'}` : 'Empty'; };
 function relayBody(ph) {
   const t = myTeam(), T = RL.teams[t], nm = (pid) => `${av(players[pid])} ${esc((players[pid] || {}).name || '')}`;
   if (ph === 'teams') {
-    return `<div class="vote"><p class="qtext">${T ? `You’re on ${esc(T.name)}!` : t === -1 ? 'You’re sitting this one out.' : 'Which team are you on?'}</p>${T ? '<p class="hint">Wrong team? Tap the right one.</p>' : ''}
-      <div class="teams">${RL.teams.map((x, i) => `<button class="team${i === t ? ' on' : ''}" data-t="${i}" style="--c:${x.color}"><b>${esc(x.name)}</b><small>${x.who.map(esc).join(', ')}</small></button>`).join('')}<button class="team${t === -1 ? ' on' : ''}" data-t="-1" style="--c:#B0A798"><b>Just watching</b></button></div></div>`;
+    return `<div class="vote"><p class="qtext">${T ? `You’re on ${esc(T.name)}!` : 'Pick your team!'}</p><p class="hint">${T ? 'Switch any time before the race.' : 'Tap one. Even teams race best.'}</p>
+      <div class="teams">${RL.teams.map((x, i) => `<button class="team${i === t ? ' on' : ''}" data-t="${i}" style="--c:${x.color}"><b>${esc(x.name)}</b><small data-size="${i}">${headcount(i)}</small></button>`).join('')}</div></div>`;
   }
   if (ph === 'done') { const p = (((st.race || relay || {}).now || {})[t] || {}).place, v = (points[cur().key] || {})[me]; return T && p ? waiting(`${['🥇', '🥈', '🥉'][p - 1] || '🛷'}<br>${esc(T.name)} finished #${p}!`, v ? `+${fmt(v)} for everyone on your team` : undefined) : waiting('🛷<br>What a race!'); }
   const b = holding(), order = (relay && relay.order && relay.order[t]) || [];
-  if (!T || !relay || !order.length) return waiting('🛷<br>The sleighs are off!', 'Pick a team and cheer 📣');
+  if (!T || !relay || !order.length) return waiting('🛷<br>The sleighs are off!', 'You’re in the next one. Cheer 📣');
   if (!b) return waiting(`🎉<br>${esc(T.name)} is home!`, 'Watch the others race for it');
   if (b.pid !== me || (lap && lap.leg === b.leg && passed())) {
     const next = order[b.leg + 1] === me && b.pid !== me;
-    return waiting(next ? '⚠️<br>You’re next!' : b.pid === me ? '✅<br>Baton passed!' : `📣<br>Scream for ${nm(b.pid)}!`, next ? `Get ready: ${esc(legsNow()[b.leg + 1].say)}` : b.pid === me ? 'Now scream for your team!' : esc(legsNow()[b.leg].say));
+    return waiting(next ? '⚠️<br>You’re next!' : b.pid === me ? '✅<br>Baton passed!' : `📣<br>Scream for ${nm(b.pid)}!`, next ? `Get ready: ${esc(legsNow()[b.leg + 1].say)}` : b.pid === me ? 'Now scream for your team!' : esc(legsNow()[b.leg].say)) + (b.pid === me ? '' : `<button class="how" id="passOn" hidden>${esc((players[b.pid] || {}).name || 'Runner')} missing? Pass the baton</button>`);
   }
   if (saved === null) return waiting('🛷');
   const leg = legsNow()[b.leg];

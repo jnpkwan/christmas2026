@@ -44,15 +44,15 @@ window.GAME = {
   // The only team game. One sleigh per team; only one person can move it at a time.
   relay: {
     points: [500, 400, 300, 200, 100], // for everyone on the team that finishes 1st, 2nd, 3rd…
-    // Names are matched to what people typed, even with small spelling mistakes. Anyone can switch on their phone before the start.
+    // Everyone picks a team on their phone. Whoever hasn't when the race starts joins the smallest one. Empty teams don't race.
     teams: [
-      { name: 'Team 1', color: '#94283A', who: ['Bingbing', 'Kathy', 'Toto', 'Me’an'] },
-      { name: 'Team 2', color: '#C48A4A', who: ['Johann', 'Bren', 'Bop', 'Joelle'] },
-      { name: 'Team 3', color: '#2E4A3A', who: ['Maw', 'Kitan', 'Oshie', 'Yzzie', 'Benjo'] },
-      { name: 'Team 4', color: '#E3D8C3', who: ['Joseph', 'Paula', 'Paul', 'Lucas', 'Keila'] },
-      { name: 'Team 5', color: '#5A3E3A', who: ['Nida', 'Tata', 'Mai Mai', 'Let Let', 'Micah'] }
+      { name: 'Team 1', color: '#94283A' },
+      { name: 'Team 2', color: '#C48A4A' },
+      { name: 'Team 3', color: '#2E4A3A' },
+      { name: 'Team 4', color: '#E3D8C3' },
+      { name: 'Team 5', color: '#5A3E3A' }
     ],
-    sitOut: ['Lolo'],
+    passAfter: 30, // seconds on one challenge before a teammate can pass the baton for a runner who's gone missing
     // Three races. Each has the same twelve challenges, harder every time, with its own words and puzzles. need = how many it takes.
     // Every team gets the same race. words: each team gets a different one, and every entry in a list has the same length.
     skipAfter: 25, // seconds on one puzzle before "Skip" shows up

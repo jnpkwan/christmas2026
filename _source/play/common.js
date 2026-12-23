@@ -110,10 +110,6 @@ export function catGroups(answers, letter, fix) {
     .sort((a, b) => ({ u: 0, d: 1, x: 2 })[a.status] - ({ u: 0, d: 1, x: 2 })[b.status] || b.items.length - a.items.length || a.items[0].text.localeCompare(b.items[0].text));
 }
 
-/* ---------- names as people type them: a returning player, a relay team ---------- */
-const squash = (t) => norm(t).replace(/ /g, '');
-// Spellings that sound the same: Cathy and Kathy, Jhoan and Joan, Yzzie and Izzy.
-const sound = (t) => squash(t).replace(/ph/g, 'f').replace(/ck|c|q/g, 'k').replace(/z/g, 's').replace(/(ie|ey|y)/g, 'i').replace(/h/g, '').replace(/(.)\1+/g, '$1');
 // How many typing slips apart: a wrong, missing, extra or swapped letter counts as one.
 function slips(a, b) {
   const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
@@ -124,25 +120,7 @@ function slips(a, b) {
   }
   return d[a.length][b.length];
 }
-const slack = (n) => (n < 4 ? 0 : n < 6 ? 1 : n < 9 ? 2 : 3);
-// The one name that fits a typed word, or null when none does or it could be two people.
-export function whoIs(text, names, voter) {
-  const t = squash(text), L = Object.entries(names).map(([pid, n]) => ({ pid, all: squash(n), first: squash(String(n).split(' ')[0]), words: norm(n).split(' ') }));
-  if (!t) return null;
-  const only = (f) => { const m = L.filter(f); return m.length === 1 ? m[0].pid : null; };
-  const exact = only((x) => x.all === t); if (exact) return exact;
-  if (voter && names[voter] && ['me', 'myself', 'ako', 'i'].includes(t)) return voter;
-  // "Kuya Johann", "Tita Nida": the title isn't part of the name.
-  const bare = norm(text).replace(/^(tito|tita|kuya|ate|lolo|lola|ninong|ninang|uncle|auntie|aunty|aunt|mommy|daddy|mama|papa|tatay|nanay) (?=.)/, '');
-  if (bare !== norm(text)) return whoIs(bare, names, voter);
-  const r = only((x) => x.first === t || x.words.includes(t)) || only((x) => norm(text).split(' ').some((w) => w.length > 2 && (w === x.first || w === x.all)))
-    || (sound(text).length > 2 ? only((x) => sound(x.all) === sound(text) || sound(x.first) === sound(text)) : null);
-  if (r) return r;
-  if (t.length > 2) { const p = only((x) => x.all.startsWith(t)); if (p) return p; }
-  if (/^(tito|tita|lolo|lola|kuya|ate|ninong|ninang)$/.test(t)) return null; // Lola isn't a misspelled Lolo
-  const near = L.map((x) => ({ pid: x.pid, d: Math.min(slips(t, x.all), slips(t, x.first)) })).sort((a, b) => a.d - b.d);
-  return near[0] && near[0].d <= slack(t.length) && !(near[1] && near[1].d === near[0].d) ? near[0].pid : null;
-}
+
 /* ---------- Most Likely To: one pile per person ---------- */
 // A vote is { c: player, n: their name when it was cast }, so a vote for someone who has left still counts.
 export const votedFor = (v, players) => (players[v.c] || {}).name || v.n || String(v.c).slice(0, 40);
@@ -158,13 +136,8 @@ export function voteGroups(answers, players) {
 }
 
 /* ---------- Reindeer Relay ---------- */
-// A player's team: 0, 1, 2… or -1 (sitting out) or null (not picked yet). What they or the host picked wins over the list.
-export function teamOf(p) {
-  if (!p) return null;
-  if (typeof p.rt === 'number') return p.rt;
-  const L = {}; G.relay.teams.forEach((t, i) => t.who.forEach((n) => { L[`${i}|${n}`] = n; })); G.relay.sitOut.forEach((n) => { L[`-1|${n}`] = n; });
-  const w = whoIs(p.name, L); return w ? +w.split('|')[0] : null;
-}
+// The team someone picked: 0, 1, 2… or null (not picked yet).
+export const teamOf = (p) => (p && G.relay.teams[p.rt] ? p.rt : null);
 // Progress travels as one number, 400 at most: leg * 33 + how far (0 to 32).
 const STEPS = 32, scale = (leg) => Math.max(1, leg.need / STEPS);
 export const packLeg = (legs, i, n) => i * (STEPS + 1) + Math.min(STEPS, Math.floor(n / scale(legs[i])));

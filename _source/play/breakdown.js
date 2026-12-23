@@ -54,9 +54,9 @@ function why(pid, s, pts, d) {
     return n ? `Whacked ${n} Santa${n === 1 ? '' : 's'}. ${n >= best ? 'The most!' : `The winner got ${best}`}` : 'Didn’t whack any';
   }
   if (s.type === 'relay') {
-    const i = G.relay.points.indexOf(pts), t = teamOf(d.players[pid]), T = G.relay.teams[t];
+    const i = G.relay.points.indexOf(pts), t = m.who ? m.who[pid] : teamOf(d.players[pid]), T = G.relay.teams[t];
     if (pts) return `${T ? T.name : 'The team'} finished #${i + 1}`;
-    return T ? `${T.name} didn’t score` : 'Watched this one';
+    return T ? `${T.name} didn’t score` : 'Joined after this race';
   }
   return '';
 }

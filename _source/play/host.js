@@ -641,15 +641,24 @@ const raceNow = () => (st && st.phase === 'done' && st.race) || relay;
 const squad = (t) => joined().filter(([, p]) => teamOf(p) === t);
 // Same order all night, but one place further along each race, so nobody gets the same challenges twice.
 function turns(L, shift) { const rnd = (pid) => { let h = 7; for (const c of pid + st.run) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }; L.sort((a, b) => rnd(a) - rnd(b)); return L.map((_, i) => L[(i + shift) % L.length]); }
+// Whoever hasn't picked goes to the smallest team that's racing.
+function settleTeams() {
+  const lost = squad(null); if (!lost.length) return;
+  const size = RL.teams.map((_, t) => squad(t).length), used = size.map((n, t) => t).filter((t) => size[t]), from = used.length > 1 ? used : size.map((_, t) => t), up = {};
+  lost.forEach(([pid, p]) => { const t = from.reduce((a, b) => (size[b] < size[a] ? b : a)); size[t]++; p.rt = t; up[`${pid}/rt`] = t; });
+  net.update('players', up);
+}
 function startRelay() {
   const order = {}, now = {}, words = {}, s = cur(), W = s.level.words.map((l) => l.slice().sort(() => Math.random() - .5)), t0 = net.now() + 4000;
+  settleTeams(); const team = {};
   RL.teams.forEach((_, t) => {
+    squad(t).forEach(([pid]) => { team[pid] = t; });
     const L = turns(squad(t).map(([pid]) => pid), s.n - 1); if (!L.length) return;
     // Twelve legs for every team, shared out in turns.
     order[t] = legsNow().map((_x, i) => L[i % L.length]); words[t] = W.map((l) => l[t % l.length]); now[t] = { leg: 0, pid: order[t][0], at: t0 };
   });
   if (!Object.keys(order).length) return;
-  net.remove(`tap/${s.key}`); relay = { id: newRun(), order, words, now };
+  net.remove(`tap/${s.key}`); relay = { id: newRun(), order, words, now, team };
   net.set('relay', relay); return net.update('state', { phase: 'go', t0, limit: s.level.maxSeconds * 1000 });
 }
 // The referee: when a runner finishes a leg, the baton moves to the next phone.
@@ -659,6 +668,8 @@ function tickRelay() {
   Object.entries(relay.now).forEach(([k, b]) => {
     if (b.done) return;
     if (!players[b.pid]) return passBaton(k); // the runner left
+    // A teammate says the runner's gone missing.
+    if (net.now() - b.at > RL.passAfter * 1000 && squad(+k).some(([, p]) => p.pass === `${relay.id}|${b.leg}|${b.pid}`)) return passBaton(k);
     if (legDone(legsNow(), t[b.pid], b.leg) < legsNow()[b.leg].need) return;
     const leg = b.leg + 1;
     if (leg < legsNow().length) { relay.now[k] = { leg, pid: relay.order[k][leg], at: net.now() }; boomLane(k, 14); sfx.play('baton'); }
@@ -682,14 +693,15 @@ function finishRelay() {
   if (st.phase !== 'go') return;
   // Sleighs that didn't make it home are placed by how far they got.
   const L = Object.keys((relay && relay.now) || {}).sort((a, b) => (relay.now[a].place || 99) - (relay.now[b].place || 99) || howFar(b) - howFar(a)), pts = {};
-  L.forEach((k, i) => { relay.now[k].place = i + 1; squad(+k).forEach(([pid]) => { if (howFar(k) > 0 && RL.points[i]) pts[pid] = RL.points[i]; }); });
+  const who = relay.team || {}, ran = (k) => Object.keys(who).filter((pid) => players[pid] && who[pid] === +k);
+  L.forEach((k, i) => { relay.now[k].place = i + 1; ran(k).forEach((pid) => { if (howFar(k) > 0 && RL.points[i]) pts[pid] = RL.points[i]; }); });
   net.set('relay/now', L.length ? relay.now : null); net.set(`points/${cur().key}`, Object.keys(pts).length ? pts : null);
-  const res = { race: { now: L.length ? relay.now : null } }; net.set(`meta/${cur().key}`, res); net.update('state', Object.assign({ phase: 'done' }, res));
+  const res = { race: { now: L.length ? relay.now : null } }; net.set(`meta/${cur().key}`, Object.assign({ who }, res)); net.update('state', Object.assign({ phase: 'done' }, res));
 }
 let teamSig = '';
 function buildRelay(el, ph, live) {
   if (ph === 'teams') {
-    teamSig = ''; el.innerHTML = `<div class="q live"><p class="eyebrow"><b>${NAMES.relay}</b> Race ${cur().n} of ${cur().of}, ${esc(cur().level.name.toLowerCase())}</p><h1 class="prompt">Find your team!</h1><p class="lede">Wrong team? Change it on your phone. Press Next when everyone’s set.</p><div class="squads" id="squads"></div></div>`;
+    teamSig = ''; el.innerHTML = `<div class="q live"><p class="eyebrow"><b>${NAMES.relay}</b> Race ${cur().n} of ${cur().of}, ${esc(cur().level.name.toLowerCase())}</p><h1 class="prompt">Pick your team!</h1><p class="lede">Tap a team on your phone. No pick? You join the smallest one.</p><div class="squads" id="squads"></div></div>`;
     drawTeams(); return;
   }
   const L = Object.keys((raceNow() || {}).now || {});
@@ -704,8 +716,8 @@ function buildRelay(el, ph, live) {
 // Tap a name to move that person to the next team.
 function drawTeams() {
   const box = $('squads'); if (!box) return;
-  const col = (t, name, color) => { const L = squad(t); return (t !== null && t >= 0) || L.length ? `<div class="squad" style="--c:${color}"><b>${name}</b>${L.map(([pid, p]) => `<button type="button" data-move="${esc(pid)}">${av(p)} ${esc(p.name)}</button>`).join('') || '<small>Nobody yet</small>'}</div>` : ''; };
-  const h = RL.teams.map((t, i) => col(i, esc(t.name), t.color)).join('') + col(null, 'Pick a team!', '#E2B86B') + col(-1, 'Watching', '#B0A798');
+  const col = (t, name, color) => { const L = squad(t); return t !== null || L.length ? `<div class="squad" style="--c:${color}"><b>${name}<em>${L.length}</em></b>${L.map(([pid, p]) => `<button type="button" data-move="${esc(pid)}">${av(p)} ${esc(p.name)}</button>`).join('') || '<small>Nobody yet</small>'}</div>` : ''; };
+  const h = RL.teams.map((t, i) => col(i, esc(t.name), t.color)).join('') + col(null, 'Still picking', '#E2B86B');
   if (h !== teamSig) { teamSig = h; box.innerHTML = h; }
 }
 function placeSleighs() {
@@ -733,7 +745,7 @@ function boomLane(k, n) { const e = document.querySelector(`#sl-${k} .sleigh`); 
 document.addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('[data-pass],[data-move]'); if (!b || !st) return; b.blur();
   if (b.dataset.pass) return passBaton(b.dataset.pass);
-  const p = players[b.dataset.move], t = teamOf(p), n = RL.teams.length; if (p) net.set(`players/${b.dataset.move}/rt`, t === null ? 0 : t + 1 >= n ? -1 : t + 1);
+  const p = players[b.dataset.move], t = teamOf(p), n = RL.teams.length; if (p) net.set(`players/${b.dataset.move}/rt`, t === null ? 0 : (t + 1) % n);
 });
 
 // A burst from the middle of something on screen.

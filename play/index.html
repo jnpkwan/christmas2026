@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#5C1520">
 <title>Game Night</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=3d9e12ed08">
+<link rel="stylesheet" href="theme.css?v=1e1d6bf813">
 <style>
 /* The phones. One thing to do per screen, in big plain letters: lolas and six-year-olds both play this.
    Nothing is smaller than 17px on a normal screen. Sizes are in rem: when Safari or Chrome zoom leaves very little room,
@@ -54,6 +54,7 @@ input::placeholder{color:var(--soft);opacity:.8}
 .body{flex:1;display:flex;flex-direction:column;padding:.75rem 1rem calc(1rem + env(safe-area-inset-bottom))}
 
 /* where my points came from */
+.how[hidden]{display:none!important}
 .how{align-self:center;margin-bottom:.75rem;padding:1rem 1.625rem;border-radius:2rem;background:var(--hot);color:var(--hotInk);font-weight:600;font-size:1.25rem;box-shadow:var(--shadow)}
 .bd{--bg:#2A0C13;position:fixed;top:0;right:0;bottom:0;left:0;z-index:20;background:var(--bg);color:#FFF8EC;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:calc(.875rem + env(safe-area-inset-top)) 1rem calc(1.75rem + env(safe-area-inset-bottom))}
 .bd[hidden]{display:none}
@@ -129,10 +130,10 @@ input::placeholder{color:var(--soft);opacity:.8}
 .hole.miss::after{content:"✕";position:absolute;inset:0;display:grid;place-items:center;font:700 1.875rem/1 var(--display);color:#FFB4A6}
 
 /* reindeer relay */
-.teams{display:grid;gap:.5625rem}
-.team{position:relative;background:var(--card);border-radius:1.25rem;padding:.8125rem 1rem .8125rem 3.625rem;text-align:left}.team::before{content:"";position:absolute;left:1.125rem;top:50%;width:1.625rem;height:1.625rem;margin-top:-.8125rem;border-radius:50%;background:var(--c);box-shadow:0 0 0 .1875rem #FFF8EC}.team.on::before{box-shadow:0 0 0 .1875rem rgba(42,23,20,.18)}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:.625rem}
+.team{position:relative;background:var(--card);border-radius:1.25rem;min-height:5rem;padding:.625rem .5rem .625rem 3.125rem;text-align:left}.team::before{content:"";position:absolute;left:.875rem;top:50%;width:1.625rem;height:1.625rem;margin-top:-.8125rem;border-radius:50%;background:var(--c);box-shadow:0 0 0 .1875rem #FFF8EC}.team.on::before{box-shadow:0 0 0 .1875rem rgba(42,23,20,.18)}
 .team b{display:block;font-weight:700;letter-spacing:-.02em;font-size:1.4375rem;line-height:1.2}
-.team small{font-size:1.125rem;line-height:1.3;color:var(--soft)}
+.team small{display:block;white-space:nowrap;font-size:1.0625rem;line-height:1.3;color:var(--soft)}
 .team.on{background:#FFF8EC;color:#2A1714}.team.on small{color:#5C3A35}
 .go{animation:go .5s ease-out}
 @keyframes go{from{background:#F6CB77;box-shadow:0 0 0 100vmax #F6CB77}}
@@ -244,8 +245,8 @@ input::placeholder{color:var(--soft);opacity:.8}
 </head>
 <body>
 <div id="app"></div>
-<script src="content.js?v=3d9e12ed08"></script>
-<script src="config.js?v=3d9e12ed08"></script>
-<script src="js/phone.js?v=3d9e12ed08"></script>
+<script src="content.js?v=1e1d6bf813"></script>
+<script src="config.js?v=1e1d6bf813"></script>
+<script src="js/phone.js?v=1e1d6bf813"></script>
 </body>
 </html>

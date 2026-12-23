@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#5C1520">
 <title>Game Night · Big Screen</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=3d9e12ed08">
+<link rel="stylesheet" href="theme.css?v=1e1d6bf813">
 <style>
 /* The projector. One thing to look at per screen, big enough for the back of the room.
    Color and type live in theme.css. A thin dock at the bottom is for the host. */
@@ -271,6 +271,7 @@ body[data-theme=mlt] .bar-ctl{background:rgba(255,253,248,.72);color:#4B2A25}bod
 
 /* reindeer relay */
 .squads{flex:1;min-height:0;margin-top:3vh;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:1vw;align-items:start}
+.squad b em{float:right;font-style:normal;opacity:.75}
 .squad{background:var(--tint);border-radius:clamp(18px,1.6vw,30px);padding:1.1em .8em 1em;display:grid;gap:.45em;font-size:clamp(15px,min(1.45vw,2.8vh),30px)}
 .squad>b{font-weight:700;letter-spacing:-.022em;font-size:1.35em}
 .squad button{font:700 1em/1.2 var(--display);color:#2A1714;background:#FFF8EC;border:0;border-radius:1.4em;padding:.4em .6em;text-align:left;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;animation:popin .5s cubic-bezier(.34,1.7,.5,1)}
@@ -359,8 +360,8 @@ body[data-theme=mlt] .bar-ctl{background:rgba(255,253,248,.72);color:#4B2A25}bod
   <button id="next" type="button" title="Next (→ or Space)">Next ›</button>
 </div>
 <div id="gate" hidden><div><h1>Game night</h1><p>Sign in as the host to run the big screen.</p><button id="signin" type="button">Sign in with Google</button><p id="gateMsg"></p></div></div>
-<script src="content.js?v=3d9e12ed08"></script>
-<script src="config.js?v=3d9e12ed08"></script>
-<script src="js/host.js?v=3d9e12ed08"></script>
+<script src="content.js?v=1e1d6bf813"></script>
+<script src="config.js?v=1e1d6bf813"></script>
+<script src="js/host.js?v=1e1d6bf813"></script>
 </body>
 </html>
