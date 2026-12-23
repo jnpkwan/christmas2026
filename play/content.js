@@ -2,11 +2,11 @@
 window.GAME = {
   // true: answers, votes and drawings show on the big screen the moment they're sent.
   // false: only the avatar pops in, and the answer waits for the reveal. The host can also flip this on the night.
-  showLive: true,
+  showLive: false,
 
   categories: {
     seconds: 45,
-    points: 500, // for an answer nobody else gave
+    points: 300, // for an answer nobody else gave
     // Each category has its own letter, picked for its obvious answers so people clash.
     prompts: [
       { letter: 'H', prompt: 'Something you’d find at Noche Buena' },
@@ -66,7 +66,7 @@ window.GAME = {
 
   mostLikely: {
     seconds: 30,
-    points: 200, // for naming the same person as the crowd
+    points: 300, // for naming the same person as the crowd
     prompts: [
       'Who’s most likely to fall asleep before midnight?',
       'Who’s most likely to cry during a Christmas movie?',
@@ -97,7 +97,7 @@ window.GAME = {
     voteSeconds: 90,  // add more during the game with the +30 s button
     secretSeconds: 30, // to look at your word and find out if you’re the spy
     catchPoints: 500,  // for each person who votes for the spy
-    escapePoints: 1000, // for a spy who isn't the top vote
+    escapePoints: 500, // for a spy who isn't the top vote
     // Two things that look alike when drawn. Everyone gets one, the spy gets the other. Picked at random.
     words: [
       ['Christmas tree', 'Mount Fuji'],
