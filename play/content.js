@@ -133,7 +133,7 @@ window.GAME = {
   },
 
   mostLikely: {
-    seconds: 20,
+    seconds: 30,
     points: 300, // for picking the same person as most people
     prompts: [
       'Who’s most likely to fall asleep before midnight?',
@@ -182,5 +182,5 @@ window.GAME = {
   },
 
   // Everyone picks one when they join. It races for them on the big screen.
-  avatars: ['🦊', '🐼', '🐸', '🐵', '🦁', '🐯', '🐰', '🐻', '🐨', '🐷', '🐙', '🦄', '🐧', '🦉', '🦖', '🐳', '🦋', '🐝', '🐢', '🦩', '🦥', '🦦', '🐱', '🐶', '🐔', '🦀', '🍣', '🍙', '🍡', '🍓', '🍤', '🎅', '🤶', '🤖', '👻', '🚀']
+  avatars: ['🦊', '🐼', '🐸', '🐵', '🦁', '🐯', '🐰', '🐻', '🐨', '🐷', '🐙', '🦄', '🐧', '🦉', '🦖', '🐳', '🦋', '🐝', '🐢', '🐬', '🐮', '🐞', '🐱', '🐶', '🐔', '🦀', '🍣', '🍙', '🍡', '🍓', '🍤', '🎅', '🤶', '🤖', '👻', '🚀']
 };

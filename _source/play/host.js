@@ -134,8 +134,8 @@ function drawMenu() {
   const box = $('picker'); if (!box) return;
   box.innerHTML = games.map((g, i) => {
     const n = progress(g), all = g.rounds.length, done = n >= all;
-    const tag = armedGame === g.id ? 'Tap again to replay. This clears its scores.' : done ? '✓ Played' : n ? `${n} of ${all} rounds played. Carry on` : `${all} round${all === 1 ? '' : 's'}`;
-    return `<button class="game t-${g.id}${done ? ' done' : ''}${armedGame === g.id ? ' armed' : ''}" data-game="${g.id}" type="button"><span class="ge">${g.emoji}</span><span><b>${esc(g.title)}</b><small>${tag}</small></span><kbd>${i + 1}</kbd></button>`;
+    const tag = armedGame === g.id ? 'Tap again to replay and clear its scores' : done ? '✓ Played' : n ? `${n} of ${all} played. Carry on` : `${all} round${all === 1 ? '' : 's'}`;
+    return `<button class="game t-${g.id}${done ? ' done' : ''}${armedGame === g.id ? ' armed' : ''}" data-game="${g.id}" type="button"><span class="ge">${g.emoji}</span><span><b>${esc(g.title)}</b><small>${tag}</small></span></button>`;
   }).join('');
 }
 
@@ -223,7 +223,7 @@ setInterval(() => {
   if (!st || !ready()) return;
   const s = cur(), now = net.now(), left = st.limit ? Math.max(0, st.t0 + st.limit - now) : 0;
   const t = $('timer');
-  if (t) { const sec = Math.ceil(left / 1000); t.textContent = sec > 60 ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : sec; t.classList.toggle('long', sec > 60); $('timerWrap').classList.toggle('hurry', left > 0 && left <= 5000); }
+  if (t) { const sec = Math.ceil(left / 1000); t.textContent = sec > 60 ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : sec; t.classList.toggle('long', sec > 60); $('ring').style.strokeDashoffset = 100 - 100 * Math.min(1, left / (st.limit || 1)); $('timerWrap').classList.toggle('hurry', left > 0 && left <= 5000); }
   lastSeconds(s, left);
   if (s.type === 'tap' && st.phase === 'go') { tickRace(now); if (now > st.t0 + st.limit + 1200) finishTap(); /* the last whacks need a moment to arrive */ }
   const n = joined().length, k = ansKey();
@@ -293,7 +293,7 @@ function build(s) {
   document.body.dataset.theme = themeOf(s);
   if (s.type === 'lobby') {
     el.innerHTML = `<div class="lobby">
-      <div class="join"><p class="eyebrow">Game night</p><h1>Grab your phone!</h1>
+      <div class="join"><h1>Grab your phone!</h1>
         <div class="qr" id="qr"></div><p class="url" id="url"></p>
         ${net.live ? '' : '<p class="demo-note">Demo mode: open this link in another tab to play along.</p>'}</div>
       <div class="crowd"><p class="count-all" id="joinCount"></p><div class="arena" id="arena"></div></div></div>`;
@@ -302,8 +302,8 @@ function build(s) {
     QRCode.toString(url, { type: 'svg', margin: 1, color: { dark: '#0A0B1E', light: '#FFFFFF' } }).then((svg) => { if ($('qr')) $('qr').innerHTML = svg; });
   } else if (s.type === 'menu') {
     armedGame = '';
-    el.innerHTML = `<div class="menu"><p class="eyebrow">Game night</p><h1>What’s next?</h1><div class="picker" id="picker"></div>
-      <div class="menu-row"><button type="button" data-go="board">📊 Leaderboard</button><button type="button" data-go="final">🏆 Crown the winner</button></div></div>`;
+    el.innerHTML = `<div class="menu"><h1>What’s next?</h1><div class="picker" id="picker"></div>
+      <div class="menu-row"><button type="button" data-go="board">Leaderboard</button><button type="button" data-go="final">Crown the winner</button></div></div>`;
     drawMenu();
   } else if (s.type === 'intro') {
     el.innerHTML = `<div class="intro"><div class="big-emoji">${s.emoji}</div><h1>${esc(s.title)}</h1><p class="lede">${esc(s.line)}</p></div>`;
@@ -324,8 +324,8 @@ function build(s) {
   } else if (s.type === 'relay') {
     buildRelay(el, ph, justDone);
   } else if (s.type === 'mlt') {
-    el.innerHTML = ph === 'open' ? `<div class="q live"><p class="eyebrow">${NAMES.mlt} · Round ${s.n} <span class="tally"><b id="inCount">0</b> voted</span></p><h1 class="prompt">${esc(s.prompt)}</h1><div class="arena" id="arena"></div></div>`
-      : `<div class="q live"><p class="eyebrow">${NAMES.mlt} · Round ${s.n}</p><h1 class="prompt">${esc(s.prompt)}</h1><div class="piles" id="piles"></div></div>`;
+    el.innerHTML = ph === 'open' ? `<div class="q live"><p class="eyebrow"><b>${NAMES.mlt}</b> Round ${s.n} of ${s.of} <span class="tally"><b id="inCount">0</b> voted</span></p><h1 class="prompt">${esc(s.prompt)}</h1><div class="arena" id="arena"></div></div>`
+      : `<div class="q live"><p class="eyebrow"><b>${NAMES.mlt}</b> Round ${s.n} of ${s.of}</p><h1 class="prompt">${esc(s.prompt)}</h1><div class="piles" id="piles"></div></div>`;
     if (ph === 'reveal') {
       if (hold) $('piles').classList.add('hold');
       drawPiles(came);
@@ -334,12 +334,12 @@ function build(s) {
     } else countIn();
   } else if (s.type === 'cat') {
     if (ph === 'open') {
-      el.innerHTML = `<div class="q live"><p class="eyebrow">${NAMES.cat} · Round ${s.n} <span class="tally"><b id="inCount">0</b> answered</span></p>
+      el.innerHTML = `<div class="q live"><p class="eyebrow"><b>${NAMES.cat}</b> Round ${s.n} of ${s.of} <span class="tally"><b id="inCount">0</b> answered</span></p>
         <div class="cat-row"><div class="letter">${esc(st.letter)}</div><div><h1 class="prompt">${esc(s.prompt)}</h1><p class="lede">Starts with <b>${esc(st.letter)}</b>. Only unique answers get points!</p></div></div>
         <div class="arena" id="arena"></div></div>`;
       countIn();
     } else {
-      el.innerHTML = `<div class="q cat"><div class="cat-head"><div><p class="eyebrow">${NAMES.cat} · Round ${s.n}</p><h2 class="prompt sm">${esc(s.prompt)}</h2></div><div class="letter sm">${esc(st.letter)}</div></div>
+      el.innerHTML = `<div class="q cat"><div class="cat-head"><div><p class="eyebrow"><b>${NAMES.cat}</b> Round ${s.n} of ${s.of}</p><h2 class="prompt sm">${esc(s.prompt)}</h2></div><div class="letter sm">${esc(st.letter)}</div></div>
         <div class="chips" id="chips"></div><p class="hint" id="catHint"></p></div>`;
       if (hold) $('chips').classList.add('hold');
       drawChips(s);
@@ -350,16 +350,16 @@ function build(s) {
       });
     }
   } else if (s.type === 'spy') {
-    const head = `<p class="eyebrow">${NAMES.spy} · Round ${s.n}</p>`;
+    const head = `<p class="eyebrow"><b>${NAMES.spy}</b> Round ${s.n} of ${s.of}</p>`;
     if (ph === 'secret') {
-      el.innerHTML = `<div class="q live"><p class="eyebrow">${NAMES.spy} · Round ${s.n} <span class="tally"><b id="inCount">0</b> ready</span></p><h1 class="prompt">One of you is the undercover elf 🧝</h1>
+      el.innerHTML = `<div class="q live"><p class="eyebrow"><b>${NAMES.spy}</b> Round ${s.n} of ${s.of} <span class="tally"><b id="inCount">0</b> ready</span></p><h1 class="prompt">One of you is the undercover elf 🧝</h1>
         <p class="lede">Hide your phone and tap your card. It tells you your word, and whether the elf is you.</p><div class="arena" id="arena"></div></div>`;
     } else if (ph === 'draw') {
-      el.innerHTML = `<div class="q live"><p class="eyebrow">${NAMES.spy} · Round ${s.n} <span class="tally"><b id="inCount">0</b> done</span></p><h1 class="prompt">Draw your word on your phone!</h1>
+      el.innerHTML = `<div class="q live"><p class="eyebrow"><b>${NAMES.spy}</b> Round ${s.n} of ${s.of} <span class="tally"><b id="inCount">0</b> done</span></p><h1 class="prompt">Draw your word on your phone!</h1>
         <p class="lede">One of you has a different word. The drawings go up when everyone’s done.</p><div class="arena" id="arena"></div></div>`;
       countIn();
     } else if (ph === 'vote') {
-      el.innerHTML = `<div class="q live"><p class="eyebrow">${NAMES.spy} · Round ${s.n} <span class="tally"><b id="inCount">0</b> voted</span></p><h2 class="prompt sm spyq">Who’s the undercover elf? <small>Click a drawing to enlarge it</small></h2><div class="gallery" id="gallery"></div></div>`;
+      el.innerHTML = `<div class="q live"><p class="eyebrow"><b>${NAMES.spy}</b> Round ${s.n} of ${s.of} <span class="tally"><b id="inCount">0</b> voted</span></p><h2 class="prompt sm spyq">Who’s the undercover elf? <small>Click a drawing to enlarge it</small></h2><div class="gallery" id="gallery"></div></div>`;
       gallery();
       flyFrom([...document.querySelectorAll('.gallery figure')], (e) => came[e.dataset.p]);
     } else {
@@ -378,7 +378,7 @@ function build(s) {
     boardBars(moved ? pointsBefore(s) : null);
   } else if (s.type === 'final') {
     const rk = ranking(players, points), top = rk[0] && rk[0].score ? rk.filter((r) => r.place === 1) : [];
-    el.innerHTML = `<div class="final"><p class="eyebrow">Game night champion${top.length > 1 ? 's' : ''}</p>
+    el.innerHTML = `<div class="final"><p class="eyebrow">Champion${top.length > 1 ? 's' : ''}</p>
       <div class="big-emoji">${top.length ? top.slice(0, 3).map((r) => av(r.p)).join('') : '🏆'}</div><h1>${top.length ? top.slice(0, 3).map((r) => esc(r.p.name)).join(' & ') + (top.length > 3 ? ` + ${top.length - 3} more` : '') : 'Nobody scored!'}</h1>
       <p class="lede">${top.length ? `${fmt(top[0].score)} points` : ''}</p><div class="bars two" id="bars"></div></div>`;
     const party = () => { boardBars(); fx.rain(true); later(300, () => boom('.final h1', 120, 2)); };
@@ -512,7 +512,7 @@ function live(s) {
   fillCards(); tickPanel();
   if (s.type === 'relay' && st.phase === 'teams') drawTeams();
   if (s.type === 'relay' && raceNow()) placeSleighs();
-  $('games').textContent = s.game && s.type !== 'board' && s.type !== 'intro' ? '🏁 End game' : '🎮 Games';
+  $('games').textContent = s.game && s.type !== 'board' && s.type !== 'intro' ? 'End game' : 'Games';
   $('again').hidden = !(st && !s.tie && ['cat', 'mlt', 'spy', 'tap', 'relay'].includes(s.type) && ['reveal', 'done'].includes(st.phase));
   $('peek').hidden = !(st && ((['cat', 'mlt'].includes(s.type) && st.phase === 'open') || (s.type === 'spy' && st.phase === 'draw')));
   if (st && st.phase === 'reveal' && fixSig(s) !== chipSig) { if (s.type === 'cat') drawChips(s); if (s.type === 'mlt') drawPiles(); }
@@ -529,7 +529,7 @@ function drawChips(s) {
     const label = g.status === 'u' ? `+${G.categories.points}` : g.status === 'd' ? `×${g.items.length}` : (g.items[0].fits ? 'Out' : `Not ${esc(st.letter)}`);
     return `<div class="chip ${g.status}${picked.has(g.key) ? ' sel' : ''}${g.items.length > 3 ? ' crowd' : ''}" style="--d:${(-(i * .37) % 3).toFixed(2)}s" data-p="${esc(g.items[0].pid)}" data-g="${esc(g.key)}"><b>${esc(g.items[0].text)}</b><span class="by">${names}</span>${g.like && g.status !== 'x' ? `<span class="like">Same as “${esc(g.like)}”?</span>` : ''}<span class="tag">${label}</span><button class="x" data-x="${esc(g.key)}" title="${g.status === 'x' ? 'Allow it' : 'Throw it out'}">${g.status === 'x' ? '↺' : '✕'}</button></div>`;
   }).join('') : '<p class="lede">No answers!</p>';
-  $('catHint').textContent = `${nu} unique answer${nu === 1 ? '' : 's'} · Tap ✕ to throw an answer out · Select two to mark them the same`;
+  $('catHint').textContent = `${nu} unique answer${nu === 1 ? '' : 's'}. To fix one: tap ✕ to throw one out, or select two to mark them the same`;
   $('merge').hidden = picked.size < 2;
   fitChips();
 }
@@ -687,7 +687,7 @@ function finishRelay() {
 let teamSig = '';
 function buildRelay(el, ph, live) {
   if (ph === 'teams') {
-    teamSig = ''; el.innerHTML = `<div class="q live"><p class="eyebrow">${NAMES.relay} · Race ${cur().n} of ${cur().of}: ${esc(cur().level.name)}</p><h1 class="prompt">Find your team!</h1><p class="lede">Wrong team? Change it on your phone. Press Next when everyone’s set.</p><div class="squads" id="squads"></div></div>`;
+    teamSig = ''; el.innerHTML = `<div class="q live"><p class="eyebrow"><b>${NAMES.relay}</b> Race ${cur().n} of ${cur().of}, ${esc(cur().level.name.toLowerCase())}</p><h1 class="prompt">Find your team!</h1><p class="lede">Wrong team? Change it on your phone. Press Next when everyone’s set.</p><div class="squads" id="squads"></div></div>`;
     drawTeams(); return;
   }
   const L = Object.keys((raceNow() || {}).now || {});
@@ -809,13 +809,13 @@ document.addEventListener('click', (e) => {
   open(b.dataset.go === 'final' ? FINAL : steps.findIndex((s) => s.key === 'b-now'));
 });
 $('peek').onclick = () => { showLive = !showLive; peekLabel(); $('peek').blur(); schedule(); };
-const peekLabel = () => { $('peek').textContent = showLive ? '👁 Answers showing' : '🙈 Answers hidden'; };
+const peekLabel = () => { $('peek').textContent = showLive ? 'Answers showing' : 'Answers hidden'; };
 peekLabel();
 $('more').onclick = () => { if (st && st.limit) net.update('state', { limit: st.limit + 30000 }); $('more').blur(); };
 let sure = false;
 $('again').onclick = () => {
-  if (!sure) { sure = true; $('again').textContent = 'Tap again. Its points get cleared'; setTimeout(() => { sure = false; $('again').textContent = '↺ Replay round'; }, 3000); return; }
-  sure = false; $('again').textContent = '↺ Replay round'; $('again').blur(); open(st.step, true);
+  if (!sure) { sure = true; $('again').textContent = 'Tap again. Its points get cleared'; setTimeout(() => { sure = false; $('again').textContent = 'Replay round'; }, 3000); return; }
+  sure = false; $('again').textContent = 'Replay round'; $('again').blur(); open(st.step, true);
 };
 // Lobby: tap a name twice to take someone out (a double, or someone who went home).
 let out = '';

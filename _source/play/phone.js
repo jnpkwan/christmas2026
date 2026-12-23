@@ -115,13 +115,13 @@ function buildJoin() {
   const el = $('app');
   if (joinName) {
     const taken = takenAvatars();
-    el.innerHTML = `<div class="pad"><button class="back" id="jb">‹ Name</button><p class="eyebrow">Hi, ${esc(joinName)}!</p><h1>Pick your avatar</h1>
+    el.innerHTML = `<div class="pad"><button class="back" id="jb">‹ Name</button><h1>Hi ${esc(joinName)}! Pick your avatar.</h1>
       <div class="avatars">${G.avatars.map((a) => `<button data-a="${a}"${taken.includes(a) ? ' disabled' : ''}>${a}</button>`).join('')}</div></div>`;
     $('jb').onclick = () => { joinName = null; render(); };
     el.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => { if (holder(joinName)) { joinName = null; render(); } else join(joinName, b.dataset.a); }));
     return;
   }
-  el.innerHTML = `<div class="pad"><p class="eyebrow">Game night</p><h1>What’s your name?</h1>
+  el.innerHTML = `<div class="pad"><h1>What’s your name?</h1>
     <form id="nameForm" class="write"><input id="nameIn" maxlength="24" placeholder="Your name" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" value="${esc(lastName())}"><button id="nameGo">Next</button><p class="hint" id="nameMsg"></p></form></div>`;
   const inp = $('nameIn'), go = $('nameGo'), msg = $('nameMsg');
   let armed = '';
@@ -148,16 +148,26 @@ function join(name, a) {
 }
 
 const mineBtn = (r) => (r && r.score ? '<button class="how" data-mine>See how I got my points</button>' : '');
-function waiting(big, small) { return `<div class="wait"><div class="big">${big}</div><p>${small || 'Watch the big screen 👀'}</p></div>`; }
+// A picture on the first line gets drawn big.
+function waiting(big, small) { return `<div class="wait"><div class="big">${big.replace(/^([^\w<&]{1,9})<br>/, '<span class="em">$1</span>')}</div><p>${small || 'Watch the big screen'}</p></div>`; }
+
+// Puzzles, holes and the drawing page take all the room there is, and give back whatever doesn't fit on this screen.
+function fit() {
+  const root = document.documentElement; let cut = 0; root.style.setProperty('--cut', '0px');
+  if (!document.querySelector('.whack,#pad')) return;
+  for (let i = 0; i < 16; i++) { const over = root.scrollHeight - innerHeight; if (over <= 0 || cut > innerHeight * .55) break; cut += over + 1; root.style.setProperty('--cut', `${cut}px`); }
+}
+const refit = () => { fit(); requestAnimationFrame(fit); };
+addEventListener('resize', refit);
 
 function build(s) {
   const el = $('app'), ph = st ? st.phase : 'show', k = ansKey();
   let body = '';
-  if (!st || s.type === 'lobby') body = waiting(`You’re in, ${esc(myself.name)}! 🎉`, 'The games start soon. Watch the big screen 👀');
+  if (!st || s.type === 'lobby') body = waiting(`${av(myself)}<br>You’re in, ${esc(myself.name)}!`, 'The games start soon. Watch the big screen');
   else if (s.type === 'menu') { const r = mine(); body = waiting('🎮<br>Next game coming up', r && r.score ? `You’re #${r.place} with ${fmt(r.score)} points` : undefined) + mineBtn(r); }
   else if (s.type === 'intro') body = waiting(`${s.emoji}<br>${esc(s.title)}`, esc(s.line));
-  else if (s.type === 'board') { const r = mine(); body = waiting(r ? `📊<br>You’re #${r.place}` : '📊', r ? `${fmt(r.score)} points. Check the leaderboard on the big screen 👀` : 'Check the leaderboard on the big screen') + mineBtn(r); }
-  else if (drum()) body = waiting('<span class="drum">🥁</span>', 'Watch the big screen 👀');
+  else if (s.type === 'board') { const r = mine(); body = waiting(r ? `📊<br>You’re #${r.place}` : '📊', r ? `${fmt(r.score)} points. Check the leaderboard on the big screen` : 'Check the leaderboard on the big screen') + mineBtn(r); }
+  else if (drum()) body = waiting('<span class="drum">🥁</span>', 'Watch the big screen');
   else if (s.type === 'final') {
     const r = mine(), w = ranking(players, points)[0], tied = w ? ranking(players, points).filter((q) => q.place === 1).length - 1 : 0;
     body = r && r.place === 1 && r.score ? waiting('🏆<br>You won!', `${fmt(r.score)} points. Merry Christmas! 🎄`)
@@ -165,30 +175,30 @@ function build(s) {
     body += mineBtn(r);
   } else if (s.type === 'tap') {
     const v = s.level, out = s.tie && !((st.tied || []).includes(me)), n = v.across * v.across;
-    if (out) body = ph === 'done' ? waiting('⚡<br>Tiebreaker over!', 'See who won on the big screen 👀') : waiting('⚡<br>Tiebreaker!', `${(st.tied || []).map((pid) => esc((players[pid] || {}).name || '')).filter(Boolean).join(' vs ')}. Cheer for your favorite!`);
+    if (out) body = ph === 'done' ? waiting('⚡<br>Tiebreaker over!', 'See who won on the big screen') : waiting('⚡<br>Tiebreaker!', `${(st.tied || []).map((pid) => esc((players[pid] || {}).name || '')).filter(Boolean).join(' vs ')}. Cheer for your favorite!`);
     else if (ph === 'ready') body = waiting(s.tie ? '⚡<br>You’re tied for first!' : `🎅<br>${esc(v.name)}`, `${s.tie ? 'One last race decides it. ' : ''}${esc(v.rule)}`) .replace('</div><p>', `</div>${v.bare ? `<div class="which"><span>${santa(true)}<b>Whack!</b></span><span class="no">${santa(false)}<b>Don’t!</b></span></div>` : ''}<p>`);
     else if (ph === 'go') body = `<div class="whack"><div class="wh"><span id="tapLbl">Get ready…</span><b id="tapN">${taps}</b></div>
       <div class="holes" id="holes" style="--across:${v.across}">${Array.from({ length: n }, (_, i) => `<button class="hole" data-h="${i}" aria-label="Hole ${i + 1}"><span class="santa">${santa(true)}</span></button>`).join('')}</div>${v.bare ? '<p class="hint mid">No hat? Don’t whack!</p>' : ''}</div>`;
-    else body = waiting(`${av(myself)}<br>${taps} point${taps === 1 ? '' : 's'} in the race!`, myPts && !s.tie ? `+${fmt(myPts)} to your score. See who won on the big screen 👀` : 'See who won on the big screen 👀');
+    else body = waiting(`${av(myself)}<br>${taps} point${taps === 1 ? '' : 's'} in the race!`, myPts && !s.tie ? `+${fmt(myPts)} to your score. See who won on the big screen` : 'See who won on the big screen');
   } else if (s.type === 'relay') {
     body = relayBody(ph);
   } else if (s.type === 'cat') {
-    if (ph === 'open' && !myAns) body = `<div class="write cat"><p class="qtext">${esc(s.prompt)}</p><div class="letter">${esc(st.letter || '')}</div>
+    if (ph === 'open' && !myAns) body = `<div class="write"><div class="ask"><div class="letter">${esc(st.letter || '')}</div><p class="qtext">${esc(s.prompt)}</p></div>
       <form id="catf"><input id="catt" maxlength="40" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" placeholder="Starts with ${esc(st.letter || '')}…" enterkeyhint="send"><button>Send</button></form>
       <p class="hint">Think of something nobody else will say!</p></div>`;
-    else if (ph === 'open') body = waiting(`Locked in!<br><b>${esc(myAns.c)}</b>`, 'Hope nobody else thought of it… 🤞');
-    else if (!myAns) body = waiting('No answer this time', 'Watch the big screen 👀');
-    else if (myRes === 'u') body = waiting(`🎯 +${fmt((points[s.key] || {})[me] || G.categories.points)}<br><small>Nobody else said “${esc(myAns.c)}”!</small>`, 'Watch the big screen 👀');
-    else if (myRes === 'd') body = waiting('😅 Taken!', `Someone else said “${esc(myAns.c)}” too. No points.`);
-    else if (myRes === 'x') body = waiting('❌ Doesn’t count', `“${esc(myAns.c)}” didn’t make the cut.`);
-    else body = waiting('Checking answers…', 'Watch the big screen 👀');
+    else if (ph === 'open') body = waiting(`🔒<br>${esc(myAns.c)}`, 'Sent! Let’s hope nobody else thought of it.');
+    else if (!myAns) body = waiting('💭<br>No answer this time', 'Watch the big screen');
+    else if (myRes === 'u') body = waiting(`🎯<br>+${fmt((points[s.key] || {})[me] || G.categories.points)}<br><small>Nobody else said “${esc(myAns.c)}”!</small>`, 'Watch the big screen');
+    else if (myRes === 'd') body = waiting('😅<br>Taken!', `Someone else said “${esc(myAns.c)}” too. No points.`);
+    else if (myRes === 'x') body = waiting('❌<br>Doesn’t count', `“${esc(myAns.c)}” didn’t make the cut.`);
+    else body = waiting('Checking answers…', 'Watch the big screen');
   } else if (s.type === 'mlt') {
     if (pickedSpy && !players[pickedSpy]) pickedSpy = null; // they left
     if (ph === 'open' && !myAns) body = `<div class="vote"><p class="qtext">${esc(s.prompt)}</p>
-      <div class="grid">${roster().map(([pid, p]) => `<button class="nm-btn voteme${pickedSpy === pid ? ' on' : ''}" data-p="${esc(pid)}"><i>${av(p)}</i><span style="font-size:min(18px,4.3vw,${(44 / Math.max(...p.name.split(/\s+/).map((w) => w.length))).toFixed(1)}vw)">${esc(p.name)}</span></button>`).join('')}</div>
+      <div class="grid names">${roster().map(([pid, p]) => `<button class="nm-btn voteme${pickedSpy === pid ? ' on' : ''}" data-p="${esc(pid)}"><i>${av(p)}</i><span style="--len:${Math.max(...p.name.split(/\s+/).map((w) => w.length))}">${esc(p.name)}</span></button>`).join('')}</div>
       <button class="cast" id="cast"${pickedSpy ? '' : ' disabled'}>${castLabel()}</button></div>`;
-    else if (ph === 'open') body = waiting(`You voted for<br><b>${av(players[myAns.c])} ${esc(votedFor(myAns, players))}</b>`);
-    else { const p = (points[s.key] || {})[me]; body = waiting(p ? `+${p}<br><small>You picked with the family!</small>` : myAns ? 'Not this time!' : 'You didn’t vote', 'See the results on the big screen 👀'); }
+    else if (ph === 'open') body = waiting(`${av(players[myAns.c])}<br>You voted for ${esc(votedFor(myAns, players))}`);
+    else { const p = (points[s.key] || {})[me]; body = waiting(p ? `🎉<br>+${p}<br><small>You picked with the family!</small>` : myAns ? '😅<br>Not this time!' : '🗳️<br>You didn’t vote', 'See the results on the big screen'); }
   } else if (s.type === 'spy') {
     const spy = st.spy === me, w = G.spy.words[st.pair] || ['?', '?'], word = w[(spy ? 1 : 0) ^ (st.flip ? 1 : 0)];
     // Both roles get the same card in the same color, so a glance from the next seat gives nothing away.
@@ -200,22 +210,22 @@ function build(s) {
         <small>${tip}</small></div>
       <div class="card" id="pad"></div>
       <div class="tools"><button id="undo">Undo</button><button id="done" class="go">Done</button></div></div>`;
-    else if (ph === 'draw') body = waiting('Done! 🎨', 'Watch the big screen 👀');
+    else if (ph === 'draw') body = waiting('🎨<br>Done!', 'Watch the big screen');
     else if (ph === 'vote' && !myAns) {
       const list = Object.entries(players).filter(([pid, p]) => p && p.name && pid !== me);
       body = `<div class="vote"><p class="qtext">Who’s the undercover elf?</p><p class="hint">${spy ? 'It’s you! Vote for someone else.' : `The word was “${esc(word)}”.`} Tap a drawing.</p>
         <div class="grid">${list.map(([pid, p]) => `<button class="pic${pickedSpy === pid ? ' on' : ''}" data-p="${esc(pid)}"><span class="card" data-d="${esc(pid)}"></span><span>${av(p)} ${esc(p.name)}</span></button>`).join('')}</div>
         <button class="cast" id="cast"${pickedSpy ? '' : ' disabled'}>${castLabel()}</button></div>`;
-    } else if (ph === 'vote') body = waiting(`You voted<br><b>${av(players[myAns.c])} ${esc((players[myAns.c] || {}).name || '')}</b>`, 'The elf is about to be unmasked 👀');
+    } else if (ph === 'vote') body = waiting(`${av(players[myAns.c])}<br>You voted for ${esc((players[myAns.c] || {}).name || '')}`, 'The elf is about to be unmasked');
     else {
       const p = (points[k] || {})[me], sp = players[st.spy] || {};
-      body = spy ? waiting(p ? `😎 +${fmt(p)}<br><small>You got away with it!</small>` : '🚨 Caught!', 'See the votes on the big screen 👀')
-        : waiting(p ? `🎯 +${fmt(p)}<br><small>You found the elf!</small>` : myAns ? 'Not the elf! 😅' : 'You didn’t vote', `It was ${av(sp)} ${esc(sp.name || '')}`);
+      body = spy ? waiting(p ? `😎<br>+${fmt(p)}<br><small>You got away with it!</small>` : '🚨<br>Caught!', 'See the votes on the big screen')
+        : waiting(p ? `🎯<br>+${fmt(p)}<br><small>You found the elf!</small>` : myAns ? '😅<br>Not the elf!' : '🗳️<br>You didn’t vote', `It was ${av(sp)} ${esc(sp.name || '')}`);
     }
   }
   el.innerHTML = header() + `<main class="body">${body}</main>`;
   const cf = $('catf'); if (cf) { const inp = $('catt'); setTimeout(() => inp && inp.focus(), 50); cf.onsubmit = (e) => { e.preventDefault(); const v = inp.value.trim(); if (v) answer(v.slice(0, 40)); }; }
-  shown = $('myPts') ? standing() : '';
+  refit(); shown = $('myPts') ? standing() : '';
   if ($('holes')) bindWhack($('holes'));
   if ($('flip')) bindSecret();
   if (s.type === 'relay') bindRelay();
@@ -311,7 +321,7 @@ function relayBody(ph) {
   if (ph === 'done') { const p = (((st.race || relay || {}).now || {})[t] || {}).place, v = (points[cur().key] || {})[me]; return T && p ? waiting(`${['🥇', '🥈', '🥉'][p - 1] || '🛷'}<br>${esc(T.name)} finished #${p}!`, v ? `+${fmt(v)} for everyone on your team` : undefined) : waiting('🛷<br>What a race!'); }
   const b = holding(), order = (relay && relay.order && relay.order[t]) || [];
   if (!T || !relay || !order.length) return waiting('🛷<br>The sleighs are off!', 'Pick a team and cheer 📣');
-  if (!b) return waiting(`🎉<br>${esc(T.name)} is home!`, 'Watch the others race for it 👀');
+  if (!b) return waiting(`🎉<br>${esc(T.name)} is home!`, 'Watch the others race for it');
   if (b.pid !== me || (lap && lap.leg === b.leg && passed())) {
     const next = order[b.leg + 1] === me && b.pid !== me;
     return waiting(next ? '⚠️<br>You’re next!' : b.pid === me ? '✅<br>Baton passed!' : `📣<br>Scream for ${nm(b.pid)}!`, next ? `Get ready: ${esc(legsNow()[b.leg + 1].say)}` : b.pid === me ? 'Now scream for your team!' : esc(legsNow()[b.leg].say));
@@ -326,7 +336,7 @@ function relayBody(ph) {
   if (leg.do === 'mash') return `<div class="whack go">${dots}<button class="mash" id="lapBox"><span>🦌</span><b>TAP!</b></button></div>`;
   if (leg.do === 'word') {
     const w = letters(leg), song = leg.list === 2; if (!lap.tiles) lap.tiles = shuffle(w);
-    return `<div class="whack go${song ? ' song' : w.length > 6 ? ' long' : ''}" style="--n:${song ? 2 : w.length > 6 ? 4 : w.length}">${dots}<div class="slots">${w.map((c, i) => `<i>${i < lap.n ? esc(c) : ''}</i>`).join('')}</div><p class="hint mid">${song ? 'A Christmas song. Tap the words in order.' : 'A Christmas word. Tap the letters in order.'}</p><div class="tiles" id="lapBox">${lap.tiles.map((x) => `<button data-c="${esc(x.c)}" data-i="${x.i}"${x.i < lap.n ? ' disabled' : ''}>${esc(x.c)}</button>`).join('')}</div>${skip}</div>`;
+    return `<div class="whack go${song ? ' song' : w.length > 6 ? ' long' : ''}" style="--n:${song ? 2 : w.length > 6 ? 4 : w.length};--rows:${song ? Math.ceil(w.length / 2) + 1.6 : w.length > 6 ? 4 : 2}">${dots}<div class="slots">${w.map((c, i) => `<i>${i < lap.n ? esc(c) : ''}</i>`).join('')}</div><p class="hint mid">${song ? 'A Christmas song. Tap the words in order.' : 'A Christmas word. Tap the letters in order.'}</p><div class="tiles" id="lapBox">${lap.tiles.map((x) => `<button data-c="${esc(x.c)}" data-i="${x.i}"${x.i < lap.n ? ' disabled' : ''}>${esc(x.c)}</button>`).join('')}</div>${skip}</div>`;
   }
   if (!lap.tiles) lap.tiles = mix([...Array(Math.max(12, leg.need)).keys()]);
   return `<div class="whack go">${dots}<div class="balls${leg.need > 12 ? ' four' : ''}" id="lapBox">${lap.tiles.map((x) => (x < leg.need ? `<button data-o="${x}" class="b${x % 4}${x < lap.n ? ' gone' : ''}">${x + 1}</button>` : '<span></span>')).join('')}</div></div>`;
@@ -392,7 +402,7 @@ setInterval(() => {
   if (lap.pop) lap.pop();
   const skip = $('skip');
   if (skip) {
-    skip.hidden = Date.now() - lap.t0 < RL.skipAfter * 1000;
+    const hide = Date.now() - lap.t0 < RL.skipAfter * 1000; if (skip.hidden !== hide) { skip.hidden = hide; fit(); }
     const t = lap.skipping ? `Skipping in ${Math.max(1, Math.ceil((lap.skipping - Date.now()) / 1000))}…` : `Stuck? Skip it (${RL.skipCosts} s wait)`; if (skip.textContent !== t) skip.textContent = t;
     if (lap.skipping && Date.now() > lap.skipping) { reach(lap, legsNow()[lap.leg], legsNow()[lap.leg].need); return; }
   }
