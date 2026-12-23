@@ -1,7 +1,7 @@
 // Shared by the projector and the phones: the run of show, scoring.
 export const G = window.GAME;
 // What each game is called on screen.
-export const NAMES = { cat: 'No Two Snowflakes', tap: 'Santa Smash', relay: 'Dashing Through the Snow', mlt: 'Naughty or Nice?', spy: 'Undercover Elf' };
+export const NAMES = { cat: 'No Two Snowflakes', tap: 'Santa Smash', relay: 'Dashing Through the Snow', mlt: 'Naughty or Nice?', spy: 'Undercover Elf', list: 'Checking It Twice' };
 export const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 // The whole night as a list of steps. Projector and phones build the same list.
 export function buildSteps() {
@@ -25,6 +25,9 @@ export function buildSteps() {
   s.push({ type: 'intro', key: 'i-spy', title: NAMES.spy, emoji: '🧝', line: 'Everyone draws the same word, except the undercover elf, who has a different one. Find the elf. If it’s you, don’t get caught!' });
   for (let i = 0; i < G.spy.rounds; i++) s.push({ type: 'spy', key: `s${i}`, n: i + 1, of: G.spy.rounds });
   s.push({ type: 'board', key: 'b3', title: `After ${NAMES.spy}` });
+  s.push({ type: 'intro', key: 'i-list', title: NAMES.list, emoji: '📜', line: 'Memorize the pictures on the big screen, then tap them in order on your phone. Miss one and you’re out! The list keeps growing until one of you is left.' });
+  s.push({ type: 'list', key: 'list', label: 'Lists', n: 1, of: 1 });
+  s.push({ type: 'board', key: 'b5', title: `After ${NAMES.list}` });
   s.push({ type: 'tap', key: 'tie', tie: true, n: 1, of: 1, level: V[V.length - 1] }); // only when first place is tied
   s.push({ type: 'final', key: 'final' });
   // Each intro starts a game; everything up to its leaderboard belongs to it.
@@ -34,13 +37,13 @@ export function buildSteps() {
 }
 
 // The drumroll: how long the big screen holds a result back. Phones wait just as long, so they never give it away.
-export const SUSPENSE = { cat: 1200, mlt: 1900, spy: 3200, final: 8200 };
+export const SUSPENSE = { cat: 1200, mlt: 1900, spy: 3200, list: 2600, final: 8200 };
 // The undercover elves of a round: one, or two when the host picks Two elves.
 export const elvesOf = (x) => [x && x.spy, x && x.spy2].filter(Boolean);
 export const introLine = (s, st) => (s.key === 'i-spy' && st && st.elves === 2 ? 'Everyone draws the same word, except two undercover elves, who have a different one. Find either elf. If you’re one of them, don’t get caught!' : s.line);
 export function holdLeft(s, st, now) {
   if (!st || st.cut || !SUSPENSE[s.type]) return 0;
-  const from = s.type === 'final' ? st.at : st.phase === 'reveal' ? st.end : 0, left = from ? from + SUSPENSE[s.type] - now : 0;
+  const from = s.type === 'final' ? st.at : ['reveal', 'check'].includes(st.phase) ? st.end : 0, left = from ? from + SUSPENSE[s.type] - now : 0;
   return left > 0 && left <= SUSPENSE[s.type] + 1500 ? left : 0;
 }
 

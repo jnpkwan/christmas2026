@@ -8,6 +8,7 @@ import { makeArena, makeFx, snow, flyFrom, countUp, slam, letters, calm } from '
 import { santa } from './santa.js';
 import { sfx } from './sound.js';
 import { linesOf, drawingSVG } from './draw.js';
+import { PICS, newList, lookFor, timeFor, beginList, judge, listPoints, cardsHTML } from './list.js';
 import { makePanel } from './breakdown.js';
 import { G, NAMES, SUSPENSE, holdLeft, esc, buildSteps, gamesOf, elvesOf, introLine, ranking, leaders, themeOf, teamOf, legDone, packLeg, fmt, catGroups, voteGroups, votedFor, keepAwake, watchConnection } from './common.js';
 import { av, tag, watchFaces, hasFace, dropFace } from './faces.js';
@@ -17,7 +18,7 @@ const steps = buildSteps(), games = gamesOf(steps);
 const MENU = steps.findIndex((s) => s.type === 'menu'), FINAL = steps.length - 1, TIE = FINAL - 1;
 const demo = !net.live || /[?&]demo\b/.test(location.search);
 
-let st = null, players = {}, points = {}, ans = {}, taps = {}, draws = {}, catfix = {}, meta = {};
+let st = null, players = {}, points = {}, ans = {}, taps = {}, draws = {}, catfix = {}, meta = {}, hush = {}; // hush = the list everyone has to remember. Phones don't get it until time is up
 let relay = null; // Reindeer Relay: { order: { team: [player per leg] }, words, now: { team: { leg, pid, at, done, place } } }
 let picked = new Set(); // answer groups the host has selected to merge
 let builtKey = '', user = null, bots = false, firstCheck = false, chipSig = '', menuSig = '';
@@ -41,11 +42,11 @@ const joined = () => Object.entries(players).filter(([, p]) => p && p.name).sort
 const ansKey = () => cur().key;
 
 // After the projector reloads, nothing moves or scores until everything has arrived.
-const arrived = new Set(), ready = () => arrived.size >= 8;
+const arrived = new Set(), ready = () => arrived.size >= 9;
 
 /* ---------- moving the game along ---------- */
-const played = (k) => [points[k], ans[k], taps[k]].some((o) => o && Object.keys(o).length);
-const wipe = (k) => ['points', 'ans', 'tap', 'draw', 'catfix', 'catres', 'meta'].forEach((p) => net.remove(`${p}/${k}`));
+const played = (k) => [points[k], ans[k], taps[k]].some((o) => o && Object.keys(o).length) || !!(meta[k] && meta[k].done);
+const wipe = (k) => { if (k === 'list') { net.remove('hush'); Object.keys(ans).filter((q) => /^list-/.test(q)).forEach((q) => net.remove(`ans/${q}`)); } return ['points', 'ans', 'tap', 'draw', 'catfix', 'catres', 'meta'].forEach((p) => net.remove(`${p}/${k}`)); };
 // fresh = play it (again) from the top. Otherwise a round that was already played opens on its results.
 function open(i, fresh, shared) {
   if (!ready()) return;
@@ -54,10 +55,11 @@ function open(i, fresh, shared) {
   if (i === FINAL && !shared && leaders(players, points).length > 1) return startTie();
   const s = steps[i], k = s.key, now = net.now();
   const base = { step: i, v: VERSION, run: (st && st.run) || newRun(), phase: 'show', t0: now, limit: 0, at: now };
-  if (['tap', 'mlt', 'cat', 'spy', 'relay'].includes(s.type)) {
-    if (!fresh && played(k)) return net.set('state', Object.assign(base, { phase: ['tap', 'relay'].includes(s.type) ? 'done' : 'reveal' }, meta[k] || {}));
+  if (['tap', 'mlt', 'cat', 'spy', 'relay', 'list'].includes(s.type)) {
+    if (!fresh && played(k)) return net.set('state', Object.assign(base, { phase: ['tap', 'relay', 'list'].includes(s.type) ? 'done' : 'reveal' }, meta[k] || {}));
     wipe(k);
   }
+  if (s.type === 'list') return startList(base);
   let m = null;
   if (s.key === 'i-spy') base.elves = howMany();
   if (s.type === 'relay') { net.remove('relay'); Object.assign(base, { phase: 'teams' }); }
@@ -67,6 +69,88 @@ function open(i, fresh, shared) {
   if (s.type === 'spy') { m = pickSpy(k); Object.assign(base, { phase: 'secret', limit: G.spy.secretSeconds * 1000 }); }
   if (m) net.set(`meta/${k}`, m);
   return net.set('state', Object.assign(base, m || {}));
+}
+/* ---------- Checking It Twice ---------- */
+const LEAD = 3400; // eyes up: 3, 2, 1
+function startList(base) {
+  const pids = joined().map(([pid]) => pid), ls = Object.assign(beginList(pids), { len: G.list.start });
+  net.set('meta/list', { who: Object.fromEntries(pids.map((p) => [p, 1])) });
+  return showList(base, ls);
+}
+function showList(base, ls) {
+  const now = net.now();
+  net.set('hush', { n: ls.n, seq: newList(ls.len) });
+  return net.set('state', Object.assign({}, base, { phase: 'look', at: now, t0: now + LEAD, limit: 0, look: lookFor(ls.len, G.list), ls }));
+}
+function askList() { net.update('state', { phase: 'open', t0: net.now(), limit: timeFor(st.ls.len, G.list) }); }
+const turn = () => ans[`list-${st.ls.n}`] || {};
+function checkList() {
+  if (st.phase !== 'open') return;
+  if (!hush || hush.n !== st.ls.n || !hush.seq) return nextList(true); // the list got lost: deal a new one, nobody's out
+  const last = st.t0 + st.limit + 600, sent = Object.fromEntries(Object.entries(turn()).filter(([, v]) => v && v.c && v.t <= last).map(([p, v]) => [p, v.c]));
+  const ls = judge(st.ls, hush.seq, sent, joined().map(([pid]) => pid), G.list), pts = listPoints(ls, G.list), end = net.now() + 250;
+  net.set('points/list', Object.keys(pts).length ? pts : null); net.update('meta/list', ls.over ? { ls, done: true } : { ls });
+  st = Object.assign({}, st, { phase: 'check', end, ls }); return net.update('state', { phase: 'check', end, limit: 0, ls });
+}
+function nextList(again) {
+  const ls = st.ls, { step, v, run } = st;
+  if (ls.over) return net.update('state', { phase: 'done' });
+  return showList({ step, v, run }, { n: ls.n + 1, len: again || ls.all ? ls.len : ls.len + 1, in: ls.in, start: ls.start, miss: ls.miss || 0, got: ls.got || {} });
+}
+function tickList(now) {
+  if (st.phase === 'look' && now > st.t0 + st.look) return askList();
+  if (st.phase === 'open') { const t = turn(), inn = (st.ls.in || []).filter((p) => players[p]); if (now > st.t0 + st.limit + 1200 || inn.every((p) => t[p] && t[p].c)) return checkList(); }
+  // The winner gets a screen of their own.
+  if (st.phase === 'check' && st.ls.over && now > st.end + SUSPENSE.list + 3200) nextList();
+}
+const listPill = (pid, cls) => { const p = players[pid]; return p ? `<span class="lp ${cls}" data-p="${esc(pid)}"><i>${av(p)}</i>${esc(p.name)}<b>✓</b></span>` : ''; };
+const listNames = (L) => { const n = L.filter((p) => players[p]).map((p) => esc(players[p].name)); return n.length > 1 ? `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}` : n[0] || ''; };
+function buildList(el, s, ph, hold) {
+  const ls = st.ls || {}, inn = ls.in || [], head = (x) => `<p class="eyebrow"><b>${NAMES.list}</b> ${x}</p>`, pics = `${ls.len} pictures`;
+  const crowd = (L) => `<div class="lps">${L.map((p) => listPill(p, 'in')).join('')}${joined().filter(([p]) => !L.includes(p)).map(([p]) => listPill(p, 'gone')).join('')}</div>`;
+  const deal = () => sfx.play('pop');
+  if (ph === 'look') {
+    const seq = hush && hush.n === ls.n ? hush.seq : '', wait = st.t0 - net.now();
+    el.innerHTML = `<div class="q live lst look">${head(ls.n > 1 ? `${inn.length} still in` : 'Eyes on this screen')}<h1 class="prompt">${pics}. Memorize them!</h1><div class="lbox" id="lbox"></div><div class="drain" id="drain"><i></i></div></div>`;
+    const box = $('lbox'), show = () => {
+      box.innerHTML = cardsHTML(seq, true); [...box.querySelectorAll('.pc')].forEach((e, i) => later(i * 70, () => { e.classList.add('in'); deal(); }));
+      const d = $('drain'), left = Math.max(300, st.t0 + st.look - net.now()); d.classList.add('on'); d.firstChild.style.transitionDuration = `${left}ms`; requestAnimationFrame(() => requestAnimationFrame(() => d.classList.add('go')));
+    };
+    if (wait > 300) { [3, 2, 1].forEach((n) => { const at = wait - n * 1000; if (at > -400) later(Math.max(0, at), () => { box.innerHTML = `<b class="cnt">${n}</b>`; sfx.play('beep'); }); }); later(wait, () => { sfx.play('go'); show(); }); } else show();
+  } else if (ph === 'open') {
+    el.innerHTML = `<div class="q live lst"><p class="eyebrow"><b>${NAMES.list}</b> <span class="tally"><b id="inCount">0</b> of ${inn.length} sent</span></p><h1 class="prompt">Now tap them in order!</h1><div class="lbox">${cardsHTML('x'.repeat(ls.len), false)}</div>${crowd(inn)}</div>`;
+    el.querySelectorAll('.pc').forEach((e) => e.classList.add('in'));
+  } else if (ph === 'check') {
+    const n = (ls.out || []).length, win = ls.win || [];
+    const say = ls.over && !win.length ? 'Nobody’s left!' : ls.over ? (win.length > 1 ? `${win.length > 4 ? `${win.length} players` : listNames(win)} share the win!` : `${listNames(win)} is the last one standing!`)
+      : ls.all ? 'Nobody got it!' : !n ? 'Everybody got it!' : n > 3 ? `${n} players are out!` : `${listNames(ls.out)} ${n === 1 ? 'is' : 'are'} out!`;
+    const sub = ls.over ? '' : ls.all ? `Everyone stays in. New list, still ${pics}.` : `${inn.length} still in. Next list: ${ls.len + 1} pictures.`;
+    el.innerHTML = `<div class="q live lst">${head(`List ${ls.n}`)}<h1 class="prompt" id="lsay">${hold ? 'Let’s check it…' : say}</h1><div class="lbox">${cardsHTML(ls.seq || '', !hold)}</div><p class="lede" id="lsub">${hold ? '&nbsp;' : sub || '&nbsp;'}</p>${crowd(ls.was || [])}</div>`;
+    const cards = [...el.querySelectorAll('.pc')], pill = (p) => el.querySelector(`.lp[data-p="${CSS.escape(p)}"]`); cards.forEach((e) => e.classList.add('in'));
+    const settle = (fall) => {
+      (ls.was || []).forEach((p) => { const e = pill(p); if (e && (ls.res || {})[p]) e.classList.add('sent'); });
+      (ls.out || []).forEach((p, i) => { const e = pill(p); if (!e) return; const end = () => { e.className = 'lp gone'; }; if (!fall || calm) return end(); later(250 + i * 90, () => { e.classList.add('fall'); const a = e.animate([{ transform: 'none' }, { transform: 'translateY(-26px) rotate(-7deg)', offset: .25 }, { transform: 'translateY(70vh) rotate(38deg)' }], { duration: 950, easing: 'cubic-bezier(.45,.05,.8,.6)' }); a.onfinish = () => { e.classList.remove('fall'); end(); }; }); });
+    };
+    if (!hold) return settle(false);
+    const each = (hold - 550) / Math.max(1, cards.length); cards.forEach((e, i) => later(200 + i * each, () => { e.classList.add('up'); sfx.play('pop'); }));
+    later(hold, () => {
+      const h = $('lsay'); h.innerHTML = say; $('lsub').innerHTML = sub || '&nbsp;'; if (!calm) h.animate([{ transform: 'scale(1.25)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.34,1.56,.64,1)' });
+      settle(true); sfx.play(ls.over && win.length ? 'hit' : ls.all ? 'time' : n ? 'caught' : 'sparkle');
+      win.concat(!ls.over && !ls.all && !n ? inn.slice(0, 8) : []).slice(0, 8).forEach((p, i) => later(120 + i * 90, () => boom(`.lp[data-p="${CSS.escape(p)}"]`, 26, 1.1)));
+    });
+  } else {
+    const win = (ls.win || []).filter((p) => players[p]), got = ls.got || {}, rows = joined().filter(([p]) => got[p]).sort((a, b) => got[b[0]] - got[a[0]] || (win.includes(b[0]) ? 1 : 0) - (win.includes(a[0]) ? 1 : 0)).slice(0, 5)
+      .map(([pid, p]) => ({ pid, v: got[pid], label: `${av(p)} ${esc(p.name)}`, valText: `${got[pid]} list${got[pid] === 1 ? '' : 's'}`, color: win.includes(pid) ? 'var(--barfill)' : 'var(--dim)' }));
+    el.innerHTML = `<div class="lwin"><div class="lw"><div class="big-emoji">${win.length > 1 ? '🏆' : win.length ? av(players[win[0]]) : '📜'}</div></div><div>${head('Final list')}<h1>${win.length > 1 ? `${win.length > 3 ? `${win.length} players` : listNames(win)} share the win!` : win.length ? `${listNames(win)} is the last one standing!` : 'Nobody made it!'}</h1>
+      <p class="stamp">${win.length ? `+${fmt(G.list.lastPoints)}${win.length > 1 ? ' each' : ''}` : 'So close!'}</p><div class="bars" id="bars">${rows.length ? barsHTML(rows, rows[0].v) : ''}</div></div></div>`;
+    race(); if (seen && win.length) { sfx.play('fanfare'); [400, 1100, 1800].forEach((w) => later(w, () => boom('.lw', 80, 2))); }
+  }
+}
+function liveList() {
+  if (st.phase !== 'open') return;
+  const t = turn(); let n = 0;
+  document.querySelectorAll('.lp').forEach((e) => { const on = !!(t[e.dataset.p] && t[e.dataset.p].c); if (on && e.classList.contains('in')) n++; if (on && !e.classList.contains('sent')) { e.classList.add('sent'); if (!calm) e.animate([{ transform: 'scale(1.18)' }, { transform: 'none' }], { duration: 350, easing: 'cubic-bezier(.34,1.56,.64,1)' }); } });
+  const c = $('inCount'); if (c && c.textContent !== String(n)) c.textContent = n;
 }
 function startTie() {
   net.remove('tap/tie');
@@ -113,6 +197,9 @@ function next() {
   if (s.type === 'spy' && ph === 'secret') return startDraw();
   if (s.type === 'spy' && ph === 'draw') return startVote();
   if (s.type === 'spy' && ph === 'vote') return reveal();
+  if (s.type === 'list' && ph === 'look') return now > st.t0 + 400 ? askList() : null;
+  if (s.type === 'list' && ph === 'open') return checkList();
+  if (s.type === 'list' && ph === 'check') return holdLeft(s, st, now) ? null : nextList();
   // The finale: Next skips ahead to the winner, then to the full list.
   if (s.type === 'final' && podium) return podium === 1 ? net.update('state', { cut: true }) : endPodium();
   if (s.type === 'menu') { const g = games.find((x) => progress(x) < x.rounds.length); return g ? startGame(g) : open(FINAL); }
@@ -140,7 +227,7 @@ function startGame(g) {
 function toMenu() {
   if (!st || cur().type === 'menu') return;
   const s = cur(), g = s.type !== 'board' && s.type !== 'intro' && games.find((x) => x.id === s.game);
-  const cutShort = ['teams', 'ready', 'go', 'open', 'secret', 'draw', 'vote'].includes(st.phase);
+  const cutShort = ['teams', 'ready', 'go', 'open', 'secret', 'draw', 'vote', 'look'].includes(st.phase) || (st.phase === 'check' && !st.ls.over);
   const n = g ? progress(g) - (cutShort && played(s.key) ? 1 : 0) : 0;
   if (cutShort && !s.tie) wipe(s.key);
   open(n > 0 ? steps.findIndex((x) => x.type === 'board' && x.game === g.id) : MENU);
@@ -155,7 +242,7 @@ function drawMenu() {
   const box = $('picker'); if (!box) return;
   box.innerHTML = games.map((g, i) => {
     const n = progress(g), all = g.rounds.length, done = n >= all;
-    const tag = armedGame === g.id ? 'Tap again to replay and clear its scores' : done ? '✓ Played' : n ? `${n} of ${all} played. Carry on` : `${all} round${all === 1 ? '' : 's'}`;
+    const tag = armedGame === g.id ? 'Tap again to replay and clear its scores' : done ? '✓ Played' : n ? `${n} of ${all} played. Carry on` : `${g.id === 'list' ? 'Last one standing' : `${all} round${all === 1 ? '' : 's'}`}`;
     return `<button class="game t-${g.id}${done ? ' done' : ''}${armedGame === g.id ? ' armed' : ''}" data-game="${g.id}" type="button"><span class="ge">${g.emoji}</span><span><b>${esc(g.title)}</b><small>${tag}</small></span></button>`;
   }).join('');
 }
@@ -257,6 +344,7 @@ setInterval(() => {
   if (s.type === 'spy' && st.phase === 'draw' && (now > st.t0 + st.limit + 1500 || (n && doneCount() >= n))) startVote();
   if (s.type === 'spy' && st.phase === 'vote' && (left <= 0 || (n && alive >= n))) reveal();
   if (s.type === 'relay' && st.phase === 'go') { tickRelay(); if (now > st.t0 + st.limit) finishRelay(); }
+  if (s.type === 'list') tickList(now);
   if (bots) botTick(s, now);
 }, 250);
 // The last five seconds tick, on every timer.
@@ -303,6 +391,7 @@ function where(s) {
   if (s.type === 'menu') return 'Pick a game';
   if (s.type === 'intro') return s.title;
   if (s.tie) return 'Tiebreaker';
+  if (s.type === 'list') return NAMES.list;
   if (s.type === 'relay') return `${NAMES.relay} · ${s.level.name}`;
   if (s.type === 'tap') return `${NAMES.tap} · ${s.level.name}`;
   if (s.type === 'spy') return `${NAMES.spy} · ${s.n} of ${s.of}`;
@@ -340,6 +429,8 @@ function build(s) {
   } else if (s.type === 'intro') {
     el.innerHTML = `<div class="intro${s.key === 'i-spy' ? ' pick' : ''}"><div class="big-emoji">${s.emoji}</div><h1>${esc(s.title)}</h1><p class="lede">${esc(introLine(s, st))}</p>${s.key === 'i-spy' ? elfPicker() : ''}</div>`;
     letters(el.querySelector('h1')); if (moved) { fx.shower(s.emoji); sfx.play('start'); }
+  } else if (s.type === 'list') {
+    buildList(el, s, ph, hold);
   } else if (s.type === 'tap' && ph === 'ready') {
     // One centered poster: the Santas to look for, the rule, the levels.
     const rs = racers(), bare = s.level.bare, hole = (hat, i, word) => `<figure style="--n:${i}"><div class="pit"><span>${santa(hat)}</span></div>${word ? `<figcaption class="${hat ? 'yes' : 'no'}">${word}</figcaption>` : ''}</figure>`;
@@ -528,8 +619,9 @@ function live(s) {
     arena.set($('arena'), list.map(([pid, p]) => ({ id: pid, cls: 'pill', html: out === pid ? `<i>✕</i><b>Tap again to remove ${esc(p.name)}${hasFace(pid) ? ' <u data-noface>Only the photo</u>' : ''}</b>` : `<i>${av(p)}</i><b>${esc(p.name)}</b>` })));
   }
   if (s.type === 'menu') { const sig = games.map(progress).join(); if (sig !== menuSig) { menuSig = sig; drawMenu(); } }
+  if (s.type === 'list') liveList();
   const ic = $('inCount');
-  if (ic) {
+  if (ic && s.type !== 'list') {
     const had = ic.textContent; ic.textContent = s.type === 'spy' && st.phase === 'secret' ? readyCount() : s.type === 'spy' && st.phase === 'draw' ? doneCount() : Object.keys(good(s.key)).length;
     if (had !== ic.textContent && !calm) ic.animate([{ transform: 'scale(1.8)' }, { transform: 'none' }], { duration: 350, easing: 'ease-out' });
   }
@@ -549,7 +641,7 @@ function live(s) {
   if (s.type === 'relay' && st.phase === 'teams') drawTeams();
   if (s.type === 'relay' && raceNow()) placeSleighs();
   $('games').textContent = s.game && s.type !== 'board' && s.type !== 'intro' ? 'End game' : 'Games';
-  $('again').hidden = !(st && !s.tie && ['cat', 'mlt', 'spy', 'tap', 'relay'].includes(s.type) && ['reveal', 'done'].includes(st.phase));
+  $('again').hidden = !(st && !s.tie && ['cat', 'mlt', 'spy', 'tap', 'relay', 'list'].includes(s.type) && ['reveal', 'done'].includes(st.phase));
   $('peek').hidden = !(st && ((['cat', 'mlt'].includes(s.type) && st.phase === 'open') || (s.type === 'spy' && st.phase === 'draw')));
   if (st && st.phase === 'reveal' && fixSig(s) !== chipSig) { if (s.type === 'cat') drawChips(s); if (s.type === 'mlt') drawPiles(); }
 }
@@ -833,6 +925,9 @@ function botTick(s, now) {
       const c = seed < 0.3 ? elvesOf(st)[i % elvesOf(st).length] : ids[Math.floor(seed * 97) % ids.length];
       if (c && c !== pid) net.set(`ans/${k}/${pid}`, { c, t: now });
     }
+    if (s.type === 'list' && st.phase === 'open' && hush && hush.seq && !turn()[pid] && now - st.t0 > 2500 + seed * 6000) {
+      const ok = Math.random() < .97 - .06 * (st.ls.len - 3); net.set(`ans/list-${st.ls.n}/${pid}`, { c: ok ? hush.seq : newList(st.ls.len), t: now });
+    }
     if (s.type === 'tap' && st.phase === 'go' && now >= st.t0 && now <= st.t0 + st.limit) {
       const m = (botMem[s.key + st.at] = botMem[s.key + st.at] || {});
       m[pid] = (m[pid] || 0) + (seed * .35 + .2);
@@ -950,6 +1045,7 @@ net.on('players', (v) => { arrived.add('players'); players = tag(v || {}); sched
 watchFaces(net, () => schedule());
 net.on('points', (v) => { arrived.add('points'); points = v || {}; schedule(); });
 net.on('ans', (v) => { arrived.add('ans'); ans = v || {}; rescore(); schedule(); });
+net.on('hush', (v) => { arrived.add('hush'); hush = v || {}; if (st && st.phase === 'look') builtKey = ''; schedule(); });
 net.on('meta', (v) => { arrived.add('meta'); meta = v || {}; schedule(); });
 net.on('tap', (v) => { arrived.add('tap'); taps = v || {}; tickRelay(); });
 net.on('relay', (v) => { arrived.add('relay'); relay = v; schedule(); });

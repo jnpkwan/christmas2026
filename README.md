@@ -20,12 +20,12 @@
 ## Game night
 
 - Everyone plays for themselves: type a name, pick an avatar, one winner.
-- The lineup: No Two Snowflakes (categories), Santa Smash (whack-a-Santa: easy, medium, hard), Dashing Through the Snow (the only team game: three relay races of twelve challenges), Naughty or Nice? (who’s most likely to), Undercover Elf (everyone draws, one person has a different word; pick **One elf** or **Two elves** on the game’s first screen or on any results screen). The names are in `NAMES` in `_source/play/common.js`.
+- The lineup: No Two Snowflakes (categories), Santa Smash (whack-a-Santa: easy, medium, hard), Dashing Through the Snow (the only team game: three relay races of twelve challenges), Naughty or Nice? (who’s most likely to), Undercover Elf (everyone draws, one person has a different word; pick **One elf** or **Two elves** on the game’s first screen or on any results screen), Checking It Twice (memorize a list of pictures, tap it back in order; miss and you’re out, last one standing wins; settings under `list` in `play/content.js`). The names are in `NAMES` in `_source/play/common.js`.
 - The look: `play/theme.css` has the color for each game and the type (San Francisco on Apple devices, Inter from `fonts/` everywhere else). Phone text is never under 17px except very long names, and every phone screen is laid out for 280px and up.
 - Sound plays from the projector only, made in code (`_source/play/sound.js`). It starts after the first click on the page. The 🔊 button or `m` mutes it, and the slider sets the volume. Animation follows the computer’s Reduce Motion setting.
 - Categories, prompts, spy words, avatars, points and timings are all in `play/content.js`. After any change in `play/` or `_source/play/`, run `cd _source && npm install && npm run build` before pushing. It stamps a new version on every page, and open phones and projectors reload themselves within about 15 seconds.
 - `play/config.js` points at the Christmas Game Night Firebase project. The host signs in with Google on the projector page; phones just join.
-- Games play in any order. **🎮 Games** (or g) opens the picker; choose with a click or keys 1 to 4. **🏁 End game** stops at any round and shows the leaderboard, and a half-played game carries on where it stopped, and **Crown the winner** ends the night at any point.
+- Games play in any order. **🎮 Games** (or g) opens the picker; choose with a click or keys 1 to 6. **🏁 End game** stops at any round and shows the leaderboard, and a half-played game carries on where it stopped, and **Crown the winner** ends the night at any point.
 - Host controls: **Next** (or → / Space), **‹** (or ←), the jump menu (picking a round there replays it from scratch), **New game** (two taps, wipes scores). Press **f** for full screen.
 - The database rules are in `play/database.rules.json`. They're published in the Firebase console with the host's email in place of HOST_EMAIL; keep that email out of this repo.
 

@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#5C1520">
 <title>Game Night · Big Screen</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=2b48d66ceb">
+<link rel="stylesheet" href="theme.css?v=9077c2f298">
 <style>
 /* The projector. One thing to look at per screen, big enough for the back of the room.
    Color and type live in theme.css. A thin dock at the bottom is for the host. */
@@ -56,16 +56,16 @@ body[data-theme=mlt] .bar-ctl{background:rgba(255,253,248,.72);color:#4B2A25}bod
 
 /* game picker */
 .menu h1{text-align:center}
-.picker{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1.3vw;margin-top:5vh}
-.game{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;font:inherit;color:var(--cream);height:min(52vh,26vw);background:radial-gradient(120% 90% at 50% 0%,var(--lift),var(--dark) 78%);border:0;border-radius:clamp(22px,2.2vw,40px);padding:3.4vh 1vw 2.6vh;cursor:pointer;box-shadow:var(--shadow);transition:transform .35s var(--spring)}
+.picker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.3vw;margin:3.4vh auto 0;max-width:1500px}
+.game{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;font:inherit;color:var(--cream);height:min(29vh,21vw);background:radial-gradient(120% 90% at 50% 0%,var(--lift),var(--dark) 78%);border:0;border-radius:clamp(22px,2.2vw,40px);padding:2vh 1vw 1.6vh;cursor:pointer;box-shadow:var(--shadow);transition:transform .35s var(--spring)}
 .t-home .game,.game{outline:0}
 .game:hover{transform:translateY(-6px) scale(1.015)}.game:focus-visible{outline:4px solid var(--gold);outline-offset:4px}
-.game .ge{font-size:min(16vh,8vw);line-height:1.1;margin-bottom:auto;filter:drop-shadow(0 .06em .08em rgba(20,6,4,.3))}
-.game b{display:flex;align-items:center;justify-content:center;min-height:2.1em;font-weight:700;letter-spacing:-.028em;font-size:clamp(20px,min(2vw,4vh),40px);line-height:1.05}
-.game small{display:block;color:var(--soft);font-size:clamp(15px,min(1.25vw,2.4vh),25px);line-height:1.2;min-height:2.4em;margin-top:.5em}
+.game .ge{font-size:min(10.5vh,7vw);line-height:1.1;margin-bottom:auto;filter:drop-shadow(0 .06em .08em rgba(20,6,4,.3))}
+.game b{display:flex;align-items:center;justify-content:center;font-weight:700;letter-spacing:-.028em;font-size:clamp(20px,min(2vw,4vh),40px);line-height:1.05}
+.game small{display:block;color:var(--soft);font-size:clamp(15px,min(1.25vw,2.4vh),25px);line-height:1.2;margin-top:.4em}
 .game.done .ge,.game.done b{opacity:.55}
 .game.armed{box-shadow:0 0 0 5px var(--gold),var(--shadow)}
-.menu-row{display:flex;justify-content:center;gap:1vw;margin-top:5vh}
+.menu-row{display:flex;justify-content:center;gap:1vw;margin-top:3.4vh}
 .menu-row button{font:600 clamp(18px,1.5vw,30px)/1 var(--sans);letter-spacing:-.015em;color:var(--cream);background:var(--tint);border:0;border-radius:3em;padding:.8em 1.4em;cursor:pointer}
 .menu-row button:hover{background:var(--line)}.menu-row button:focus-visible{outline:4px solid var(--gold)}
 
@@ -112,7 +112,7 @@ body[data-theme=mlt] .bar-ctl{background:rgba(255,253,248,.72);color:#4B2A25}bod
 @keyframes rise{from{transform:translateY(40px) scale(.94);opacity:0}}
 .bar{animation:slidein .5s cubic-bezier(.2,1.2,.4,1) calc(var(--i)*.1s) backwards}
 @keyframes slidein{from{transform:translateX(-60px);opacity:0}}
-.game{animation:rise .55s var(--spring) backwards}.game:nth-child(2){animation-delay:.06s}.game:nth-child(3){animation-delay:.12s}.game:nth-child(4){animation-delay:.18s}.game:nth-child(5){animation-delay:.24s}
+.game{animation:rise .55s var(--spring) backwards}.game:nth-child(2){animation-delay:.06s}.game:nth-child(3){animation-delay:.12s}.game:nth-child(4){animation-delay:.18s}.game:nth-child(5){animation-delay:.24s}.game:nth-child(6){animation-delay:.3s}
 .game .ge{animation:pop .6s var(--spring) backwards}
 .hurry{animation:hurry .5s ease-in-out infinite alternate}
 @keyframes hurry{to{transform:scale(1.18)}}
@@ -327,6 +327,16 @@ body[data-theme=mlt] .bar-ctl{background:rgba(255,253,248,.72);color:#4B2A25}bod
 .unmask .big{aspect-ratio:1;animation:pop .6s cubic-bezier(.34,1.56,.64,1)}
 .unmask h1{font-size:clamp(34px,min(4.4vw,8vh),90px)}
 .unmask .stamp{display:inline-block;margin-top:.6em}
+.lst{display:flex;flex-direction:column;align-items:center;text-align:center;overflow:visible}.lst .prompt{white-space:nowrap;max-width:none;padding:0;font-size:clamp(34px,min(4.6vw,8vh),94px)}
+.lbox{min-height:min(34vh,19vw);margin-top:3.4vh;width:100%;display:flex;align-items:center;justify-content:center}.cnt{font-weight:800;letter-spacing:-.05em;font-size:min(34vh,20vw);line-height:1;animation:pop .45s var(--spring)}
+.cards{--w:min(32vh,17vw,calc(88vw/var(--c) - 1.4vw));--g:1.3vw;display:flex;flex-wrap:wrap;gap:var(--g);justify-content:center;max-width:calc(var(--c)*var(--w) + (var(--c) - 1)*var(--g) + 2px)}.look .cards:not(.two){--w:min(42vh,22vw,calc(88vw/var(--c) - 1.4vw))}.look .cards.two{--w:min(25vh,15vw,calc(88vw/var(--c) - 1.4vw))}.look .lbox{min-height:42vh}.cards.two{--w:min(19vh,13vw,calc(88vw/var(--c) - 1.4vw))}
+.pc{flex:none;width:var(--w);height:var(--w);perspective:900px;opacity:0;transform:scale(.4)}.pc.in{opacity:1;transform:none;transition:transform .45s var(--spring),opacity .15s}.pc>div{position:relative;width:100%;height:100%;transform-style:preserve-3d;transform:rotateY(180deg);transition:transform .5s cubic-bezier(.3,1.2,.4,1)}.pc.up>div{transform:none}
+.pc b,.pc span{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center;border-radius:18%;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:var(--shadow)}
+.pc span{background:#FFFDF8}.pc span svg{width:74%;height:74%}.pc b{transform:rotateY(180deg);background:#7C1021;color:#FFD9CF;font-size:calc(var(--w)*.42);letter-spacing:-.04em}
+.drain{width:min(60vw,900px);height:1.3vh;margin-top:5vh;border-radius:2em;background:var(--tint);overflow:hidden;opacity:0}.drain.on{opacity:1}.drain i{display:block;height:100%;border-radius:2em;background:#FFF8EC;transform-origin:0 50%;transition:transform 1s linear}.drain.go i{transform:scaleX(0)}
+.lps{display:flex;flex-wrap:wrap;justify-content:center;gap:.45em .5em;margin-top:3.6vh;max-width:92vw;font-size:clamp(16px,min(1.5vw,2.7vh),30px)}#lsub+.lps{margin-top:2vh}#lsub{margin-top:2vh}
+.lp{display:inline-flex;align-items:center;gap:.4em;padding:.34em .85em .36em .5em;border-radius:2em;font-weight:600;letter-spacing:-.02em;background:#FFF8EC;color:#2A1714;box-shadow:0 .1em .4em rgba(20,6,4,.2)}.lp i{font-style:normal;font-size:1.25em;line-height:1}.lp b{display:none;color:#1F7A4A;font-weight:800}.lp.sent b{display:inline}.lp.gone{background:none;box-shadow:inset 0 0 0 2px var(--line);color:var(--muted)}.lp.gone.sent b{color:var(--muted)}.lp.fall{position:relative;z-index:5}
+.lwin{display:grid;grid-template-columns:min(30vw,56vh) minmax(0,1fr);gap:4vw;align-items:center}.lwin .big-emoji{font-size:min(24vw,44vh);text-align:center}.lwin h1{font-size:clamp(34px,min(4.6vw,8.4vh),94px)}.lwin .stamp{display:inline-block;margin-top:.6em;background:#FFF8EC;color:#8A1226}.lwin .bl{font-size:clamp(16px,1.6vw,32px)}
 .elves{display:flex;flex-wrap:wrap;align-items:center;gap:.4em .9em;font-size:clamp(15px,1.5vw,30px);color:var(--cream)}.elves small{font-size:.8em}.elves small:empty{display:none}.elves .levels{margin-top:0;font-size:1em}.elves button:disabled{opacity:.4;cursor:default}
 .intro .elves{flex-direction:column;margin-top:4.4vh;gap:.7em}.intro .elves .levels{font-size:clamp(20px,min(2.2vw,4vh),44px)}
 .unmask .elves{margin-top:3vh}.intro.pick .big-emoji{font-size:clamp(70px,20vh,240px)}.intro.pick .elves{margin-top:3.2vh}.spyq .below{display:block;margin:.35em 0 0}
@@ -397,8 +407,8 @@ body[data-theme=mlt] .bar-ctl{background:rgba(255,253,248,.72);color:#4B2A25}bod
   <button id="next" type="button" title="Next (→ or Space)">Next ›</button>
 </div>
 <div id="gate" hidden><div><h1>Game night</h1><p>Sign in as the host to run the big screen.</p><button id="signin" type="button">Sign in with Google</button><p id="gateMsg"></p></div></div>
-<script src="content.js?v=2b48d66ceb"></script>
-<script src="config.js?v=2b48d66ceb"></script>
-<script src="js/host.js?v=2b48d66ceb"></script>
+<script src="content.js?v=9077c2f298"></script>
+<script src="config.js?v=9077c2f298"></script>
+<script src="js/host.js?v=9077c2f298"></script>
 </body>
 </html>

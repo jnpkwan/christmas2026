@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#5C1520">
 <title>Game Night</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=2b48d66ceb">
+<link rel="stylesheet" href="theme.css?v=9077c2f298">
 <style>
 /* The phones. One thing to do per screen, in big plain letters: lolas and six-year-olds both play this.
    Nothing is smaller than 17px on a normal screen. Sizes are in rem: when Safari or Chrome zoom leaves very little room,
@@ -105,6 +105,12 @@ input::placeholder{color:var(--soft);opacity:.8}
 .ask{display:flex;align-items:center}
 .ask .letter{flex:none;width:5.25rem;height:5.25rem;margin-right:1rem;border-radius:1.5rem;display:grid;place-items:center;font-weight:700;font-size:3.625rem;line-height:1;color:var(--hotInk);background:var(--hot);box-shadow:var(--shadow)}
 
+/* Checking It Twice: the picture buttons */
+.mem{flex:1;display:flex;flex-direction:column;align-items:center;gap:.625rem;user-select:none;-webkit-user-select:none}.mem .qtext{text-align:center;margin:0}#mrow{width:100%}
+.mrow{display:flex;flex-wrap:wrap;justify-content:center;gap:.3125rem;width:100%}.mrow span{width:min(2.875rem,calc((100% - 1.875rem)/7));flex:none;background:rgba(255,248,236,.16);border-radius:.625rem;overflow:hidden}.mrow span::before{content:"";float:left;padding-top:100%}.mrow span.has{background:#FFFDF8}.mrow svg{display:block;width:80%;margin:10%}
+.mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:.625rem;width:min(100%,calc((var(--H,100vh) - 17.5rem - var(--cut,0px))*1.5));margin:auto}.mgrid button{position:relative;border:0;border-radius:1.25rem;background:#FFFDF8;padding:0;box-shadow:0 .25rem .875rem rgba(20,6,4,.25);cursor:pointer;touch-action:manipulation}.mgrid button::before{content:"";display:block;padding-top:100%}.mgrid svg{position:absolute;top:13%;left:13%;width:74%;height:74%}.mgrid button:disabled{opacity:.55}
+.mgo{display:flex;gap:.625rem;width:100%}.mgo button{touch-action:manipulation}.mgo #mundo{flex:0 0 34%;min-height:3.75rem;border:0;border-radius:2rem;font:600 1.1875rem/1.15 var(--sans);background:var(--tint);color:var(--cream)}.mgo #mundo:disabled{opacity:.45}.mgo .cast{position:static;flex:1;min-height:3.75rem;border:0;box-shadow:none}
+.mlab{text-align:center;margin:1.125rem 0 .5rem;font-size:1.125rem;font-weight:600;color:var(--soft)}.wait~.mrow,.wait~.mlab{flex:none}
 /* tap race: whack-a-Santa */
 .whack{flex:1;display:flex;flex-direction:column;gap:.875rem;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .wh{display:flex;justify-content:space-between;align-items:center;font-weight:700;letter-spacing:-.025em;font-size:clamp(1.4375rem,7vw,1.75rem);line-height:1.1}.wh span{margin-right:.75rem}
@@ -245,8 +251,8 @@ input::placeholder{color:var(--soft);opacity:.8}
 </head>
 <body>
 <div id="app"></div>
-<script src="content.js?v=2b48d66ceb"></script>
-<script src="config.js?v=2b48d66ceb"></script>
-<script src="js/phone.js?v=2b48d66ceb"></script>
+<script src="content.js?v=9077c2f298"></script>
+<script src="config.js?v=9077c2f298"></script>
+<script src="js/phone.js?v=9077c2f298"></script>
 </body>
 </html>

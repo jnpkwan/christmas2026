@@ -11,7 +11,7 @@ window.GAME = {
     seconds: 9, // how long each line stays
     lines: [
       'Charge your phones. You’ll need them.',
-      'One night. One champion. Zero mercy.',
+      'Six games. One champion. Zero mercy.',
       'Family first. Except during games.',
       'Someone here is an undercover elf.',
       'Stretch your thumbs. Santa’s fast.',
@@ -169,6 +169,18 @@ window.GAME = {
       'Who’s most likely to wrap leftovers to take home before dinner is over?',
       'Who’s most likely to make you laugh on your worst day?'
     ]
+  },
+
+  // Checking It Twice: remember the pictures. Miss one and you're out.
+  list: {
+    start: 3,       // pictures in the first list. Each new list has one more
+    longest: 12,    // whoever is left after a list this long shares the win
+    lookEach: 1.5,  // seconds on the big screen per picture, for the first list
+    lookStep: .1,   // and this much less per picture each time the list grows
+    lookLeast: .8,  // but never less than this
+    answerBase: 8, answerEach: 1.5, // seconds to tap it back: 8, plus 1.5 for each picture
+    points: 100,    // for every list you get right while you're in
+    lastPoints: 500 // for the last one standing
   },
 
   spy: {

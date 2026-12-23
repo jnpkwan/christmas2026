@@ -12,7 +12,7 @@ export function breakdown(pid, d) {
   const seen = new Set(), games = [];
   gamesOf(d.steps).forEach((g) => {
     const rounds = g.rounds.filter((r) => { seen.add(r.key); return got(r.key) || (some(r.key) && !live(r.key)); })
-      .map((r) => { const s = d.steps[r.n], pts = got(r.key); return { name: s.level ? s.level.name : `Round ${s.n}`, about: s.prompt ? `${s.letter ? `${s.letter}: ` : ''}${s.prompt}` : '', pts, why: live(r.key) ? '' : why(pid, s, pts, d) }; });
+      .map((r) => { const s = d.steps[r.n], pts = got(r.key); return { name: s.level ? s.level.name : s.label ? s.label : `Round ${s.n}`, about: s.prompt ? `${s.letter ? `${s.letter}: ` : ''}${s.prompt}` : '', pts, why: live(r.key) ? '' : why(pid, s, pts, d) }; });
     if (rounds.length) games.push({ id: g.id, title: g.title, emoji: g.emoji, rounds, total: rounds.reduce((n, r) => n + r.pts, 0) });
   });
   if (got('tie')) games.push({ id: 'tie', title: 'Tiebreaker', emoji: '⚡', total: got('tie'), rounds: [{ name: 'Tiebreaker', about: '', pts: got('tie'), why: 'Won the tiebreaker' }] });
@@ -54,6 +54,11 @@ function why(pid, s, pts, d) {
     if (spy === pid) return pts ? 'Was the elf, and got away!' : Object.entries(A).some(([p, v]) => p !== v.c) ? 'Was the elf, and got caught' : 'Was the elf, but nobody voted';
     if (!mine) return 'Didn’t vote';
     return pts ? `Caught the elf, ${name(spy)}` : `Voted for ${name(mine.c)}. The elf was ${name(spy)}`;
+  }
+  if (s.type === 'list') {
+    const ls = m.ls || {}, n = (ls.got || {})[pid] || 0, won = (ls.win || []).includes(pid), t = n ? `Got ${n} list${n === 1 ? '' : 's'} right` : '';
+    if (won) return `${t ? `${t}. ` : ''}${ls.win.length > 1 ? 'Shared the win!' : 'Last one standing!'}`;
+    return t || ((m.who || {})[pid] ? 'Out on the first list' : 'Joined after it started');
   }
   if (s.type === 'tap') {
     const t = d.taps[k] || {}, n = +t[pid] || 0, best = Math.max(0, ...Object.entries(t).filter(([p]) => d.players[p]).map(([, v]) => +v || 0));

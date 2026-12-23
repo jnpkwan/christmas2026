@@ -5,6 +5,7 @@ import { PUZZLES, seeded } from './puzzles.js';
 import { santa, flyingHat } from './santa.js';
 import { makePanel } from './breakdown.js';
 import { makePad, linesOf, drawingSVG, readPiece, PAGE } from './draw.js';
+import { PICS } from './list.js';
 import { G, esc, buildSteps, holdLeft, elvesOf, introLine, votedFor, ranking, themeOf, teamOf, packLeg, legDone, fmt, keepAwake, watchConnection } from './common.js';
 import { av, tag, watchFaces, saveFace, dropFace, hasFace, shrink } from './faces.js';
 
@@ -22,6 +23,9 @@ let pen = null, pickedSpy = null, everyone = false; // Spy: my line in progress,
 
 const cur = () => (st ? steps[st.step] || steps[0] : steps[0]);
 const ansKey = () => cur().key;
+// Checking It Twice asks again and again, so every list has its own answers.
+const sendKey = () => (cur().type === 'list' ? `list-${(st.ls || {}).n || 0}` : cur().key);
+let mem = ''; // the pictures I've tapped so far
 const isReady = () => !!(((draws || {})[me] || {}).ready);
 const drawn = () => !!(((draws || {})[me] || {}).done);
 
@@ -32,9 +36,10 @@ function watchKeys() {
   const s = cur(), k = s.key, w = `${st.run}|${k}|${st.at || 0}`;
   if (w === watched) { getDrawings(); return; }
   watched = w; offs.forEach((f) => f && f()); offs = [];
+  mem = ''; clearTimeout(memT);
   myAns = null; myRes = null; draws = null; pickedSpy = null; pen = null; everyone = false;
   taps = 0; sentTaps = 0; tapsReady = false;
-  if (['cat', 'mlt', 'spy'].includes(s.type)) offs.push(net.on(`ans/${k}/${me}`, (v) => { myAns = v; render(); }));
+  if (['cat', 'mlt', 'spy', 'list'].includes(s.type)) offs.push(net.on(`ans/${sendKey()}/${me}`, (v) => { myAns = v; render(); }));
   if (s.type === 'cat') offs.push(net.on(`catres/${k}/${me}`, (v) => { myRes = v; render(); }));
   // A refresh mid-race keeps the count.
   if (s.type === 'tap') offs.push(net.on(`tap/${k}/${me}`, (v) => { if (!tapsReady) { tapsReady = true; taps += +v || 0; render(); if ($('tapN')) $('tapN').textContent = taps; } }));
@@ -72,7 +77,7 @@ function render() {
 let drumT = 0, lastStand = '', wasIn = '';
 const drum = () => holdLeft(cur(), st, net.now());
 // Points can land a moment before the big screen shows them. The score up top waits too.
-const early = () => !!drum() || !!(st && ['open', 'vote'].includes(st.phase) && points[ansKey()]);
+const early = () => !!drum() || !!(st && ['open', 'vote', 'look'].includes(st.phase) && points[ansKey()]);
 // Scored? A little party, once, and only if I was here for the round.
 function cheer(s, wait, myPts) {
   if (!st || !myself) return;
@@ -80,6 +85,7 @@ function cheer(s, wait, myPts) {
   if (wait || playing()) { wasIn = id; return; }
   if (wasIn !== id) return;
   const r = s.type === 'final' && mine();
+  if (s.type === 'list' && !(((st.ls || {}).res || {})[me] && (st.ls.was || []).includes(me))) { wasIn = ''; return; }
   if (r ? r.place === 1 && r.score : myPts > 0) { wasIn = ''; confetti(r ? 60 : 26); }
 }
 function confetti(n) {
@@ -103,7 +109,7 @@ function standing() {
 function header() { return `<header class="me"><span class="nm">${av(myself)} ${esc(myself.name)}</span><button class="pts" id="myPts" aria-label="See where my points came from">${standing()}</button></header>`; }
 /* ---------- where my points came from ---------- */
 // Only between rounds, so it never covers a round that's being played.
-const playing = () => !!(st && (['ready', 'go', 'open', 'secret', 'draw', 'vote'].includes(st.phase) || drum()));
+const playing = () => !!(st && (['ready', 'go', 'open', 'secret', 'draw', 'vote', 'look'].includes(st.phase) || drum()));
 let extra = { ans: {}, catfix: {}, meta: {}, tap: {} }, extraOffs = [];
 const panel = makePanel(() => ({ steps, st, players, points, ans: extra.ans, catfix: extra.catfix, meta: extra.meta, taps: extra.tap }), false, () => { extraOffs.forEach((f) => f && f()); extraOffs = []; });
 function openPanel() {
@@ -210,7 +216,7 @@ function room() {
 function fit() {
   let cut = 0; root.style.setProperty('--cut', '0px');
   const app = $('app'), over = () => Math.max(app.offsetHeight, app.scrollHeight) - H;
-  if (document.querySelector('.whack,#pad')) for (let i = 0; i < 16 && over() > 0 && cut < H * .55; i++) { cut += over() * 1.3 + 1; root.style.setProperty('--cut', `${cut}px`); }
+  if (document.querySelector('.whack,#pad,#mem')) for (let i = 0; i < 16 && over() > 0 && cut < H * .55; i++) { cut += over() * 1.3 + 1; root.style.setProperty('--cut', `${cut}px`); }
   root.classList.toggle('tall', over() > 1);
 }
 const refit = () => { room(); fit(); requestAnimationFrame(fit); };
@@ -238,6 +244,8 @@ function build(s) {
     else if (ph === 'go') body = `<div class="whack"><div class="wh"><span id="tapLbl">Get ready…</span><b id="tapN">${taps}</b></div>
       <div class="holes" id="holes" style="--across:${v.across}">${Array.from({ length: n }, (_, i) => `<button class="hole" data-h="${i}" aria-label="Hole ${i + 1}"><span class="santa">${santa(true)}</span></button>`).join('')}</div>${v.bare ? '<p class="hint mid">No hat? Don’t whack!</p>' : ''}</div>`;
     else body = waiting(`${av(myself)}<br>${taps} point${taps === 1 ? '' : 's'} in the race!`, myPts && !s.tie ? `+${fmt(myPts)} to your score. See who won on the big screen` : 'See who won on the big screen');
+  } else if (s.type === 'list') {
+    body = listBody(ph);
   } else if (s.type === 'relay') {
     body = relayBody(ph);
   } else if (s.type === 'cat') {
@@ -286,6 +294,7 @@ function build(s) {
   el.innerHTML = header() + `<main class="body">${body}</main>`;
   const cf = $('catf'); if (cf) { const inp = $('catt'); setTimeout(() => inp && inp.focus(), 50); cf.onsubmit = (e) => { e.preventDefault(); const v = inp.value.trim(); if (v) answer(v.slice(0, 40)); }; }
   refit(); shown = $('myPts') ? standing() : '';
+  if ($('mem')) bindMem();
   if ($('holes')) bindWhack($('holes'));
   if ($('flip')) bindSecret();
   if (s.type === 'relay') bindRelay();
@@ -301,10 +310,47 @@ const castLabel = () => (pickedSpy && players[pickedSpy] ? `Vote for ${players[p
 // Everyone who has joined, A to Z.
 const roster = () => Object.entries(players).filter(([, p]) => p && p.name).sort((a, b) => a[1].name.localeCompare(b[1].name));
 const mine = () => ranking(players, points).find((r) => r.pid === me);
+/* ---------- Checking It Twice ---------- */
+let memT = 0;
+const row = (seq, n) => `<div class="mrow" style="--n:${n}">${Array.from({ length: n }, (_, i) => `<span class="${seq[i] ? 'has' : ''}">${seq[i] ? PICS[seq[i]].svg : ''}</span>`).join('')}</div>`;
+function listBody(ph) {
+  const ls = st.ls || {}, isIn = (ls.in || []).includes(me), was = (ls.was || []).includes(me), L = ls.len || 0;
+  const fun = 'You’re out, but keep playing for fun!';
+  if (ph === 'look') return waiting(`👀<br>Look at the big screen!`, `Memorize ${L} pictures. ${isIn ? 'You’ll tap them here, in order.' : fun}`);
+  if (ph === 'open' && !myAns) return `<div class="mem" id="mem"><p class="qtext">Tap them in order</p><div id="mrow"></div>
+      <div class="mgrid">${PICS.map((p, i) => `<button data-m="${i}" aria-label="${p.name}">${p.svg}</button>`).join('')}</div>
+      <div class="mgo"><button id="mundo">Undo</button><button id="msend" class="cast"></button></div></div>`;
+  if (ph === 'open') return waiting('🔒<br>Sent!', isIn ? 'Let’s see who’s still in.' : fun) + row(myAns.c, L);
+  const both = `${myAns ? `<p class="mlab">You tapped</p>${row(myAns.c, L)}` : ''}<p class="mlab">The list</p>${row(ls.seq || '', L)}`, right = !!(ls.res || {})[me];
+  const won = (ls.win || []).includes(me), wins = (ls.win || []).filter((p) => players[p]);
+  if (ls.over && won) return waiting(`🏆<br>${wins.length > 1 ? 'You share the win!' : 'Last one standing!'}`, `+${fmt(myListPts())} for this game`);
+  if (ph === 'done' || (ls.over && !was)) { const n = (ls.got || {})[me] || 0; return waiting(wins.length === 1 ? `${av(players[wins[0]])}<br>${esc(players[wins[0]].name)} is the last one standing!` : '📜<br>That’s the end of the list!', n ? `You got ${n} list${n === 1 ? '' : 's'} right: +${fmt(myListPts())}` : 'See how far everyone got on the big screen'); }
+  if (!was) return waiting(right ? '🎯<br>Right!' : '🙈<br>Not quite!', fun) + both;
+  if (ls.all) return waiting('😅<br>Nobody got it!', 'You’re still in. New list coming up.') + both;
+  if (right) return waiting('🎯<br>Right! You’re still in', `+${G.list.points}. The next list has ${L + 1} pictures.`);
+  return waiting(myAns ? '🙈<br>Oh no, you’re out!' : '⏰<br>Time’s up. You’re out!', 'You can keep playing for fun.') + both;
+}
+const myListPts = () => (points.list || {})[me] || 0;
+function drawMem() {
+  const L = st.ls.len, left = L - mem.length, b = $('msend');
+  $('mrow').innerHTML = row(mem, L); b.disabled = left > 0; b.textContent = left > 0 ? `${left} to go` : 'Send'; $('mundo').disabled = !mem.length;
+  document.querySelectorAll('.mgrid button').forEach((q) => { q.disabled = left <= 0; });
+}
+function bindMem() {
+  document.querySelectorAll('.mgrid button').forEach((b) => { b.onclick = () => {
+    if (mem.length >= st.ls.len) return; mem += b.dataset.m; drawMem(); if (navigator.vibrate) navigator.vibrate(12);
+    if (b.animate) b.animate([{ transform: 'scale(.88)' }, { transform: 'none' }], { duration: 180, easing: 'ease-out' });
+  }; });
+  $('mundo').onclick = () => { mem = mem.slice(0, -1); drawMem(); };
+  $('msend').onclick = () => { if (mem.length === st.ls.len) answer(mem); };
+  // Tapped them all but forgot to press Send: it goes in by itself when time runs out.
+  const late = () => { clearTimeout(memT); if (!st || cur().type !== 'list' || st.phase !== 'open' || myAns) return; const left = st.t0 + st.limit - net.now(); if (left > 60) memT = setTimeout(late, left); else if (mem.length === st.ls.len) answer(mem); };
+  late(); drawMem();
+}
 function answer(c, n) {
   if (!st || myAns) return;
   myAns = Object.assign({ c, t: net.now() }, n ? { n } : {}); render();
-  net.set(`ans/${ansKey()}/${me}`, myAns);
+  net.set(`ans/${sendKey()}/${me}`, myAns);
 }
 
 let shown = '';
