@@ -27,23 +27,23 @@ window.GAME = {
     ]
   },
 
-  // Whack-a-mole on the phone, a race on the big screen.
+  // Whack-a-Santa on the phone, a race on the big screen.
   tapRace: {
     seconds: 30, points: 1000,
-    penalty: 2,         // whacks lost for hitting a mole with no hat
+    penalty: 2,         // whacks lost for hitting a Santa with no hat
     tieSeconds: 20,     // the tiebreaker, on the last level below
-    // hats = moles worth whacking that are up at once, bare = moles with no hat, upMs = how long a mole stays
+    // hats = Santas worth whacking that are up at once, bare = Santas with no hat, upMs = how long a Santa stays
     levels: [
-      { name: 'Easy', across: 3, hats: 2, bare: 0, upMs: 1100, rule: 'Whack every mole you see.' },
-      { name: 'Medium', across: 3, hats: 2, bare: 1, upMs: 1100, rule: 'Only whack moles with a hat. No hat? You lose 2!' },
-      { name: 'Hard', across: 4, hats: 2, bare: 2, upMs: 700, rule: 'More holes, faster moles. No hat? You lose 2!' }
+      { name: 'Easy', across: 3, hats: 2, bare: 0, upMs: 1100, rule: 'Whack every Santa you see.' },
+      { name: 'Medium', across: 3, hats: 2, bare: 1, upMs: 1100, rule: 'Only whack Santas with a hat. No hat? You lose 2!' },
+      { name: 'Hard', across: 4, hats: 2, bare: 2, upMs: 700, rule: 'More holes, faster Santas. No hat? You lose 2!' }
     ]
-  }, // points for the winner; everyone else gets a share by moles whacked
+  }, // points for the winner; everyone else gets a share by Santas whacked
 
   // The only team game. One sleigh per team; only one person can move it at a time.
   relay: {
     points: [500, 400, 300, 200, 100], // for everyone on the team that finishes 1st, 2nd, 3rd…
-    maxSeconds: 240,
+    maxSeconds: 480,
     // Names are matched to what people typed, even with small spelling mistakes. Anyone can switch on their phone before the start.
     teams: [
       { name: 'Team 1', color: '#94283A', who: ['Bingbing', 'Kathy', 'Toto', 'Me’an'] },
@@ -53,15 +53,29 @@ window.GAME = {
       { name: 'Team 5', color: '#5A3E3A', who: ['Nida', 'Tata', 'Mai Mai', 'Let Let', 'Micah'] }
     ],
     sitOut: ['Lolo'],
-    // Five legs. need = how many it takes (79 at most).
+    // Twelve legs, the same twelve in the same order for every team. need = how many it takes.
     legs: [
-      { do: 'whack', need: 10, icon: '🔨', say: 'Whack 10 moles' },
-      { do: 'mash', need: 40, icon: '👆', say: 'Tap 40 times' },
-      { do: 'word', need: 5, icon: '🔤', say: 'Unscramble the word' },
-      { do: 'order', need: 8, icon: '🎄', say: 'Pop the ornaments in order' },
-      { do: 'mash', need: 60, icon: '🏁', say: 'Mad tap to the finish' }
+      { do: 'whack', need: 10, icon: '🎅', say: 'Whack 10 Santas' },
+      { do: 'word', need: 5, list: 0, icon: '🔤', say: 'Unscramble the word' },
+      { do: 'tree', need: 5, icon: '🎄', say: 'Fix the tree' },
+      { do: 'odd', need: 3, icon: '👀', say: 'Spot the odd one out' },
+      { do: 'gifts', need: 5, icon: '🎁', say: 'Line up the gifts' },
+      { do: 'maze', need: 12, icon: '🌀', say: 'Get through the maze' },
+      { do: 'lights', need: 6, icon: '💡', say: 'Connect the lights' },
+      { do: 'pairs', need: 4, icon: '🃏', say: 'Match the pairs' },
+      { do: 'word', need: 6, list: 1, icon: '🔠', say: 'Unscramble a longer word' },
+      { do: 'jigsaw', need: 9, icon: '🧩', say: 'Solve the puzzle' },
+      { do: 'word', need: 6, list: 2, icon: '🎵', say: 'Put the song in order' },
+      { do: 'order', need: 12, icon: '🏁', say: 'Pop the ornaments in order' }
     ],
-    words: ['HOLLY', 'GIFTS', 'CANDY', 'BELLS', 'MERRY', 'ELVES', 'SNOWY'] // five letters each
+    skipAfter: 25, // seconds on one puzzle before "Skip" shows up
+    skipCosts: 5, // seconds the runner waits after skipping
+    // Each team gets a different one. Every entry in a list has the same length.
+    words: [
+      ['HOLLY', 'GIFTS', 'CANDY', 'BELLS', 'MERRY', 'ELVES', 'SNOWY'],
+      ['SLEIGH', 'CANDLE', 'TINSEL', 'CAROLS', 'FROSTY', 'RIBBON', 'WREATH'],
+      ['WE WISH YOU A MERRY CHRISTMAS', 'JINGLE BELLS JINGLE ALL THE WAY', 'ON THE FIRST DAY OF CHRISTMAS', 'AWAY IN A MANGER NO CRIB', 'O COME ALL YE FAITHFUL JOYFUL']
+    ]
   },
 
   mostLikely: {

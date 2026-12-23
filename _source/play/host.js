@@ -5,7 +5,7 @@ import { net } from './net.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
 import { makeArena, makeFx, snow, flyFrom, countUp } from './motion.js';
 import { linesOf, drawingSVG } from './draw.js';
-import { G, esc, buildSteps, gamesOf, ranking, leaders, themeOf, teamOf, legDone, fmt, catGroups, voteGroups, keepAwake, watchConnection, av } from './common.js';
+import { G, esc, buildSteps, gamesOf, ranking, leaders, themeOf, teamOf, legDone, packLeg, fmt, catGroups, voteGroups, keepAwake, watchConnection, av } from './common.js';
 
 const $ = (id) => document.getElementById(id);
 const steps = buildSteps(), games = gamesOf(steps);
@@ -477,7 +477,7 @@ function boardBars() {
 }
 function race() { countUp(document.querySelectorAll('[data-n]')); requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('.bt i').forEach((i) => i.classList.add('go')))); }
 
-// Tap race: every player's avatar moves with the moles they've whacked.
+// Tap race: every player's avatar moves with the Santas they've whacked.
 function placeRacers(rs) {
   const best = Math.max(12, rs.length ? rs[0].n : 0) * 1.06;
   rs.forEach((r) => { const e = $(`r-${r.pid}`), l = $(`lt-${r.pid}`); if (e) e.style.left = `${(r.n / best) * 100}%`; if (l) l.textContent = r.n; });
@@ -489,7 +489,7 @@ function tickRace(now) {
   if (c) c.textContent = toGo > 0 ? Math.ceil(toGo / 1000) : Math.max(0, Math.ceil((st.t0 + st.limit - now) / 1000));
   if (c && was !== c.textContent && (toGo > 0 || +c.textContent <= 5)) c.animate([{ transform: 'scale(2)' }, { transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.34,1.56,.64,1)' });
   document.body.classList.toggle('racing', toGo <= 0 && now < st.t0 + st.limit);
-  if (m) m.innerHTML = toGo > 0 ? 'Get ready…' : now >= st.t0 + st.limit ? 'Time!' : rs[0] && rs[0].n ? `${av(rs[0].p)} ${esc(rs[0].p.name)} leads` : 'Whack those moles!';
+  if (m) m.innerHTML = toGo > 0 ? 'Get ready…' : now >= st.t0 + st.limit ? 'Time!' : rs[0] && rs[0].n ? `${av(rs[0].p)} ${esc(rs[0].p.name)} leads` : 'Whack those Santas!';
 }
 function showRaceResult() {
   document.body.classList.remove('racing');
@@ -500,18 +500,18 @@ function showRaceResult() {
   rs.forEach((r) => { const i = marks.indexOf(r.n), l = $(`lt-${r.pid}`), q = $(`lane-${r.pid}`); if (i >= 0 && l) l.textContent = `${['🥇', '🥈', '🥉'][i]} ${r.n}`; if (i === 0 && q) q.classList.add('won'); });
   const w = rs.filter((r) => r.n && r.n === marks[0]);
   if (cur().tie && (w.length > 1 || !w.length)) { $('raceMsg').innerHTML = 'Still tied! Press Next to go again.'; return; }
-  $('raceMsg').innerHTML = w.length ? `${w.slice(0, 3).map((r) => `${av(r.p)} <b>${esc(r.p.name)}</b>`).join(' & ')} win${w.length > 1 ? '' : 's'}!` : 'Nobody whacked a mole!';
+  $('raceMsg').innerHTML = w.length ? `${w.slice(0, 3).map((r) => `${av(r.p)} <b>${esc(r.p.name)}</b>`).join(' & ')} win${w.length > 1 ? '' : 's'}!` : 'Nobody whacked a Santa!';
 }
 
 /* ---------- reindeer relay ---------- */
 const RL = G.relay;
 const squad = (t) => joined().filter(([, p]) => teamOf(p) === t);
 function startRelay() {
-  const order = {}, now = {}, words = {}, W = RL.words.slice().sort(() => Math.random() - .5), t0 = net.now() + 4000;
+  const order = {}, now = {}, words = {}, W = RL.words.map((l) => l.slice().sort(() => Math.random() - .5)), t0 = net.now() + 4000;
   RL.teams.forEach((_, t) => {
     const L = squad(t).map(([pid]) => pid).sort(() => Math.random() - .5); if (!L.length) return;
-    // Five legs for every team. A short team has someone go twice.
-    order[t] = RL.legs.map((_x, i) => L[i % L.length]); words[t] = W[t % W.length]; now[t] = { leg: 0, pid: order[t][0], at: t0 };
+    // Twelve legs for every team, shared out in turns.
+    order[t] = RL.legs.map((_x, i) => L[i % L.length]); words[t] = W.map((l) => l[t % l.length]); now[t] = { leg: 0, pid: order[t][0], at: t0 };
   });
   if (!Object.keys(order).length) return;
   net.remove('tap/relay'); relay = { id: newRun(), order, words, now };
@@ -656,7 +656,7 @@ function botTick(s, now) {
   });
   if (s.type === 'relay' && st.phase === 'go' && now > st.t0 && relay && relay.now) Object.values(relay.now).forEach((b) => {
     if (b.done || !b.pid.startsWith('bot-')) return;
-    const m = (botMem[relay.id] = botMem[relay.id] || {}), q = `${b.pid}|${b.leg}`; m[q] = (m[q] || 0) + RL.legs[b.leg].need * (.02 + Math.random() * .05); net.set(`tap/relay/${b.pid}`, b.leg * 80 + Math.min(79, Math.floor(m[q])));
+    const m = (botMem[relay.id] = botMem[relay.id] || {}), q = `${b.pid}|${b.leg}`; m[q] = (m[q] || 0) + RL.legs[b.leg].need * (.02 + Math.random() * .05); net.set(`tap/relay/${b.pid}`, packLeg(b.leg, Math.min(RL.legs[b.leg].need, Math.floor(m[q]))));
   });
   if (s.type === 'tap' && st.phase === 'go' && now >= st.t0 && now <= st.t0 + st.limit + 300) {
     const m = botMem[s.key + st.at] || {}; const up = {}; Object.entries(m).forEach(([pid, v]) => { up[pid] = Math.floor(v); }); net.update(`tap/${s.key}`, up);

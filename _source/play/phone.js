@@ -1,6 +1,7 @@
 // Phone screen. Everyone types a name and picks an avatar, then the phone follows the projector.
 import { net } from './net.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
+import { PUZZLES, seeded } from './puzzles.js';
 import { makePad, linesOf, drawingSVG, readPiece, PAGE } from './draw.js';
 import { G, esc, buildSteps, ranking, themeOf, teamOf, packLeg, legDone, fmt, keepAwake, watchConnection, av } from './common.js';
 
@@ -121,9 +122,9 @@ function build(s) {
   } else if (s.type === 'tap') {
     const v = s.level, out = s.tie && !((st.tied || []).includes(me)), n = v.across * v.across;
     if (out) body = ph === 'done' ? waiting('⚡<br>Tiebreaker over!', 'See who won on the big screen 👀') : waiting('⚡<br>Tiebreaker!', `${(st.tied || []).map((pid) => esc((players[pid] || {}).name || '')).filter(Boolean).join(' vs ')}. Cheer for your favorite!`);
-    else if (ph === 'ready') body = waiting(s.tie ? '⚡<br>You’re tied for first!' : `🔨<br>${esc(v.name)}`, `${s.tie ? 'One last race decides it. ' : ''}${esc(v.rule)}`) .replace('</div><p>', `</div>${v.bare ? `<div class="which"><span>${mole(true)}<b>Whack!</b></span><span class="no">${mole(false)}<b>Don’t!</b></span></div>` : ''}<p>`);
+    else if (ph === 'ready') body = waiting(s.tie ? '⚡<br>You’re tied for first!' : `🎅<br>${esc(v.name)}`, `${s.tie ? 'One last race decides it. ' : ''}${esc(v.rule)}`) .replace('</div><p>', `</div>${v.bare ? `<div class="which"><span>${santa(true)}<b>Whack!</b></span><span class="no">${santa(false)}<b>Don’t!</b></span></div>` : ''}<p>`);
     else if (ph === 'go') body = `<div class="whack"><div class="wh"><span id="tapLbl">Get ready…</span><b id="tapN">${taps}</b></div>
-      <div class="holes" id="holes" style="--across:${v.across}">${Array.from({ length: n }, (_, i) => `<button class="hole" data-h="${i}" aria-label="Hole ${i + 1}"><span class="mole">${mole(true)}</span></button>`).join('')}</div>${v.bare ? '<p class="hint mid">No hat? Don’t whack!</p>' : ''}</div>`;
+      <div class="holes" id="holes" style="--across:${v.across}">${Array.from({ length: n }, (_, i) => `<button class="hole" data-h="${i}" aria-label="Hole ${i + 1}"><span class="santa">${santa(true)}</span></button>`).join('')}</div>${v.bare ? '<p class="hint mid">No hat? Don’t whack!</p>' : ''}</div>`;
     else body = waiting(`${av(myself)}<br>${taps} point${taps === 1 ? '' : 's'} in the race!`, myPts && !s.tie ? `+${fmt(myPts)} to your score. See who won on the big screen 👀` : 'See who won on the big screen 👀');
   } else if (s.type === 'relay') {
     body = relayBody(ph);
@@ -197,39 +198,45 @@ function live() {
   shown = h; p.innerHTML = h;
 }
 
-/* ---------- tap race: whack-a-mole ---------- */
-// Two moles are up at a time. Whack one and the next pops up right away, so faster hands see more moles.
-const HAT = '<path d="M18 45C22 20 48 6 80 14c-7 6-3 18 2 31z" fill="#C8243C"/><rect x="13" y="39" width="74" height="12" rx="6" fill="#F3EEE3"/><circle cx="82" cy="15" r="9" fill="#F3EEE3"/>';
-const mole = (hat) => `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M16 104V62a34 34 0 0 1 68 0v42z" fill="#8A5A44"/><ellipse cx="50" cy="84" rx="21" ry="19" fill="#D9B48F"/><circle cx="37" cy="58" r="5" fill="#2A211D"/><circle cx="63" cy="58" r="5" fill="#2A211D"/><ellipse cx="50" cy="68" rx="8" ry="6" fill="#E98A86"/><path d="M45 77h10v8H45z" fill="#fff"/>${hat ? HAT : '<path d="M50 30q-9-9-5-17M50 30q0-11 5-17M50 30q8-7 14-9" fill="none" stroke="#5A3626" stroke-width="4" stroke-linecap="round"/>'}</svg>`;
-const STUN_MS = 450;
+/* ---------- tap race: whack-a-Santa ---------- */
+// Two Santas are up at a time. Whack one and the next pops up right away, so faster hands see more Santas.
+// A big red hat means whack. No hat: bald, cross, and nothing red at all, so the two never look alike.
+const HAT = '<path d="M14 40C18 14 46 -4 84 10c-9 5-6 17 2 30z" fill="#D8203A"/><rect x="8" y="34" width="84" height="16" rx="8" fill="#fff"/><circle cx="86" cy="13" r="11" fill="#fff"/>';
+const BALD = '<path d="M27 30Q34 17 47 15" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M26 46l18 7M74 46l-18 7" stroke="#6B5A4E" stroke-width="6" stroke-linecap="round"/>';
+const santa = (hat) => `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M17 104V42a33 ${hat ? 33 : 36} 0 0 1 66 0v62z" fill="#F2BF9B"/><path d="M12 58q11 9 26 5q12-5 24 0q15 4 26-5v46H12z" fill="#fff"/><path d="M12 72q8 16 18 8q10 14 20 5q10 9 20-5q10 8 18-8v32H12z" fill="#DDE3E6"/><circle cx="37" cy="57" r="5" fill="#2A211D"/><circle cx="63" cy="57" r="5" fill="#2A211D"/><circle cx="50" cy="64" r="7" fill="#E58F7B"/><path d="${hat ? 'M41 78q9 9 18 0' : 'M41 83q9 -8 18 0'}" fill="none" stroke="#6B3A32" stroke-width="4" stroke-linecap="round"/>${hat ? HAT : BALD}</svg>`;
+// Tapping an empty hole costs a moment, so slapping the whole screen doesn't pay. Only that hole shows it: the board never dims.
+// Just missed one that was ducking? That's free.
+const STUN_MS = 450, LATE_MS = 300;
+const missed = (h) => { h.classList.add('miss'); setTimeout(() => h.classList.remove('miss'), STUN_MS); };
+let left = {}; // hole -> when its last Santa went down
 let ups = {}, stunned = 0; // ups = hole -> { until, hat }
 const racing = (now) => st && cur().type === 'tap' && st.phase === 'go' && now >= st.t0 && now <= st.t0 + st.limit;
 function bindWhack(box) {
-  ups = {}; rest = {}; stunned = 0;
+  ups = {}; rest = {}; left = {}; stunned = 0;
   box.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     const h = e.target.closest('.hole'), now = net.now();
     if (!h || !racing(now) || now < stunned) return;
     const m = ups[h.dataset.h];
     if (m) {
-      const was = taps; taps = Math.max(0, taps + (m.hat ? 1 : -G.tapRace.penalty)); $('tapN').textContent = taps; delete ups[h.dataset.h]; rest[h.dataset.h] = now + 160;
+      const was = taps; taps = Math.max(0, taps + (m.hat ? 1 : -G.tapRace.penalty)); $('tapN').textContent = taps; delete ups[h.dataset.h]; left[h.dataset.h] = now; rest[h.dataset.h] = now + 160;
       h.classList.remove('up'); const c = m.hat ? 'hit' : 'bad'; h.classList.add(c); setTimeout(() => h.classList.remove(c), m.hat ? 180 : 420);
       if (!m.hat && was) $('tapN').animate([{ color: '#FF9C8A', transform: 'scale(1.4)' }, { transform: 'none' }], 400);
-      popMoles(box, now, +h.dataset.h);
-    } else { stunned = now + STUN_MS; box.classList.add('stun'); setTimeout(() => box.classList.remove('stun'), STUN_MS); }
+      popSantas(box, now, +h.dataset.h);
+    } else if (now - (left[h.dataset.h] || 0) > LATE_MS) { stunned = now + STUN_MS; missed(h); }
   });
 }
-// There are always enough hats up, so the moles with no hat never slow a good player down.
-function popMoles(box, now, justHit) {
+// There are always enough hats up, so the Santas with no hat never slow a good player down.
+function popSantas(box, now, justHit) {
   const v = cur().level; if (!v) return;
-  Object.keys(ups).forEach((h) => { if (now > ups[h].until) { delete ups[h]; box.children[h].classList.remove('up'); } });
+  Object.keys(ups).forEach((h) => { if (now > ups[h].until) { delete ups[h]; left[h] = now; box.children[h].classList.remove('up'); } });
   [[true, v.hats], [false, v.bare]].forEach(([hat, want]) => {
     while (Object.values(ups).filter((m) => m.hat === hat).length < want) {
-      // A hole rests until its last mole is out of sight, so a hat never turns into no hat under your finger.
+      // A hole rests until its last Santa is out of sight, so a hat never turns into no hat under your finger.
       const free = [...box.children].map((_, h) => h).filter((h) => !ups[h] && h !== justHit && now > (rest[h] || 0)); if (!free.length) return;
       const h = free[Math.floor(Math.random() * free.length)];
       ups[h] = { until: now + v.upMs * (1 + Math.random() * .36), hat }; rest[h] = ups[h].until + 160;
-      box.children[h].firstElementChild.innerHTML = mole(hat); box.children[h].classList.toggle('bare', !hat); box.children[h].classList.add('up');
+      box.children[h].firstElementChild.innerHTML = santa(hat); box.children[h].classList.toggle('bare', !hat); box.children[h].classList.add('up');
     }
   });
 }
@@ -238,7 +245,7 @@ setInterval(() => {
   const box = $('holes'); if (!box || !st) return;
   const now = net.now(), on = racing(now), toGo = st.t0 - now;
   $('tapLbl').textContent = toGo > 0 ? `Starts in ${Math.ceil(toGo / 1000)}…` : on ? `${Math.ceil((st.t0 + st.limit - now) / 1000)}s` : 'Time!';
-  if (on) popMoles(box, now); else { ups = {}; [...box.children].forEach((c) => c.classList.remove('up')); }
+  if (on) popSantas(box, now); else { ups = {}; [...box.children].forEach((c) => c.classList.remove('up')); }
 }, 80);
 setInterval(() => {
   if (!st || cur().type !== 'tap' || st.phase !== 'go' || !tapsReady || taps === sentTaps) return;
@@ -249,7 +256,8 @@ setInterval(() => {
 const RL = G.relay;
 let saved = null, relaySent = 0; // saved = my progress as the database has it; null until it arrives
 const myTeam = () => teamOf(myself), holding = () => { const t = myTeam(), b = relay && relay.now && relay.now[t]; return b && !b.done ? b : null; };
-const passed = () => !!(lap && lap.n >= RL.legs[lap.leg].need);
+// Finished the leg I'm holding? (Only that leg: an older one must not count, or the screen would be drawn twice.)
+const passed = () => { const b = holding(); return !!(b && lap && lap.leg === b.leg && lap.id === relay.id && lap.n >= RL.legs[lap.leg].need); };
 function relayKey() { const b = holding(); return `${myTeam()}|${b ? `${b.leg}|${b.pid}` : (relay && relay.now && relay.now[myTeam()] || {}).place || ''}|${passed()}|${(relay || {}).id || ''}`; }
 function relayBody(ph) {
   const t = myTeam(), T = RL.teams[t], nm = (pid) => `${av(players[pid])} ${esc((players[pid] || {}).name || '')}`;
@@ -269,36 +277,51 @@ function relayBody(ph) {
   const leg = RL.legs[b.leg];
   if (!lap || lap.leg !== b.leg || lap.id !== relay.id) lap = { leg: b.leg, id: relay.id, n: legDone(saved, b.leg) };
   const dots = `<div class="wh"><span id="lapSay">${esc(leg.say)}</span><b id="lapN">${lap.n}/${leg.need}</b></div>`;
-  if (leg.do === 'whack') return `<div class="whack go">${dots}<div class="holes" id="lapBox">${Array.from({ length: 9 }, () => `<button class="hole"><span class="mole">${mole(true)}</span></button>`).join('')}</div></div>`;
+  if (leg.do === 'whack') return `<div class="whack go">${dots}<div class="holes" id="lapBox">${Array.from({ length: 9 }, () => `<button class="hole"><span class="santa">${santa(true)}</span></button>`).join('')}</div></div>`;
+  const skip = '<button class="skip" id="skip" hidden></button>';
+  if (PUZZLES[leg.do]) return `<div class="whack go">${dots}${PUZZLES[leg.do].html(puzzle(leg))}${skip}</div>`;
   if (leg.do === 'mash') return `<div class="whack go">${dots}<button class="mash" id="lapBox"><span>🦌</span><b>TAP!</b></button></div>`;
-  if (leg.do === 'word') { const w = (relay.words || {})[t] || RL.words[0]; if (!lap.tiles) lap.tiles = shuffle(w); return `<div class="whack go">${dots}<div class="slots">${[...w].map((c, i) => `<i>${i < lap.n ? c : ''}</i>`).join('')}</div><p class="hint mid">A Christmas word. Tap the letters in order.</p><div class="tiles" id="lapBox">${lap.tiles.map((x) => `<button data-c="${x.c}" data-i="${x.i}"${x.i < lap.n ? ' disabled' : ''}>${x.c}</button>`).join('')}</div></div>`; }
+  if (leg.do === 'word') {
+    const w = letters(leg), song = leg.list === 2; if (!lap.tiles) lap.tiles = shuffle(w);
+    return `<div class="whack go${song ? ' song' : ''}" style="--n:${song ? 2 : w.length}">${dots}<div class="slots">${w.map((c, i) => `<i>${i < lap.n ? esc(c) : ''}</i>`).join('')}</div><p class="hint mid">${song ? 'A Christmas song. Tap the words in order.' : 'A Christmas word. Tap the letters in order.'}</p><div class="tiles" id="lapBox">${lap.tiles.map((x) => `<button data-c="${esc(x.c)}" data-i="${x.i}"${x.i < lap.n ? ' disabled' : ''}>${esc(x.c)}</button>`).join('')}</div>${skip}</div>`;
+  }
   if (!lap.tiles) lap.tiles = mix([...Array(12).keys()]);
   return `<div class="whack go">${dots}<div class="balls" id="lapBox">${lap.tiles.map((x) => (x < leg.need ? `<button data-o="${x}" class="b${x % 4}${x < lap.n ? ' gone' : ''}">${x + 1}</button>` : '<span></span>')).join('')}</div></div>`;
 }
 const mix = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-function shuffle(w) { const L = [...w].map((c, i) => ({ c, i })); let m; do m = mix(L.slice()); while (m.map((x) => x.c).join('') === w); return m; }
+// The word for my team, letter by letter (the song goes word by word).
+function letters(leg) { const w = ((relay.words || {})[myTeam()] || [])[leg.list] || RL.words[leg.list][0]; return leg.list === 2 ? w.split(' ') : [...w]; }
+// What a puzzle needs to know. Same seed for every team, so everybody gets the same maze and the same mix.
+function puzzle(leg) {
+  const mine = lap; return { lap: mine, need: leg.need, n: mine.n, rnd: seeded(`${relay.id}|${mine.leg}`), on: () => net.now() >= st.t0 && mine.n < leg.need && !mine.skipping, start: () => mine.t0 || Date.now(), to: (n) => reach(mine, leg, n) };
+}
+function reach(l, leg, n) {
+  if (n <= l.n) return; l.n = Math.min(leg.need, n); if ($('lapN')) $('lapN').textContent = `${l.n}/${leg.need}`;
+  if (l.n >= leg.need || Date.now() - relaySent > 140) sendLap(l);
+  if (l.n >= leg.need) render();
+}
+function shuffle(w) { const L = [...w].map((c, i) => ({ c, i })); let m; do m = mix(L.slice()); while (m.every((x, i) => x.c === w[i])); return m; }
 function bindRelay() {
   document.querySelectorAll('.team').forEach((b) => (b.onclick = () => net.set(`players/${me}/rt`, +b.dataset.t)));
   const box = $('lapBox'); if (!box) return;
-  const leg = RL.legs[lap.leg], mineNow = lap, started = () => net.now() >= st.t0;
+  const leg = RL.legs[lap.leg], mineNow = lap, started = () => net.now() >= st.t0 && !mineNow.skipping;
   if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate(200);
-  const forward = () => {
-    mineNow.n++; $('lapN').textContent = `${mineNow.n}/${leg.need}`;
-    if (mineNow.n >= leg.need || Date.now() - relaySent > 140) sendLap(mineNow);
-    if (mineNow.n >= leg.need) render();
-  };
+  const forward = () => reach(mineNow, leg, mineNow.n + 1);
   const no = (e) => { e.classList.add('no'); setTimeout(() => e.classList.remove('no'), 350); };
-  if (leg.do === 'whack') {
+  // Truly stuck? Skip it, for a few seconds' wait.
+  const skip = $('skip'); if (skip) skip.onclick = () => { if (!mineNow.skipping) mineNow.skipping = Date.now() + RL.skipCosts * 1000; };
+  if (PUZZLES[leg.do]) mineNow.pop = PUZZLES[leg.do].bind(box, puzzle(leg));
+  else if (leg.do === 'whack') {
     const up = {}; mineNow.pop = (just) => {
-      const now = Date.now(); Object.keys(up).forEach((h) => { if (now > up[h]) { delete up[h]; box.children[h].classList.remove('up'); } });
+      const now = Date.now(); Object.keys(up).forEach((h) => { if (now > up[h]) { delete up[h]; gone[h] = now; box.children[h].classList.remove('up'); } });
       while (Object.keys(up).length < 2) { const f = [0, 1, 2, 3, 4, 5, 6, 7, 8].filter((h) => !up[h] && h !== just), h = f[Math.floor(Math.random() * f.length)]; up[h] = now + 1300; box.children[h].classList.add('up'); }
     };
-    let stun = 0;
+    let stun = 0; const gone = {};
     box.addEventListener('pointerdown', (e) => { e.preventDefault(); const h = e.target.closest('.hole'); if (!h || !started() || Date.now() < stun) return; const i = [...box.children].indexOf(h);
-      if (up[i]) { delete up[i]; h.classList.remove('up'); h.classList.add('hit'); setTimeout(() => h.classList.remove('hit'), 180); forward(); mineNow.pop(i); } else { stun = Date.now() + STUN_MS; box.classList.add('stun'); setTimeout(() => box.classList.remove('stun'), STUN_MS); } });
+      if (up[i]) { delete up[i]; gone[i] = Date.now(); h.classList.remove('up'); h.classList.add('hit'); setTimeout(() => h.classList.remove('hit'), 180); forward(); mineNow.pop(i); } else if (Date.now() - (gone[i] || 0) > LATE_MS) { stun = Date.now() + STUN_MS; missed(h); } });
   } else if (leg.do === 'mash') box.addEventListener('pointerdown', (e) => { e.preventDefault(); if (!started() || mineNow.n >= leg.need) return; box.animate([{ transform: 'scale(.93)' }, { transform: 'none' }], 120); forward(); });
   else if (leg.do === 'word') {
-    const w = [...((relay.words || {})[myTeam()] || RL.words[0])];
+    const w = letters(leg);
     box.addEventListener('pointerdown', (e) => { e.preventDefault(); const b = e.target.closest('button'); if (!b || b.disabled || !started()) return;
       if (b.dataset.c === w[mineNow.n]) { b.disabled = true; document.querySelectorAll('.slots i')[mineNow.n].textContent = b.dataset.c; mineNow.at = Date.now(); forward(); } else no(b); });
     // Nobody gets stuck: after a while the next letter lights up.
@@ -309,7 +332,15 @@ function sendLap(l) { relaySent = Date.now(); l.sent = l.n; net.set(`tap/relay/$
 setInterval(() => {
   if (!lap || !st || cur().type !== 'relay' || st.phase !== 'go' || !$('lapBox')) return;
   const wait = st.t0 - net.now(); $('lapSay').textContent = wait > 0 ? `Starts in ${Math.ceil(wait / 1000)}…` : RL.legs[lap.leg].say;
-  if (lap.pop && wait <= 0) lap.pop();
+  if (wait > 0) return;
+  if (!lap.t0) lap.t0 = Date.now();
+  if (lap.pop) lap.pop();
+  const skip = $('skip');
+  if (skip) {
+    skip.hidden = Date.now() - lap.t0 < RL.skipAfter * 1000;
+    const t = lap.skipping ? `Skipping in ${Math.max(1, Math.ceil((lap.skipping - Date.now()) / 1000))}…` : `Stuck? Skip it (${RL.skipCosts} s wait)`; if (skip.textContent !== t) skip.textContent = t;
+    if (lap.skipping && Date.now() > lap.skipping) { reach(lap, RL.legs[lap.leg], RL.legs[lap.leg].need); return; }
+  }
   if (lap.n !== (lap.sent || 0) && Date.now() - relaySent > 140) sendLap(lap);
 }, 100);
 

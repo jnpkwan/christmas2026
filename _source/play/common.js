@@ -11,7 +11,7 @@ export function buildSteps() {
     s.push({ type: 'board', key: 'b0', title: 'After Categories' });
   }
   const V = G.tapRace.levels;
-  s.push({ type: 'intro', key: 'i-tap', title: 'Tap Race', emoji: '🔨', line: 'Whack the moles on your phone. The more you whack, the faster your avatar runs! Three races: easy, medium, hard.' });
+  s.push({ type: 'intro', key: 'i-tap', title: 'Tap Race', emoji: '🎅', line: 'Whack the Santas on your phone. The more you whack, the faster your avatar runs! Three races: easy, medium, hard.' });
   V.forEach((v, i) => s.push({ type: 'tap', key: `tap${i + 1}`, n: i + 1, of: V.length, level: v }));
   s.push({ type: 'board', key: 'b1', title: 'After the Tap Race' });
   s.push({ type: 'intro', key: 'i-rel', title: 'Reindeer Relay', emoji: '🛷', line: 'Teams! One sleigh each, and only one of you can move it at a time. When your phone says GO, finish your challenge to pass the baton.' });
@@ -159,6 +159,7 @@ export function teamOf(p) {
   const L = {}; G.relay.teams.forEach((t, i) => t.who.forEach((n) => { L[`${i}|${n}`] = n; })); G.relay.sitOut.forEach((n) => { L[`-1|${n}`] = n; });
   const w = whoIs(p.name, L); return w ? +w.split('|')[0] : null;
 }
-// Progress travels as one number: leg * 80 + how far.
-export const packLeg = (leg, n) => leg * 80 + Math.min(79, n);
-export const legDone = (v, leg) => (Math.floor((+v || 0) / 80) === leg ? (+v || 0) % 80 : 0);
+// Progress travels as one number, 400 at most: leg * 33 + how far (0 to 32).
+const STEPS = 32, scale = (leg) => Math.max(1, G.relay.legs[leg].need / STEPS);
+export const packLeg = (leg, n) => leg * (STEPS + 1) + Math.min(STEPS, Math.floor(n / scale(leg)));
+export const legDone = (v, leg) => (Math.floor((+v || 0) / (STEPS + 1)) === leg ? Math.min(G.relay.legs[leg].need, Math.ceil(((+v || 0) % (STEPS + 1)) * scale(leg))) : 0);
