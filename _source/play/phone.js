@@ -228,7 +228,8 @@ function build(s) {
     else if (ph === 'draw' && !drawn()) body = `<div class="sketch"><div class="word"><em>${role}</em><b>${esc(word)}</b>
         <small>${tip}</small></div>
       <div class="card" id="pad"></div>
-      <div class="tools"><button id="undo">Undo</button><button id="done" class="go">Done</button></div></div>`;
+      <div class="tools"><span class="modes"><button id="ink" class="on" aria-pressed="true">Draw</button><button id="rub" aria-pressed="false">Erase</button></span><button id="undo">Undo</button><button id="wipe">Clear</button></div>
+      <button id="done" class="cast">Done</button></div>`;
     else if (ph === 'draw') body = waiting('🎨<br>Done!', 'Watch the big screen');
     else if (ph === 'vote' && !myAns) {
       const list = Object.entries(players).filter(([pid, p]) => p && p.name && pid !== me);
@@ -439,7 +440,7 @@ function bindSecret() {
 const MAX_PIECES = 900; // about three minutes of drawing without lifting a finger
 let pieces = [], lineNo = 0, waitingPts = []; // pieces = [key, line] of everything I've sent this round
 function bindPad() {
-  const pad = $('pad'), B = makePad(pad); let id = null, last = null, loaded = false;
+  const pad = $('pad'), B = makePad(pad); let id = null, last = null, loaded = false, rubbing = false;
   pieces = []; lineNo = 0; waitingPts = [];
   // A refresh picks my own lines up again.
   const load = () => {
@@ -449,22 +450,38 @@ function bindPad() {
   };
   load();
   const at = (e) => { const r = pad.getBoundingClientRect(), f = (v) => Math.max(0, Math.min(PAGE, Math.round(v * PAGE))); return [f((e.clientX - r.left) / r.width), f((e.clientY - r.top) / r.height)]; };
-  const mark = (p) => { last = p; waitingPts.push(p); B.put(lineNo, p); };
+  const mark = (p) => { last = p; waitingPts.push(p); B.put(lineNo, p, pen.rub); };
   pad.addEventListener('pointerdown', (e) => {
     e.preventDefault(); load(); if (!loaded || id !== null || pieces.length > MAX_PIECES) return;
     id = e.pointerId; try { pad.setPointerCapture(id); } catch { /* the line still works inside the page */ }
-    lineNo++; pen = { line: lineNo }; mark(at(e));
+    lineNo++; pen = { line: lineNo, rub: rubbing }; mark(at(e));
   });
   pad.addEventListener('pointermove', (e) => { if (e.pointerId !== id) return; const q = at(e); if (Math.hypot(q[0] - last[0], q[1] - last[1]) >= 9) mark(q); });
   const end = (e) => { if (e.pointerId !== id) return; id = null; flush(); pen = null; };
   pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end);
-  $('undo').onclick = () => {
+  // Browsers can swallow a click that comes right after a line, so these work the moment a finger lands.
+  const press = (id, f) => { const b = $(id); b.addEventListener('pointerdown', f); b.onclick = (e) => { if (!e.detail) f(); }; };
+  const mode = (r) => {
+    rubbing = r; pad.classList.toggle('rubbing', r); $('ink').classList.toggle('on', !r); $('rub').classList.toggle('on', r);
+    $('ink').setAttribute('aria-pressed', !r); $('rub').setAttribute('aria-pressed', r);
+  };
+  press('ink', () => mode(false)); press('rub', () => mode(true));
+  // Clearing the page takes two taps, so nobody loses a drawing by accident.
+  const wipe = $('wipe'); let sure = 0;
+  const calm = () => { clearTimeout(sure); sure = 0; wipe.textContent = 'Clear'; wipe.classList.remove('sure'); };
+  press('wipe', () => {
+    if (id !== null || !B.lines.length) return;
+    if (!sure) { wipe.textContent = 'Sure?'; wipe.classList.add('sure'); sure = setTimeout(calm, 3000); return; }
+    calm(); B.load([]); pieceNo = Math.max(pieceNo, ...pieces.map(([k]) => +k.slice(1) + 1)); pieces = []; waitingPts = []; mode(false);
+    net.update(`draw/${cur().key}/${me}`, { d: '', s: null });
+  });
+  press('undo', () => {
     if (id !== null || !lineNo || !B.lines.length) return;
     const l = B.undo(), gone = {};
     pieces = pieces.filter(([k, n]) => { if (n === l.n) gone[`s/${k}`] = null; return n !== l.n; });
     if (Object.keys(gone).length) net.update(`draw/${cur().key}/${me}`, gone);
-  };
-  $('done').onclick = () => { if (!B.lines.length) { $('done').textContent = 'Draw first!'; return; } flush(); net.update(`draw/${cur().key}/${me}`, { d: '', done: true }); };
+  });
+  press('done', () => { if (!B.inked) { $('done').textContent = 'Draw first!'; return; } flush(); net.update(`draw/${cur().key}/${me}`, { d: '', done: true }); });
 }
 // Send the new bit of my line. It starts where the last bit ended up, so nothing is sent twice.
 let pieceNo = 0;
@@ -474,7 +491,7 @@ function flush() {
   const k = `c${String(pieceNo++).padStart(5, '0')}`;
   pieces.push([k, pen.line]);
   // 'd' is only there because the published database rules ask for it.
-  net.update(`draw/${cur().key}/${me}`, { d: '', [`s/${k}`]: `${pen.line}:${waitingPts.map((p) => p.join(',')).join(' ')}` });
+  net.update(`draw/${cur().key}/${me}`, { d: '', [`s/${k}`]: `${pen.line}${pen.rub ? 'e' : ''}:${waitingPts.map((p) => p.join(',')).join(' ')}` });
   waitingPts = [];
 }
 setInterval(flush, 180);
