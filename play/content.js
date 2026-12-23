@@ -5,7 +5,7 @@ window.GAME = {
   showLive: false,
 
   categories: {
-    seconds: 45,
+    seconds: 30,
     points: 300, // for an answer nobody else gave
     // Each category has its own letter, picked for its obvious answers so people clash.
     prompts: [
