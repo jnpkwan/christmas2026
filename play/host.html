@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#5C1520">
 <title>Game Night · Big Screen</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=cb0a0c174e">
+<link rel="stylesheet" href="theme.css?v=2c333f0910">
 <style>
 /* The projector. One thing to look at per screen, big enough for the back of the room.
    Color and type live in theme.css. A thin dock at the bottom is for the host. */
@@ -329,6 +329,38 @@ body[data-theme=mlt] .bar-ctl{background:rgba(255,253,248,.72);color:#4B2A25}bod
 .unmask .stamp{display:inline-block;margin-top:.6em}
 .unmask .bl{font-size:clamp(16px,1.6vw,32px)}
 
+/* welcome */
+#welcome{position:fixed;inset:0;z-index:9;overflow:hidden;background:#2B0A11;color:#FFF8EC;cursor:none}
+#welcome[hidden]{display:none}#welcome.awake{cursor:default}
+.greeting #snow{z-index:10}.greeting #stage,.greeting .bar-ctl,.greeting #behind{visibility:hidden}
+#welcome .scene{position:absolute;inset:-4%;animation:pan 170s ease-in-out infinite alternate}
+#welcome .scene>*{position:absolute}
+#welcome .sky{inset:0;background:linear-gradient(180deg,#22070E 0%,#4A0F1B 34%,#8E2B2C 60%,#D07C3C 80%)}
+#welcome .moon{isolation:isolate;right:15%;top:6.5%;width:14.5vh;height:14.5vh;border-radius:50%;background:radial-gradient(circle at 40% 38%,#FFF8E6,#FFE3AE 70%,#F6CB77)}
+#welcome .moon::before{content:"";position:absolute;inset:-170%;z-index:-1;border-radius:50%;background:radial-gradient(closest-side,rgba(255,214,140,.62) 22%,rgba(255,190,105,.24) 42%,rgba(255,180,90,0))}
+#welcome svg{inset:0;width:100%;height:100%}
+#welcome .far{animation:slide 130s ease-in-out infinite alternate;--by:-1.2%}#welcome .mid{animation:slide 130s ease-in-out infinite alternate;--by:-2.2%}#welcome .near{animation:slide 130s ease-in-out infinite alternate;--by:-3.6%}
+#welcome .fly{left:0;top:9%;font-size:6.2vh;white-space:nowrap;animation:fly 64s linear 6s infinite backwards}
+#welcome .fly span{display:block;filter:brightness(0) drop-shadow(0 0 .09em #FFD98A) drop-shadow(0 0 .3em rgba(255,200,110,.75));animation:bobfly 3.4s ease-in-out infinite alternate}
+#welcome .fly u,#welcome .fly b{display:inline-block;text-decoration:none;transform:scaleX(-1);font-weight:400}#welcome .fly b{margin:0 -.1em 0 -.95em;font-size:.7em;vertical-align:.5em}#welcome .fly u+u{margin-left:-.12em}#welcome .fly b+u{margin-left:.35em}
+#welcome .bulbs{inset:0}
+#welcome .bulbs i{position:absolute;width:1.9vh;height:2.5vh;margin-left:-.95vh;border-radius:45% 45% 50% 50%;background:var(--b);box-shadow:0 0 1.6vh .5vh var(--b),0 0 6vh 1.6vh var(--g);animation:twinkle 5s ease-in-out var(--d) infinite}
+#welcome .b0{--b:#FFD98A;--g:rgba(255,200,100,.4)}#welcome .b1{--b:#FF6B5E;--g:rgba(230,60,60,.42)}#welcome .b2{--b:#FFF3DA;--g:rgba(255,235,200,.35)}#welcome .b3{--b:#7FD39B;--g:rgba(80,190,120,.36)}
+#welcome .hello{position:absolute;inset:9vh 0 17vh;display:grid;place-items:center;text-align:center;animation:drift 97s ease-in-out infinite alternate}
+#welcome h1{font-weight:800;letter-spacing:-.055em;line-height:.95;font-size:min(12.2vw,24vh);text-shadow:0 .03em .3em rgba(30,4,8,.55)}
+#welcome h2{font-weight:600;letter-spacing:-.03em;font-size:min(3.9vw,7.4vh);line-height:1.15;margin-top:2.4vh;text-shadow:0 .05em .5em rgba(30,4,8,.8)}
+#welcome .line{height:1.3em;margin-top:5.5vh;font-weight:600;letter-spacing:-.025em;font-size:min(3.5vw,6.6vh);color:#FFD98A;text-shadow:0 .05em .5em rgba(30,4,8,.9)}
+#welcome .line span{display:block;animation:sayline var(--t) ease both}
+#welcome button{position:absolute;right:2.4vw;bottom:3.4vh;z-index:2;font:600 clamp(18px,1.6vw,30px)/1 var(--sans);color:#561120;background:#FFF8EC;border:0;border-radius:3em;padding:.85em 1.4em;cursor:pointer;opacity:0;transition:opacity .4s}
+#welcome.awake button,#welcome button:focus-visible{opacity:1}
+@keyframes pan{from{transform:translate(-1.3%,-.8%)}to{transform:translate(1.3%,.8%)}}
+@keyframes slide{to{transform:translateX(var(--by))}}
+@keyframes drift{from{transform:translate(-1.6vw,-1.4vh)}50%{transform:translate(1.6vw,-.2vh)}to{transform:translate(-.6vw,2vh)}}
+@keyframes fly{from{transform:translate(-45vw,9vh)}42%,to{transform:translate(125vw,-7vh)}}
+@keyframes bobfly{to{transform:translateY(-1.6vh)}}
+@keyframes twinkle{0%,100%{opacity:1}50%{opacity:.42}}
+@keyframes sayline{0%{opacity:0;transform:translateY(.45em)}9%,91%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-.35em)}}
+
 /* sign-in gate (live mode only) */
 #gate{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:var(--dark);text-align:center}
 #gate button{margin-top:28px;font:600 24px/1 var(--sans);color:#561120;background:#FFF8EC;border:0;border-radius:40px;padding:20px 34px;cursor:pointer}
@@ -360,8 +392,8 @@ body[data-theme=mlt] .bar-ctl{background:rgba(255,253,248,.72);color:#4B2A25}bod
   <button id="next" type="button" title="Next (→ or Space)">Next ›</button>
 </div>
 <div id="gate" hidden><div><h1>Game night</h1><p>Sign in as the host to run the big screen.</p><button id="signin" type="button">Sign in with Google</button><p id="gateMsg"></p></div></div>
-<script src="content.js?v=cb0a0c174e"></script>
-<script src="config.js?v=cb0a0c174e"></script>
-<script src="js/host.js?v=cb0a0c174e"></script>
+<script src="content.js?v=2c333f0910"></script>
+<script src="config.js?v=2c333f0910"></script>
+<script src="js/host.js?v=2c333f0910"></script>
 </body>
 </html>

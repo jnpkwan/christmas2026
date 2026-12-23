@@ -4,6 +4,22 @@ window.GAME = {
   // false: only the avatar pops in, and the answer waits for the reveal. The host can also flip this on the night.
   showLive: false,
 
+  // The screen that greets everyone before the lobby. One line shows at a time.
+  welcome: {
+    title: 'Christmas 2026',
+    hello: 'Welcome, everyone! Merry Christmas!',
+    seconds: 9, // how long each line stays
+    lines: [
+      'Charge your phones. You’ll need them.',
+      'One night. One champion. Zero mercy.',
+      'Family first. Except during games.',
+      'Someone here is an undercover elf.',
+      'Stretch your thumbs. Santa’s fast.',
+      'Be nice. The naughty votes are coming.',
+      'Eat now. Compete later.'
+    ]
+  },
+
   categories: {
     seconds: 30,
     points: 300, // for an answer nobody else gave
@@ -23,7 +39,7 @@ window.GAME = {
       { letter: 'F', prompt: 'Something that flies' },
       { letter: 'C', prompt: 'Something sweet' },
       { letter: 'G', prompt: 'Something in a garden' },
-      { letter: 'S', prompt: 'Something you’d bring to the beach' }
+      { letter: 'R', prompt: 'A place' }
     ]
   },
 

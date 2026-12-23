@@ -3,6 +3,7 @@ import QRCode from 'qrcode';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut, onAuthStateChanged } from 'firebase/auth';
 import { net } from './net.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
+import { makeWelcome } from './welcome.js';
 import { makeArena, makeFx, snow, flyFrom, countUp, slam, letters, calm } from './motion.js';
 import { santa } from './santa.js';
 import { sfx } from './sound.js';
@@ -101,7 +102,8 @@ function next() {
   if (st.step + 1 < steps.length) return open(st.step + 1);
 }
 function back() {
-  if (!st || !st.step) return;
+  if (!st) return;
+  if (!st.step) return greet();
   const s = cur();
   open(s.type === 'menu' ? 0 : s.type === 'intro' || s.type === 'final' || s.tie || s.key === 'b-now' ? MENU : st.step - 1);
 }
@@ -256,9 +258,19 @@ function followDrawing(k) {
   drawKey = k; if (drawOff) drawOff(); drawOff = null; draws = {};
   if (k) drawOff = net.slow(`draw/${k}`, (v) => { draws = { [k]: v || {} }; schedule(); }, 80);
 }
+/* ---------- the welcome screen: before the lobby, once per game night ---------- */
+const greeted = () => { try { return localStorage.getItem('gamenight-greeted'); } catch { return ''; } };
+let greetAgain = false, gone = ''; // gone = the night it was closed for, when this browser can't remember it
+const welcome = makeWelcome(() => { greetAgain = false; try { localStorage.setItem('gamenight-greeted', st.run); } catch { gone = st.run; } welcome.show(false); schedule(); });
+function greet() { greetAgain = true; schedule(); }
+
 function render() {
   if (!user) return;
   const s = cur();
+  // Only ever over the lobby. Once a game is going, a refresh lands back in the game.
+  if (s.type !== 'lobby') greetAgain = false;
+  welcome.show(!!st && s.type === 'lobby' && (greetAgain || (greeted() !== st.run && gone !== st.run)));
+  if (welcome.on) { $('where').textContent = 'Welcome'; snowHard(true); return; }
   followDrawing(st && s.type === 'spy' ? `${s.key}` : '');
   const key = st ? `${st.run}|${st.step}|${st.phase}|${st.at || 0}|${st.cut ? 1 : ''}|${s.type === 'tap' && st.phase === 'ready' ? racers().length : s.type === 'relay' && st.phase !== 'teams' ? Object.keys((relay && relay.now) || {}).join() : ''}` : 'none';
   if (key !== builtKey) { builtKey = key; build(s); }
@@ -859,7 +871,9 @@ $('jump').innerHTML = steps.map((s, i) => `<option value="${i}">${i + 1}. ${esc(
 $('jump').onchange = (e) => { open(+e.target.value); e.target.blur(); };
 document.addEventListener('keydown', (e) => {
   if (panel.on && ['Escape', 'ArrowLeft', 'ArrowRight'].includes(e.key)) { e.preventDefault(); if (e.key === 'Escape') panel.close(); else panel.move(e.key === 'ArrowRight' ? 1 : -1); return; }
+  if (welcome.on && e.key !== 'f') { if (['ArrowRight', ' ', 'Enter', 'PageDown'].includes(e.key)) { e.preventDefault(); document.querySelector('#welcome button').click(); } return; }
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (e.key === 'w' && cur().type === 'lobby') return greet();
   if (e.target.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return; // the button handles it
   if (/^[1-9]$/.test(e.key) && cur().type === 'menu' && games[e.key - 1]) return pickGame(games[e.key - 1].id);
   if (e.key === 'g') return toMenu();
