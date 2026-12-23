@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#5C1520">
 <title>Game Night · Big Screen</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=28a1374646">
+<link rel="stylesheet" href="theme.css?v=67f9910942">
 <style>
 /* VOICE: game-show host. Big, loud, quick to read from across the room.
    LAYOUT: a 16:9 stage that fills the projector, with a thin control bar for the host at the bottom.
@@ -247,8 +247,22 @@ h1{font-size:clamp(40px,5.4vw,110px)}
 @keyframes gallop{from{transform:translateY(10%) rotate(-12deg)}to{transform:translateY(-14%) rotate(10deg)}}
 .lane.won .racer i{animation:gallop .25s ease-in-out infinite alternate;scale:1.35}
 .lt{font-family:var(--display);font-weight:800;font-size:clamp(15px,1.5vw,30px);white-space:nowrap}
-.levels{display:flex;align-items:center;justify-content:center;gap:1vw;margin-top:1.6vh;font-size:clamp(16px,1.5vw,30px);color:var(--soft)}
-.levels button{font:800 1em/1 var(--display);color:var(--cream);background:var(--tint);border:2px solid var(--line);border-radius:2em;padding:.5em 1.1em;cursor:pointer}
+.poster{display:flex;flex-direction:column;align-items:center;text-align:center}
+.poster h1{font-size:clamp(54px,min(8.4vw,15vh),170px);margin-top:.16em}
+.poster .lede{font-size:clamp(22px,min(2.7vw,5vh),54px);margin-top:.35em;max-width:none;color:var(--cream)}
+.poster .hint{font-size:clamp(15px,min(1.4vw,2.6vh),28px);color:var(--soft);margin-top:1.8vh}
+.pits{display:flex;align-items:flex-end;justify-content:center;gap:3vw}
+.pits figcaption{font:800 clamp(20px,min(2.4vw,4.4vh),48px)/1.1 var(--display);margin-top:.3em}
+.pits .yes{color:#C9DE8E}.pits .no{color:#FFB4A6}
+.pit{position:relative;width:min(27vh,17vw);aspect-ratio:1;overflow:hidden;border-radius:0 0 50% 50%/0 0 12% 12%}
+.pit::before{content:"";position:absolute;left:0;right:0;bottom:0;height:24%;border-radius:50%;background:#1B2D24}
+.pit span{position:absolute;left:14%;right:14%;bottom:-3%;animation:peek 2.6s cubic-bezier(.3,1.4,.5,1) calc(var(--n)*.45s) infinite}
+.pit svg{display:block;width:100%;overflow:visible}
+@keyframes peek{0%,100%{transform:translateY(112%)}14%,78%{transform:none}46%{transform:translateY(3%) rotate(3deg)}90%{transform:translateY(112%)}}
+.duel i{display:block;font-style:normal;font-size:min(20vh,12vw);line-height:1.1;animation:wobble 1.2s ease-in-out infinite}
+.pits em{font:800 min(7vh,4vw)/1 var(--display);color:var(--sand);align-self:center}
+.levels{display:flex;align-items:center;justify-content:center;gap:1.2vw;margin-top:4vh;font-size:clamp(20px,min(2.2vw,4vh),44px)}
+.levels button{font:800 1em/1 var(--display);color:var(--cream);background:var(--tint);border:2px solid var(--line);border-radius:2em;padding:.55em 1.3em;cursor:pointer}
 .levels .on{background:#F3EEE3;color:#2A211D}
 
 /* reindeer relay */
@@ -341,8 +355,8 @@ h1{font-size:clamp(40px,5.4vw,110px)}
   <button id="next" type="button" title="Next (→ or Space)">Next ›</button>
 </div>
 <div id="gate" hidden><div><h1>Game night</h1><p>Sign in as the host to run the big screen.</p><button id="signin" type="button">Sign in with Google</button><p id="gateMsg"></p></div></div>
-<script src="content.js?v=28a1374646"></script>
-<script src="config.js?v=28a1374646"></script>
-<script src="js/host.js?v=28a1374646"></script>
+<script src="content.js?v=67f9910942"></script>
+<script src="config.js?v=67f9910942"></script>
+<script src="js/host.js?v=67f9910942"></script>
 </body>
 </html>

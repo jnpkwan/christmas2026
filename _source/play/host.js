@@ -4,6 +4,7 @@ import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signO
 import { net } from './net.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
 import { makeArena, makeFx, snow, flyFrom, countUp, slam, letters, calm } from './motion.js';
+import { santa } from './santa.js';
 import { sfx } from './sound.js';
 import { linesOf, drawingSVG } from './draw.js';
 import { makePanel } from './breakdown.js';
@@ -307,13 +308,18 @@ function build(s) {
   } else if (s.type === 'intro') {
     el.innerHTML = `<div class="intro"><div class="big-emoji">${s.emoji}</div><h1>${esc(s.title)}</h1><p class="lede">${esc(s.line)}</p></div>`;
     letters(el.querySelector('h1')); if (moved) { fx.shower(s.emoji); sfx.play('start'); }
+  } else if (s.type === 'tap' && ph === 'ready') {
+    // One centered poster: the Santas to look for, the rule, the levels.
+    const rs = racers(), bare = s.level.bare, hole = (hat, i, word) => `<figure style="--n:${i}"><div class="pit"><span>${santa(hat)}</span></div>${word ? `<figcaption class="${hat ? 'yes' : 'no'}">${word}</figcaption>` : ''}</figure>`;
+    el.innerHTML = `<div class="poster"><div class="pits">${s.tie ? rs.slice(0, 5).map(([, p]) => `<figure class="duel"><i>${av(p)}</i><figcaption>${esc(p.name)}</figcaption></figure>`).join('<em>vs</em>') : bare ? hole(true, 0, 'Whack!') + hole(false, 1, 'Don’t!') : [0, 1, 2].map((i) => hole(true, i)).join('')}</div>
+      <h1>${s.tie ? 'Tiebreaker!' : NAMES.tap}</h1><p class="lede">${s.tie ? 'Tied for first! One race decides it.' : esc(s.level.rule)}</p>
+      <div class="levels">${s.tie ? '<button type="button" data-share>🤝 Share the crown</button>' : steps.map((x, i) => (x.type === 'tap' && !x.tie ? `<button type="button" data-level="${i}" class="${x === s ? 'on' : ''}">${played(x.key) && x !== s ? '✓ ' : ''}${esc(x.level.name)}</button>` : '')).join('')}</div>
+      <p class="hint">${rs.length ? 'Press Next to start' : 'Nobody has joined yet'}</p></div>`;
   } else if (s.type === 'tap') {
     const rs = racers();
     const cols = rs.length > 12 ? 2 : 1;
-    el.innerHTML = `<div class="race"><div class="race-head"><h2>${s.tie ? '⚡ Tiebreaker' : `${NAMES.tap} <span>${esc(s.level.name)}</span>`}</h2><p class="race-msg" id="raceMsg">${ph === 'ready' ? esc(s.level.rule) : ''}</p><div class="count" id="count"></div></div>
+    el.innerHTML = `<div class="race"><div class="race-head"><h2>${s.tie ? '⚡ Tiebreaker' : `${NAMES.tap} <span>${esc(s.level.name)}</span>`}</h2><p class="race-msg" id="raceMsg"></p><div class="count" id="count"></div></div>
       <div class="lanes" style="--rows:${Math.ceil(rs.length / cols) || 1};--cols:${cols}">${rs.map(([pid, p]) => `<div class="lane" id="lane-${esc(pid)}"><span class="ln">${esc(p.name)}</span><div class="track"><div class="run"><span class="racer" id="r-${esc(pid)}"><i>${av(p)}</i></span></div></div><span class="lt" id="lt-${esc(pid)}"></span></div>`).join('')}</div></div>`;
-    if (ph === 'ready') el.querySelector('.race').insertAdjacentHTML('beforeend', `<div class="levels">${s.tie ? '<span>Tied for first! One race decides it. Press Next to start.</span><button type="button" data-share>🤝 Share the crown</button>'
-      : `<span>Press Next to start, or pick a level:</span>${steps.map((x, i) => (x.type === 'tap' && !x.tie ? `<button type="button" data-level="${i}" class="${x === s ? 'on' : ''}">${played(x.key) && x !== s ? '✓ ' : ''}${esc(x.level.name)}</button>` : '')).join('')}`}</div>`);
     if (ph === 'done') showRaceResult(justDone);
   } else if (s.type === 'relay') {
     buildRelay(el, ph, justDone);
@@ -584,7 +590,7 @@ function boardBars(before) {
   boardBefore = points; if (!before || !climb(rk, before)) race();
 }
 /* ---------- one player's points, shown to the room ---------- */
-const panel = makePanel(() => ({ steps, st, players, points, ans, catfix, meta, taps }), true);
+const panel = makePanel(() => ({ room: true, steps, st, players, points, ans, catfix, meta, taps }), true);
 let panelAt = '';
 document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-who]'); if (b) { panelAt = `${st.step}|${st.at}`; panel.open(b.dataset.who); } });
 function tickPanel() { if (!panel.on) return; if (!st || panelAt !== `${st.step}|${st.at}`) panel.close(); else panel.draw(); }

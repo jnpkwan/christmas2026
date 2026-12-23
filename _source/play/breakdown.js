@@ -36,6 +36,8 @@ function why(pid, s, pts, d) {
   }
   if (s.type === 'mlt') {
     if (!mine) return missed;
+    // On the projector the vote itself stays private. Only my own phone names who I picked.
+    if (d.room) return pts ? 'Voted with most people' : 'Voted differently from most people';
     const pick = votedFor(mine, d.players); if (pts) return `Voted for ${pick}, same as most people`;
     const top = voteGroups(A, d.players).filter((g) => g.top);
     return `Voted for ${pick}${top.length && !top.some((g) => g.items.some((i) => i.pid === pid)) ? `${/\.$/.test(pick) ? '' : '.'} Most people chose ${top.length > 2 ? 'someone else' : top.map((g) => g.name).join(' or ')}` : ''}`;
