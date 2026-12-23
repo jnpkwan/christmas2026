@@ -1,0 +1,23 @@
+/* The family outfit palette, shared by the projector and the phones.
+   Burgundy is home. Each game has its own color: cognac, forest, cream, charcoal. */
+:root{--red:#5C1520;--ink:#2A211D;--display:"Bricolage Grotesque",-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+body,.t-home{--dark:#5C1520;--glow1:#A65A1E;--glow2:#3A0C14;--card:#76222F;--line:rgba(243,238,227,.26);--tint:rgba(243,238,227,.12);--dim:rgba(243,238,227,.38);
+  --cream:#F3EEE3;--soft:#EADFCB;--muted:#D9C39B;--sand:#E3CB9C;--rose:#F0B5A8;--hot:linear-gradient(100deg,#C48A4A,#DDB06F);--hotInk:#2A211D;--barfill:linear-gradient(100deg,#C48A4A,#E3D8C3);
+  --p1:#F3EEE3;--i1:#2A211D;--p2:#C48A4A;--i2:#2A211D;--p3:#2E4A3A;--i3:#fff;--p4:#CDB48A;--i4:#2A211D}
+body[data-theme=cat],.t-cat{--dark:#A65A1E;--glow1:#C48A4A;--glow2:#5C1520;--card:#8A4716;--line:rgba(243,238,227,.38);--tint:rgba(42,33,29,.2);
+  --cream:#FFFBF3;--soft:#FBF1E0;--muted:#F7E3C4;--sand:#FBE6C2;--rose:#FFD9CC;--hot:linear-gradient(100deg,#5C1520,#7C1D2D);--hotInk:#fff;
+  --p2:#5C1520;--i2:#fff}
+body[data-theme=tap],.t-tap{--dark:#2E4A3A;--glow1:#6B7B3A;--glow2:#1D3127;--card:#3B5B49;--hot:linear-gradient(100deg,#5C1520,#94283A);--hotInk:#fff}
+body[data-theme=mlt],.t-mlt{--dark:#E3D8C3;--glow1:#F3EEE3;--glow2:#CDB48A;--card:#F3EEE3;--line:rgba(90,62,58,.32);--tint:rgba(90,62,58,.14);--dim:rgba(90,62,58,.4);
+  --cream:#5C1520;--soft:#5A3E3A;--muted:#6B5048;--sand:#7E3F12;--rose:#94283A;--hot:linear-gradient(100deg,#5C1520,#94283A);--hotInk:#fff;--barfill:linear-gradient(100deg,#5C1520,#A65A1E);
+  --p1:#5C1520;--i1:#fff;--p2:#2E4A3A;--i2:#fff;--p3:#A65A1E;--i3:#fff;--p4:#5A3E3A;--i4:#fff}
+body[data-theme=spy],.t-spy{--dark:#4A4A44;--glow1:#5A3E3A;--glow2:#2B2B27;--card:#5E5D55;--hot:linear-gradient(100deg,#5C1520,#94283A);--hotInk:#fff;
+  --p2:#5C1520;--i2:#fff;--p3:#C48A4A;--i3:#2A211D;--p4:#6B7B3A;--i4:#fff}
+html{background:#5C1520}
+body{color:var(--cream);background-color:var(--dark);transition:background-color .6s}
+body::before{content:"";position:fixed;inset:0;z-index:-2;opacity:.13;pointer-events:none;
+  background-image:radial-gradient(circle at 50% 100%,transparent 0 9px,#F3EEE3 9px 11px,transparent 11px 17px,#F3EEE3 17px 19px,transparent 19px 25px,#F3EEE3 25px 27px,transparent 27px),
+                   radial-gradient(circle at 50% 100%,transparent 0 9px,#F3EEE3 9px 11px,transparent 11px 17px,#F3EEE3 17px 19px,transparent 19px 25px,#F3EEE3 25px 27px,transparent 27px);
+  background-size:56px 28px;background-position:0 0,28px 14px;-webkit-mask-image:linear-gradient(200deg,#000 5%,transparent 60%);mask-image:linear-gradient(200deg,#000 5%,transparent 60%)}
+body[data-theme=mlt]::before{opacity:.7}
+.offline{position:fixed;top:0;left:0;right:0;z-index:20;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;text-align:center;font-weight:700;color:#2A211D;background:#E2B86B}

@@ -2,39 +2,45 @@
 import QRCode from 'qrcode';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut, onAuthStateChanged } from 'firebase/auth';
 import { net } from './net.js';
-import { G, esc, buildSteps, teamById, teamName, roster, totals, teamScores, fmt, catGroups, keepAwake, watchConnection, drawingSVG, av } from './common.js';
+import { makeArena, makeFx, snow, flyFrom, countUp } from './motion.js';
+import { G, esc, buildSteps, gamesOf, ranking, fmt, catGroups, keepAwake, watchConnection, drawingSVG, av } from './common.js';
 
 const $ = (id) => document.getElementById(id);
-const steps = buildSteps();
+const steps = buildSteps(), games = gamesOf(steps);
+const MENU = steps.findIndex((s) => s.type === 'menu'), FINAL = steps.length - 1;
 const demo = !net.live || /[?&]demo\b/.test(location.search);
 
-let st = null, players = {}, names = {}, points = {}, ans = {}, taps = {}, draws = {}, catfix = {}, meta = {};
+let st = null, players = {}, points = {}, ans = {}, taps = {}, draws = {}, catfix = {}, meta = {};
 let picked = new Set(); // answer groups the host has selected to merge
-let builtKey = '', user = null, bots = false, firstCheck = false, chipSig = '';
+let builtKey = '', user = null, bots = false, firstCheck = false, chipSig = '', menuSig = '';
 
+
+const fx = makeFx($('fx')), arena = makeArena((x, y) => fx.burst(x, y));
+snow($('snow'));
+let showLive = G.showLive !== false, came = {}; // came = where the floating things were when the screen changed
 
 let raf = 0;
 function schedule() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); }); }
 
 const cur = () => steps[(st && st.step) || 0] || steps[0];
-const joined = () => Object.entries(players).filter(([, p]) => p && teamById[p.team]);
+const joined = () => Object.entries(players).filter(([, p]) => p && p.name).sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
 const ansKey = () => cur().key;
-const tn = (id) => teamName(id, names);
 
 /* ---------- moving the game along ---------- */
 const played = (k) => [points[k], ans[k], taps[k]].some((o) => o && Object.keys(o).length);
+const wipe = (k) => ['points', 'ans', 'tap', 'draw', 'catfix', 'catres', 'meta'].forEach((p) => net.remove(`${p}/${k}`));
 // fresh = play it (again) from the top. Otherwise a round that was already played opens on its results.
 function open(i, fresh) {
   const s = steps[i], k = s.key, now = net.now();
   const base = { step: i, run: (st && st.run) || newRun(), phase: 'show', t0: now, limit: 0, at: now };
   if (['tap', 'mlt', 'cat', 'spy'].includes(s.type)) {
     if (!fresh && played(k)) return net.set('state', Object.assign(base, { phase: s.type === 'tap' ? 'done' : 'reveal' }, meta[k] || {}));
-    ['points', 'ans', 'tap', 'draw', 'catfix', 'catres', 'meta'].forEach((p) => net.remove(`${p}/${k}`));
+    wipe(k);
   }
   let m = null;
   if (s.type === 'tap') Object.assign(base, { phase: 'ready' });
   if (s.type === 'mlt') Object.assign(base, { phase: 'open', limit: G.mostLikely.seconds * 1000 });
-  if (s.type === 'cat') { const L = G.categories.letters; m = { letter: L[Math.floor(Math.random() * L.length)] }; Object.assign(base, { phase: 'open', limit: G.categories.seconds * 1000 }); }
+  if (s.type === 'cat') { m = { letter: s.letter }; Object.assign(base, { phase: 'open', limit: G.categories.seconds * 1000 }); }
   if (s.type === 'spy') { m = pickSpy(k); Object.assign(base, { phase: 'draw', limit: G.spy.drawSeconds * 1000 }); }
   if (m) net.set(`meta/${k}`, m);
   return net.set('state', Object.assign(base, m || {}));
@@ -59,9 +65,50 @@ function next() {
   if (s.type === 'cat' && ph === 'open') return revealCat();
   if (s.type === 'spy' && ph === 'draw') return startVote();
   if (s.type === 'spy' && ph === 'vote') return reveal();
+  if (s.type === 'menu') { const g = games.find((x) => progress(x) < x.rounds.length); return g ? startGame(g) : open(FINAL); }
+  if (s.type === 'board') return open(MENU); // a game is over: back to the picker
   if (st.step + 1 < steps.length) return open(st.step + 1);
 }
-function back() { if (st && st.step > 0) open(st.step - 1); }
+function back() {
+  if (!st || !st.step) return;
+  const s = cur();
+  open(s.type === 'menu' ? 0 : s.type === 'intro' || s.type === 'final' || s.key === 'b-now' ? MENU : st.step - 1);
+}
+
+/* ---------- the game picker ---------- */
+const progress = (g) => g.rounds.filter((r) => played(r.key)).length;
+// A new game opens on its intro. A half-played one carries on at the first round that's left.
+function startGame(g) {
+  const n = progress(g);
+  if (n && n < g.rounds.length) return open(g.rounds.find((r) => !played(r.key)).n);
+  g.rounds.forEach((r) => { if (played(r.key)) wipe(r.key); });
+  return open(g.intro);
+}
+// End this game now: its leaderboard, or straight to the picker if nothing was played.
+// Leaving in the middle of a round drops that round, so it can be played properly later.
+function toMenu() {
+  if (!st || cur().type === 'menu') return;
+  const s = cur(), g = s.type !== 'board' && s.type !== 'intro' && games.find((x) => x.id === s.game);
+  const cutShort = ['ready', 'go', 'open', 'draw', 'vote'].includes(st.phase);
+  const n = g ? progress(g) - (cutShort && played(s.key) ? 1 : 0) : 0;
+  if (cutShort) wipe(s.key);
+  open(n > 0 ? steps.findIndex((x) => x.type === 'board' && x.game === g.id) : MENU);
+}
+let armedGame = '';
+function pickGame(id) {
+  const g = games.find((x) => x.id === id); if (!g || cur().type !== 'menu') return;
+  if (progress(g) >= g.rounds.length && armedGame !== id) { armedGame = id; drawMenu(); setTimeout(() => { if (armedGame === id) { armedGame = ''; drawMenu(); } }, 4000); return; }
+  armedGame = ''; startGame(g);
+}
+function drawMenu() {
+  const box = $('picker'); if (!box) return;
+  box.innerHTML = games.map((g, i) => {
+    const n = progress(g), all = g.rounds.length, done = n >= all;
+    const tag = armedGame === g.id ? 'Tap again to replay. This clears its scores.' : done ? '✓ Played' : n ? `${n} of ${all} rounds played. Carry on` : `${all} rounds`;
+    return `<button class="game t-${g.id}${done ? ' done' : ''}${armedGame === g.id ? ' armed' : ''}" data-game="${g.id}" type="button"><span class="ge">${g.emoji}</span><span><b>${esc(g.title)}</b><small>${tag}</small></span><kbd>${i + 1}</kbd></button>`;
+  }).join('');
+}
+
 
 function startVote() { net.update('state', { phase: 'vote', t0: net.now(), limit: G.spy.voteSeconds * 1000 }); }
 function tally(a) { const t = {}; Object.values(a || {}).forEach((v) => { if (v && v.c) t[v.c] = (t[v.c] || 0) + 1; }); return t; }
@@ -117,7 +164,7 @@ setInterval(() => {
   if (!st) return;
   const s = cur(), now = net.now(), left = st.limit ? Math.max(0, st.t0 + st.limit - now) : 0;
   const t = $('timer');
-  if (t) t.textContent = Math.ceil(left / 1000);
+  if (t) { t.textContent = Math.ceil(left / 1000); $('timerWrap').classList.toggle('hurry', left > 0 && left < 6000); }
   if (s.type === 'tap' && st.phase === 'go') { tickRace(now); if (now > st.t0 + st.limit + 700) finishTap(); }
   const n = joined().length, k = ansKey();
   const alive = Object.keys(ans[k] || {}).filter((pid) => players[pid]).length;
@@ -143,6 +190,7 @@ function render() {
 
 function where(s) {
   if (s.type === 'lobby') return 'Lobby';
+  if (s.type === 'menu') return 'Pick a game';
   if (s.type === 'intro') return s.title;
   if (s.type === 'tap') return `Tap Race · ${s.n} of ${s.of}`;
   if (s.type === 'spy') return `Spy · ${s.n} of ${s.of}`;
@@ -154,77 +202,81 @@ function where(s) {
 
 function build(s) {
   const el = $('stage');
+  came = arena.where(); arena.clear();
   const ph = st ? st.phase : 'show';
   document.body.dataset.type = s.type;
+  document.body.dataset.theme = (s.type !== 'board' && s.game) || 'home';
   if (s.type === 'lobby') {
     el.innerHTML = `<div class="lobby">
       <div class="join"><p class="eyebrow">Game night</p><h1>Grab your phone!</h1>
         <div class="qr" id="qr"></div><p class="url" id="url"></p>
         ${net.live ? '' : '<p class="demo-note">Demo mode: open this link in another tab to play along.</p>'}</div>
-      <div class="teams" id="lobbyTeams"></div></div>`;
+      <div class="crowd"><p class="count-all" id="joinCount"></p><div class="arena" id="arena"></div></div></div>`;
     const url = new URL('./', location.href).href;
     $('url').textContent = url.replace(/^https?:\/\//, '');
     QRCode.toString(url, { type: 'svg', margin: 1, color: { dark: '#0A0B1E', light: '#FFFFFF' } }).then((svg) => { if ($('qr')) $('qr').innerHTML = svg; });
+  } else if (s.type === 'menu') {
+    armedGame = '';
+    el.innerHTML = `<div class="menu"><p class="eyebrow">Game night</p><h1>What’s next?</h1><div class="picker" id="picker"></div>
+      <div class="menu-row"><button type="button" data-go="board">📊 Leaderboard</button><button type="button" data-go="final">🏆 Crown the winner</button></div></div>`;
+    drawMenu();
   } else if (s.type === 'intro') {
     el.innerHTML = `<div class="intro"><div class="big-emoji">${s.emoji}</div><h1>${esc(s.title)}</h1><p class="lede">${esc(s.line)}</p></div>`;
   } else if (s.type === 'tap') {
-    const rs = joined().sort((a, b) => G.teams.findIndex((t) => t.id === a[1].team) - G.teams.findIndex((t) => t.id === b[1].team));
+    const rs = joined();
     const cols = rs.length > 12 ? 2 : 1;
     el.innerHTML = `<div class="race"><div class="race-head"><h2>Tap Race${s.of > 1 ? ` <span>${s.n} of ${s.of}</span>` : ''}</h2><p class="race-msg" id="raceMsg">${ph === 'ready' ? 'Phones ready? Press Next to start.' : ''}</p><div class="count" id="count"></div></div>
-      <div class="lanes" style="--rows:${Math.ceil(rs.length / cols) || 1};--cols:${cols}">${rs.map(([pid, p]) => `<div class="lane" id="lane-${esc(pid)}"><span class="ln">${esc(p.name)}</span><div class="track"><div class="run"><span class="racer" id="r-${esc(pid)}">${av(p)}</span></div></div><span class="lt" id="lt-${esc(pid)}"></span></div>`).join('')}</div></div>`;
+      <div class="lanes" style="--rows:${Math.ceil(rs.length / cols) || 1};--cols:${cols}">${rs.map(([pid, p]) => `<div class="lane" id="lane-${esc(pid)}"><span class="ln">${esc(p.name)}</span><div class="track"><div class="run"><span class="racer" id="r-${esc(pid)}"><i>${av(p)}</i></span></div></div><span class="lt" id="lt-${esc(pid)}"></span></div>`).join('')}</div></div>`;
     if (ph === 'done') showRaceResult();
   } else if (s.type === 'mlt') {
-    el.innerHTML = `<div class="q"><p class="eyebrow">Most Likely To · ${s.n} of ${s.of}</p><h1 class="prompt">${esc(s.prompt)}</h1>
-      ${ph === 'open' ? `<div class="answered"><span id="inCount">0</span> voted</div>` : `<div class="bars" id="bars"></div>`}</div>`;
+    el.innerHTML = ph === 'open' ? `<div class="q live"><p class="eyebrow">Most Likely To · Round ${s.n} <span class="tally"><b id="inCount">0</b> voted</span></p><h1 class="prompt">${esc(s.prompt)}</h1><div class="arena" id="arena"></div></div>`
+      : `<div class="q"><p class="eyebrow">Most Likely To · Round ${s.n}</p><h1 class="prompt">${esc(s.prompt)}</h1><div class="bars" id="bars"></div></div>`;
     if (ph === 'reveal') revealMlt();
   } else if (s.type === 'cat') {
     if (ph === 'open') {
-      el.innerHTML = `<div class="q cat"><p class="eyebrow">Categories · ${s.n} of ${s.of}</p>
-        <div class="cat-row"><h1 class="prompt">${esc(s.prompt)}</h1><div class="letter">${esc(st.letter)}</div></div>
-        <p class="lede">Type an answer that starts with <b>${esc(st.letter)}</b>. If anyone else says it too, it doesn’t count!</p>
-        <div class="answered"><span id="inCount">0</span> answered</div></div>`;
+      el.innerHTML = `<div class="q live"><p class="eyebrow">Categories · Round ${s.n} <span class="tally"><b id="inCount">0</b> answered</span></p>
+        <div class="cat-row"><div class="letter">${esc(st.letter)}</div><div><h1 class="prompt">${esc(s.prompt)}</h1><p class="lede">Starts with <b>${esc(st.letter)}</b>. If anyone else says it too, it doesn’t count!</p></div></div>
+        <div class="arena" id="arena"></div></div>`;
     } else {
-      el.innerHTML = `<div class="q cat"><div class="cat-head"><p class="eyebrow">Categories · ${s.n} of ${s.of}</p><div class="letter sm">${esc(st.letter)}</div></div>
+      el.innerHTML = `<div class="q cat"><div class="cat-head"><p class="eyebrow">Categories · Round ${s.n}</p><div class="letter sm">${esc(st.letter)}</div></div>
         <h2 class="prompt sm">${esc(s.prompt)}</h2><div class="chips" id="chips"></div><p class="hint" id="catHint"></p></div>`;
       drawChips(s);
+      flyFrom([...document.querySelectorAll('.chip')], (e) => came[e.dataset.p]);
     }
   } else if (s.type === 'spy') {
-    const head = `<p class="eyebrow">Spy · ${s.n} of ${s.of}</p>`;
+    const head = `<p class="eyebrow">Spy · Round ${s.n}</p>`;
     if (ph === 'draw') {
-      el.innerHTML = `<div class="q spy">${head}<h1 class="prompt">Draw the word on your phone!</h1>
-        <p class="lede">One of you has a different word. Keep your phone to yourself 🤫</p><div class="answered"><span id="inCount">0</span> done</div></div>`;
+      el.innerHTML = `<div class="q live"><p class="eyebrow">Spy · Round ${s.n} <span class="tally"><b id="inCount">0</b> done</span></p><h1 class="prompt">Draw the word on your phone!</h1>
+        <p class="lede">One of you has a different word. Keep your phone to yourself 🤫</p><div class="arena" id="arena"></div></div>`;
     } else if (ph === 'vote') {
-      el.innerHTML = `<div class="q spy">${head}<h2 class="prompt sm">Who’s the spy?</h2><div class="gallery" id="gallery"></div><div class="answered"><span id="inCount">0</span> voted</div></div>`;
+      el.innerHTML = `<div class="q spy">${head}<h2 class="prompt sm">Who’s the spy?</h2><div class="gallery" id="gallery"></div><div class="answered"><span id="inCount">0</span> voted <span class="voters" id="voters"></span></div></div>`;
       gallery();
+      flyFrom([...document.querySelectorAll('.gallery figure')], (e) => came[e.dataset.p]);
     } else {
       const sp = players[st.spy], w = words(), t = tally(ans[s.key]), caught = spyCaught(t);
       const rows = Object.entries(t).filter(([pid]) => players[pid]).sort((a, b) => b[1] - a[1]).slice(0, 4)
-        .map(([pid, v]) => ({ label: `${av(players[pid])} ${esc(players[pid].name)}${pid === st.spy ? ' 🕵️' : ''}`, v, valText: `${v} vote${v === 1 ? '' : 's'}`, color: pid === st.spy ? 'var(--barfill)' : 'rgba(243,238,227,.35)' }));
+        .map(([pid, v]) => ({ label: `${av(players[pid])} ${esc(players[pid].name)}${pid === st.spy ? ' 🕵️' : ''}`, v, valText: `${v} vote${v === 1 ? '' : 's'}`, color: pid === st.spy ? 'var(--barfill)' : 'var(--dim)' }));
       el.innerHTML = `<div class="unmask"><div class="card big">${drawingSVG(((draws[s.key] || {})[st.spy] || {}).d)}</div>
         <div>${head}<h1>${sp ? `${av(sp)} ${esc(sp.name)}` : 'Nobody'} was the spy!</h1>
         <p class="stamp">${caught ? 'Caught!' : 'Got away!'}</p>
         <p class="lede">Everyone drew <b>${esc(w.all)}</b>. The spy drew <b>${esc(w.spy)}</b>.</p><div class="bars" id="bars">${rows.length ? barsHTML(rows, rows[0].v) : ''}</div></div></div>`;
-      race();
+      race(); setTimeout(() => boom('.unmask .big', 70, 2), 1300);
     }
   } else if (s.type === 'board') {
-    el.innerHTML = `<div class="board"><p class="eyebrow">${esc(s.title)}</p><h1>Leaderboard</h1><div class="bars" id="bars"></div><div class="tops" id="tops"></div></div>`;
+    el.innerHTML = `<div class="board"><p class="eyebrow">${esc(s.title)}</p><h1>Leaderboard</h1><div class="bars two" id="bars"></div></div>`;
     boardBars();
   } else if (s.type === 'final') {
-    const ts = teamScores(players, totals(points)), w = ts[0];
-    el.innerHTML = `<div class="final"><p class="eyebrow">Game night champions</p>
-      <div class="big-emoji">${w ? teamById[w.id].emoji : '🏆'}</div><h1>${w ? esc(tn(w.id)) : 'Nobody played!'}</h1>
-      <p class="lede">${w ? `${fmt(w.score)} points${topPlayer()}` : ''}</p><div class="bars" id="bars"></div></div>`;
-    boardBars(true); confetti();
+    const rk = ranking(players, points), top = rk[0] && rk[0].score ? rk.filter((r) => r.place === 1) : [];
+    el.innerHTML = `<div class="final"><p class="eyebrow">Game night champion${top.length > 1 ? 's' : ''}</p>
+      <div class="big-emoji">${top.length ? top.slice(0, 3).map((r) => av(r.p)).join('') : '🏆'}</div><h1>${top.length ? top.slice(0, 3).map((r) => esc(r.p.name)).join(' & ') + (top.length > 3 ? ` + ${top.length - 3} more` : '') : 'Nobody scored!'}</h1>
+      <p class="lede">${top.length ? `${fmt(top[0].score)} points` : ''}</p><div class="bars two" id="bars"></div></div>`;
+    boardBars(); fx.rain(true); setTimeout(() => boom('.final h1', 120, 2), 300);
   }
-  if (s.type !== 'final') stopConfetti();
+  if (s.type !== 'final') fx.rain(false);
   $('timerWrap').hidden = !(st && st.limit && ['open', 'draw', 'vote'].includes(st.phase));
   if (!(s.type === 'cat' && ph === 'reveal')) $('merge').hidden = true;
 }
 
-function topPlayer() {
-  const b = Object.entries(totals(points)).filter(([pid]) => players[pid]).sort((x, y) => y[1] - x[1])[0];
-  return b ? ` · Top player: ${av(players[b[0]])} ${esc(players[b[0]].name)}` : '';
-}
 // Everyone's drawing, as large as the screen allows.
 function gallery() {
   const box = $('gallery'), d = draws[cur().key] || {}; if (!box) return;
@@ -233,24 +285,39 @@ function gallery() {
   let size = 0;
   for (let c = 1; c <= n; c++) size = Math.max(size, Math.min(W / c - 12, H / Math.ceil(n / c) - label - 12));
   box.style.setProperty('--s', `${Math.floor(size)}px`); box.style.setProperty('--l', `${Math.floor(label)}px`);
-  box.innerHTML = list.map(([pid, p]) => `<figure><div class="card">${drawingSVG((d[pid] || {}).d)}</div><figcaption>${av(p)} ${esc(p.name)}</figcaption></figure>`).join('');
+  box.innerHTML = list.map(([pid, p], i) => `<figure data-p="${esc(pid)}" style="--d:${(-(i * .37) % 3).toFixed(2)}s"><div class="card">${drawingSVG((d[pid] || {}).d)}</div><figcaption>${av(p)} ${esc(p.name)}</figcaption></figure>`).join('');
 }
 addEventListener('resize', () => { if (cur().type === 'spy') gallery(); });
 
 // Parts that change while a screen is up: lobby names, answer counts.
 function live(s) {
-  if (s.type === 'lobby' && $('lobbyTeams')) {
-    const by = {}; joined().forEach(([, p]) => { (by[p.team] = by[p.team] || []).push(`${(p.av || '')} ${p.name}`); });
-    const box = $('lobbyTeams');
-    const html = G.teams.map((t) => `<div class="lt-card"><label><span>${t.emoji}</span><input data-team="${t.id}" value="${esc(tn(t.id))}" aria-label="Team name for ${esc(t.name)}"></label>
-      <p>${(by[t.id] || []).map(esc).join(' · ') || '<i>Waiting…</i>'}</p></div>`).join('');
-    // Don't clobber a team name while it's being typed
-    if (!box.contains(document.activeElement)) box.innerHTML = html + `<p class="count-all">${joined().length} joined</p>`;
+  if (s.type === 'lobby' && $('joinCount')) {
+    const list = joined();
+    $('joinCount').textContent = list.length ? `${list.length} joined` : 'Waiting for the first player…';
+    arena.set($('arena'), list.map(([pid, p]) => ({ id: pid, cls: 'pill', html: `<i>${av(p)}</i><b>${esc(p.name)}</b>` })));
   }
+  if (s.type === 'menu') { const sig = games.map(progress).join(); if (sig !== menuSig) { menuSig = sig; drawMenu(); } }
   const ic = $('inCount');
   if (ic) {
     ic.textContent = s.type === 'spy' && st.phase === 'draw' ? doneCount() : Object.keys(ans[s.key] || {}).length;
   }
+  const hid = (pid) => ({ id: pid, cls: 'pill', html: `<i>${av(players[pid])}</i><b>…</b>` });
+  if ($('arena') && s.type === 'cat') arena.set($('arena'), Object.entries(ans[s.key] || {}).filter(([pid, v]) => players[pid] && v && v.c)
+    .map(([pid, v]) => (showLive ? { id: pid, cls: 'pill', html: `<i>${av(players[pid])}</i><b>${esc(v.c)}</b>` } : hid(pid))));
+  if ($('arena') && s.type === 'mlt') {
+    // One bubble per person, growing with every vote.
+    const t = Object.entries(tally(ans[s.key])).filter(([pid]) => players[pid]);
+    arena.set($('arena'), showLive ? t.map(([pid, n]) => ({ id: `v-${pid}`, cls: 'pill vote', size: Math.min(2.4, 1 + .3 * Math.sqrt(n - 1)).toFixed(2), html: `<i>${av(players[pid])}</i><b>${esc(players[pid].name)}</b><em>${n}</em>` }))
+      : Object.keys(ans[s.key] || {}).filter((pid) => players[pid]).map(hid));
+  }
+  if ($('arena') && s.type === 'spy') arena.set($('arena'), Object.entries(draws[s.key] || {}).filter(([pid, v]) => players[pid] && v && v.done)
+    .map(([pid, v]) => (showLive ? { id: pid, cls: 'snap', html: `<div class="card">${drawingSVG(v.d)}</div><b>${av(players[pid])} ${esc(players[pid].name)}</b>` } : { ...hid(pid), html: `<i>${av(players[pid])}</i><b>🎨</b>` })));
+  if ($('voters')) {
+    const have = new Set([...$('voters').children].map((e) => e.dataset.p));
+    Object.keys(ans[s.key] || {}).forEach((pid) => { if (players[pid] && !have.has(pid)) { const e = document.createElement('i'); e.dataset.p = pid; e.textContent = players[pid].av || '🎄'; $('voters').appendChild(e); } });
+  }
+  $('games').textContent = s.game && s.type !== 'board' && s.type !== 'intro' ? '🏁 End game' : '🎮 Games';
+  $('peek').hidden = !(st && ['cat', 'mlt', 'spy'].includes(s.type) && ['open', 'draw'].includes(st.phase));
   if (s.type === 'cat' && st.phase === 'reveal') { const sig = JSON.stringify([ans[s.key], catfix[s.key], [...picked]]); if (sig !== chipSig) { chipSig = sig; drawChips(s); } }
 }
 
@@ -258,10 +325,10 @@ function drawChips(s) {
   const box = $('chips'); if (!box) return;
   const gs = catGroups(ans[s.key], st.letter, catfix[s.key]);
   const nu = gs.filter((g) => g.status === 'u').length;
-  box.innerHTML = gs.length ? gs.map((g) => {
+  box.innerHTML = gs.length ? gs.map((g, i) => {
     const names = g.items.map((it) => esc((players[it.pid] || {}).name || '?')).join(', ');
     const label = g.status === 'u' ? `+${G.categories.points}` : g.status === 'd' ? `×${g.items.length}` : (g.items[0].fits ? 'Out' : `Not ${esc(st.letter)}`);
-    return `<div class="chip ${g.status}${picked.has(g.key) ? ' sel' : ''}" data-g="${esc(g.key)}"><b>${esc(g.items[0].text)}</b><span class="by">${names}</span><span class="tag">${label}</span><button class="x" data-x="${esc(g.key)}" title="${g.status === 'x' ? 'Allow it' : 'Throw it out'}">${g.status === 'x' ? '↺' : '✕'}</button></div>`;
+    return `<div class="chip ${g.status}${picked.has(g.key) ? ' sel' : ''}" style="--d:${(-(i * .37) % 3).toFixed(2)}s" data-p="${esc(g.items[0].pid)}" data-g="${esc(g.key)}"><b>${esc(g.items[0].text)}</b><span class="by">${names}</span><span class="tag">${label}</span><button class="x" data-x="${esc(g.key)}" title="${g.status === 'x' ? 'Allow it' : 'Throw it out'}">${g.status === 'x' ? '↺' : '✕'}</button></div>`;
   }).join('') : '<p class="lede">No answers!</p>';
   $('catHint').textContent = `${nu} unique answer${nu === 1 ? '' : 's'} · Tap ✕ to throw an answer out · Select two to mark them the same`;
   $('merge').hidden = picked.size < 2;
@@ -288,26 +355,24 @@ function mergePicked() {
 }
 
 function barsHTML(rows, maxV) {
-  return rows.map((r, i) => `<div class="bar" style="--i:${i}"><div class="bl"><span>${r.label}</span><b>${r.valText}</b></div>
+  return rows.map((r, i) => `<div class="bar" style="--i:${i}"><div class="bl"><span>${r.label}</span><b>${r.count ? `<span data-n="${r.v}">0</span>` : r.valText}</b></div>
     <div class="bt"><i style="--w:${maxV ? (r.v / maxV) * 100 : 0}%;background:${r.color || 'var(--barfill)'}"></i></div></div>`).join('');
 }
 function revealMlt() {
   const t = tally(ans[cur().key]);
-  const rows = Object.entries(t).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([n, v], i) => ({ label: `${i === 0 ? '👑 ' : ''}${esc(n)}`, v, valText: `${v} vote${v === 1 ? '' : 's'}` }));
+  const top = Math.max(0, ...Object.values(t));
+  const rows = Object.entries(t).filter(([pid]) => players[pid]).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([pid, v]) => ({ label: `${v === top ? '👑 ' : ''}${av(players[pid])} ${esc(players[pid].name)}`, v, valText: `${v} vote${v === 1 ? '' : 's'}` }));
   $('bars').innerHTML = rows.length ? barsHTML(rows, rows[0].v) : '<p class="lede">No votes!</p>';
+  if (rows.length) setTimeout(() => boom('.bar .bl'), 900);
   race();
 }
-function boardBars(final) {
-  const tot = totals(points), ts = teamScores(players, tot);
-  const max = Math.max(1, ...ts.map((t) => t.score));
-  $('bars').innerHTML = barsHTML(ts.map((t, i) => ({ label: `${final && i === 0 ? '🏆 ' : `${i + 1}. `}${teamById[t.id].emoji} ${esc(tn(t.id))}`, v: t.score, valText: fmt(t.score) })), max);
-  if ($('tops')) {
-    const top = Object.entries(tot).filter(([pid]) => players[pid]).sort((a, b) => b[1] - a[1]).slice(0, 3);
-    $('tops').innerHTML = top.length ? `<p class="small">Top players</p>${top.map(([pid, v], i) => `<span>${['🥇', '🥈', '🥉'][i]} ${av(players[pid])} ${esc(players[pid].name)} <b>${fmt(v)}</b></span>`).join('')}` : '';
-  }
+// Top ten, in two columns: 1 to 5, then 6 to 10.
+function boardBars() {
+  const rk = ranking(players, points).slice(0, 10), max = Math.max(1, ...rk.map((r) => r.score));
+  $('bars').innerHTML = barsHTML(rk.map((r) => ({ label: `${(r.score && ['🥇', '🥈', '🥉'][r.place - 1]) || `${r.place}.`} ${av(r.p)} ${esc(r.p.name)}`, v: r.score, count: true })), max);
   race();
 }
-function race() { requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('.bt i').forEach((i) => i.classList.add('go')))); }
+function race() { countUp(document.querySelectorAll('[data-n]')); requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('.bt i').forEach((i) => i.classList.add('go')))); }
 
 // Tap race: every player's avatar moves with the moles they've whacked.
 function placeRacers(rs) {
@@ -317,30 +382,25 @@ function placeRacers(rs) {
 function tickRace(now) {
   const rs = raceStandings(), c = $('count'), m = $('raceMsg'), toGo = st.t0 - now;
   placeRacers(rs);
+  const was = c && c.textContent;
   if (c) c.textContent = toGo > 0 ? Math.ceil(toGo / 1000) : Math.max(0, Math.ceil((st.t0 + st.limit - now) / 1000));
+  if (c && was !== c.textContent && (toGo > 0 || +c.textContent <= 5)) c.animate([{ transform: 'scale(2)' }, { transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.34,1.56,.64,1)' });
+  document.body.classList.toggle('racing', toGo <= 0 && now < st.t0 + st.limit);
   if (m) m.innerHTML = toGo > 0 ? 'Get ready…' : now >= st.t0 + st.limit ? 'Time!' : rs[0] && rs[0].n ? `${av(rs[0].p)} ${esc(rs[0].p.name)} leads` : 'Whack those moles!';
 }
 function showRaceResult() {
+  document.body.classList.remove('racing');
   const rs = raceStandings(); placeRacers(rs);
   // People with the same count share a place.
   const marks = [...new Set(rs.map((r) => r.n))].filter(Boolean).slice(0, 3);
+  setTimeout(() => document.querySelectorAll('.lane.won .racer').forEach((e) => { const q = e.getBoundingClientRect(); fx.burst(q.left + q.width / 2, q.top + q.height / 2, 60, 1.8); }), 350);
   rs.forEach((r) => { const i = marks.indexOf(r.n), l = $(`lt-${r.pid}`), q = $(`lane-${r.pid}`); if (i >= 0 && l) l.textContent = `${['🥇', '🥈', '🥉'][i]} ${r.n}`; if (i === 0 && q) q.classList.add('won'); });
   const w = rs.filter((r) => r.n && r.n === marks[0]);
   $('raceMsg').innerHTML = w.length ? `${w.slice(0, 3).map((r) => `${av(r.p)} <b>${esc(r.p.name)}</b>`).join(' & ')} win${w.length > 1 ? '' : 's'}!` : 'Nobody whacked a mole!';
 }
 
-/* ---------- confetti on the final screen ---------- */
-let cf = null;
-function confetti() {
-  const c = $('fx'), x = c.getContext('2d'); let W, H;
-  const size = () => { W = c.width = innerWidth; H = c.height = innerHeight; }; size(); addEventListener('resize', size);
-  const cols = ['#94283A', '#C48A4A', '#E3D8C3', '#F3EEE3', '#8FA052', '#E2B86B', '#A65A1E'];
-  const P = Array.from({ length: 220 }, () => ({ x: Math.random() * W, y: -Math.random() * H, w: 7 + Math.random() * 7, h: 11 + Math.random() * 9, vy: 2 + Math.random() * 3, vx: Math.random() - .5, r: Math.random() * 6, vr: (Math.random() - .5) * .2, p: Math.random() * 6, c: cols[Math.floor(Math.random() * cols.length)] }));
-  cancelAnimationFrame(cf);
-  const loop = () => { x.clearRect(0, 0, W, H); P.forEach((q) => { q.p += .05; q.r += q.vr; q.y += q.vy; q.x += q.vx + Math.sin(q.p); if (q.y > H + 20) { q.y = -20; q.x = Math.random() * W; } x.save(); x.translate(q.x, q.y); x.rotate(q.r); x.scale(1, Math.cos(q.p * 1.6)); x.fillStyle = q.c; x.fillRect(-q.w / 2, -q.h / 2, q.w, q.h); x.restore(); }); cf = requestAnimationFrame(loop); };
-  loop();
-}
-function stopConfetti() { cancelAnimationFrame(cf); const c = $('fx'); c.getContext('2d').clearRect(0, 0, c.width, c.height); }
+// A burst from the middle of something on screen.
+function boom(sel, n = 40, power = 1.5) { const e = document.querySelector(sel); if (!e) return; const r = e.getBoundingClientRect(); fx.burst(r.left + r.width / 2, r.top + r.height / 2, n, power); }
 
 /* ---------- pretend players for demo mode ---------- */
 const BOT_WORDS = {
@@ -357,10 +417,9 @@ const BOT_WORDS = {
 };
 const BOT_DRAWINGS = ['100,20 40,150 160,150 100,20;90,150 90,180 110,180 110,150', '100,30 120,80 175,85 132,118 148,172 100,140 52,172 68,118 25,85 80,80 100,30', '60,60 140,60 140,150 60,150 60,60;100,60 100,150;60,100 140,100', '100,40 130,60 130,90 100,110 70,90 70,60 100,40;100,110 145,135 145,170 100,190 55,170 55,135 100,110'];
 function botIds() { return Object.keys(players).filter((p) => p.startsWith('bot-')); }
+const BOT_NAMES = ['Ana', 'Ben', 'Carla', 'Dino', 'Ella', 'Franco', 'Gia', 'Hans', 'Iris', 'Jojo', 'Kaye', 'Leo', 'Mia', 'Nico', 'Olive', 'Paolo', 'Rica', 'Sam', 'Tina', 'Vince'];
 function addBots() {
-  const real = new Set(joined().map(([, p]) => p.name));
-  const pick = roster.filter((r) => !real.has(r.name)).slice(0, 20);
-  const up = {}; pick.forEach((r, i) => { up[`bot-${i}`] = { name: r.name, team: r.team, av: G.avatars[i % G.avatars.length], at: net.now() }; });
+  const up = {}; BOT_NAMES.forEach((name, i) => { up[`bot-${i}`] = { name, team: 'solo', av: G.avatars[i % G.avatars.length], at: net.now() + i }; });
   net.update('players', up); bots = true; $('bots').textContent = 'Pretend players: on';
 }
 const botMem = {};
@@ -375,7 +434,7 @@ function botTick(s, now) {
       net.set(`ans/${k}/${pid}`, { c, t: now });
     }
     if (s.type === 'mlt' && st.phase === 'open' && !a[pid] && now - st.t0 > 1000 + seed * 8000) {
-      const pool = roster.slice((st.step * 3) % roster.length).concat(roster); const c = pool[Math.floor(seed * seed * 6)].name;
+      const c = ids[(st.step * 3 + Math.floor(seed * seed * 6)) % ids.length];
       net.set(`ans/${k}/${pid}`, { c, t: now });
     }
     if (s.type === 'spy' && st.phase === 'draw' && !(draws[k] || {})[pid] && now - st.t0 > 2000 + seed * 9000) {
@@ -396,7 +455,16 @@ function botTick(s, now) {
 }
 
 /* ---------- controls ---------- */
-$('next').onclick = () => next();
+$('next').onclick = () => { next(); $('next').blur(); };
+$('games').onclick = () => toMenu();
+document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('[data-game],[data-go]'); if (!b) return;
+  if (b.dataset.game) return pickGame(b.dataset.game);
+  open(b.dataset.go === 'final' ? FINAL : steps.findIndex((s) => s.key === 'b-now'));
+});
+$('peek').onclick = () => { showLive = !showLive; peekLabel(); $('peek').blur(); schedule(); };
+const peekLabel = () => { $('peek').textContent = showLive ? '👁 Answers showing' : '🙈 Answers hidden'; };
+peekLabel();
 $('merge').onclick = () => mergePicked();
 $('back').onclick = () => back();
 $('bots').onclick = () => (bots ? null : addBots());
@@ -409,13 +477,12 @@ $('jump').innerHTML = steps.map((s, i) => `<option value="${i}">${i + 1}. ${esc(
 $('jump').onchange = (e) => { open(+e.target.value, true); e.target.blur(); };
 document.addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (e.target.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return; // the button handles it
+  if (/^[1-9]$/.test(e.key) && cur().type === 'menu' && games[e.key - 1]) return pickGame(games[e.key - 1].id);
+  if (e.key === 'g') return toMenu();
   if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter' || e.key === 'PageDown') { e.preventDefault(); next(); }
   if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); back(); }
   if (e.key === 'f') document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
-});
-document.addEventListener('change', (e) => {
-  const t = e.target.dataset && e.target.dataset.team; if (!t) return;
-  const v = e.target.value.trim().slice(0, 30); net.set(`teamNames/${t}`, v && v !== teamById[t].name ? v : null);
 });
 $('bots').hidden = !demo;
 $('mode').textContent = net.live ? '' : 'Demo mode';
@@ -450,7 +517,6 @@ $('signin').onclick = () => signIn().catch((e) => { $('gateMsg').textContent = e
 keepAwake(); watchConnection(net);
 net.on('state', (v) => { st = v; schedule(); });
 net.on('players', (v) => { players = v || {}; schedule(); });
-net.on('teamNames', (v) => { names = v || {}; schedule(); });
 net.on('points', (v) => { points = v || {}; schedule(); });
 net.on('ans', (v) => { ans = v || {}; schedule(); });
 net.on('draw', (v) => { draws = v || {}; schedule(); });

@@ -1,13 +1,13 @@
-// Shared by the projector and the phones: the run of show, teams, scoring.
+// Shared by the projector and the phones: the run of show, scoring.
 export const G = window.GAME;
 export const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 // The whole night as a list of steps. Projector and phones build the same list.
 export function buildSteps() {
-  const s = [{ type: 'lobby' }];
+  const s = [{ type: 'lobby' }, { type: 'menu', key: 'menu' }, { type: 'board', key: 'b-now', title: 'So far' }];
   const C = G.categories;
   if (C && C.prompts && C.prompts.length) {
-    s.push({ type: 'intro', key: 'i-cat', title: 'Categories', emoji: '🔤', line: 'Type something that fits the category and starts with the letter. Only answers nobody else gave score!' });
-    C.prompts.forEach((p, i) => s.push({ type: 'cat', key: `c${i}`, prompt: p, n: i + 1, of: C.prompts.length }));
+    s.push({ type: 'intro', key: 'i-cat', title: 'Categories', emoji: '🔤', line: 'Type something that fits the category and starts with its letter. Only answers nobody else gave score!' });
+    C.prompts.forEach((p, i) => s.push({ type: 'cat', key: `c${i}`, prompt: p.prompt, letter: p.letter.toUpperCase(), n: i + 1, of: C.prompts.length }));
     s.push({ type: 'board', key: 'b0', title: 'After Categories' });
   }
   const R = G.tapRace.rounds;
@@ -19,29 +19,27 @@ export function buildSteps() {
   s.push({ type: 'board', key: 'b2', title: 'After Most Likely To' });
   s.push({ type: 'intro', key: 'i-spy', title: 'Spy', emoji: '🕵️', line: 'Everyone draws the same word, except the spy, who gets a different one. Find the spy. If it’s you, don’t get caught!' });
   for (let i = 0; i < G.spy.rounds; i++) s.push({ type: 'spy', key: `s${i}`, n: i + 1, of: G.spy.rounds });
+  s.push({ type: 'board', key: 'b3', title: 'After Spy' });
   s.push({ type: 'final', key: 'final' });
+  // Each intro starts a game; everything up to its leaderboard belongs to it.
+  let g = null;
+  s.forEach((x) => { if (x.type === 'intro') g = x.key.slice(2); if (x.type === 'final') g = null; if (g) x.game = g; });
   return s;
 }
 
-export const teamById = Object.fromEntries(G.teams.map((t) => [t.id, t]));
-export const teamName = (id, names) => (names && names[id]) || (teamById[id] && teamById[id].name) || '';
-export const roster = G.teams.flatMap((t) => t.members.map((m) => ({ name: m, team: t.id })));
-
-// Points: sum each player's points across steps. Team score = average of its players.
+// Points: sum each player's points across every round.
 export function totals(points) {
   const tot = {};
   Object.values(points || {}).forEach((byPid) => Object.entries(byPid || {}).forEach(([pid, v]) => { tot[pid] = (tot[pid] || 0) + (+v || 0); }));
   return tot;
 }
-export function teamScores(players, tot) {
-  const acc = {};
-  Object.entries(players || {}).forEach(([pid, p]) => {
-    if (!p || !teamById[p.team]) return;
-    const a = (acc[p.team] = acc[p.team] || { sum: 0, n: 0 });
-    a.sum += tot[pid] || 0; a.n += 1;
-  });
-  return G.teams.filter((t) => acc[t.id]).map((t) => ({ id: t.id, score: Math.round(acc[t.id].sum / acc[t.id].n), n: acc[t.id].n }))
-    .sort((a, b) => b.score - a.score);
+// Everyone in order, best first. Equal scores share a place.
+export function ranking(players, points) {
+  const tot = totals(points);
+  const rows = Object.entries(players || {}).filter(([, p]) => p && p.name).map(([pid, p]) => ({ pid, p, score: tot[pid] || 0 }))
+    .sort((a, b) => b.score - a.score || (a.p.at || 0) - (b.p.at || 0));
+  rows.forEach((r, i) => { r.place = i && rows[i - 1].score === r.score ? rows[i - 1].place : i + 1; });
+  return rows;
 }
 // Keep the screen on during the game (browsers want a tap first, and drop it when the tab is hidden).
 export function keepAwake() {
@@ -63,8 +61,10 @@ export function watchConnection(net) {
   let t = 0;
   net.onConn((ok) => { clearTimeout(t); if (ok) el.hidden = true; else t = setTimeout(() => { el.hidden = false; }, 4000); });
 }
+// The games on the picker, in the order of the list above.
+export const gamesOf = (steps) => steps.map((x, i) => ({ x, i })).filter(({ x }) => x.type === 'intro')
+  .map(({ x, i }) => ({ id: x.game, title: x.title, emoji: x.emoji, line: x.line, intro: i, rounds: steps.map((y, n) => ({ key: y.key, n, game: y.game, type: y.type })).filter((y) => y.game === x.game && y.type !== 'intro' && y.type !== 'board') }));
 export const fmt = (n) => (+n || 0).toLocaleString('en-US');
-
 /* ---------- Categories: same answer = no points ---------- */
 // "The Jollibee!" -> "jollibee"; "Candy Canes" -> "candy cane"
 export function norm(t) {

@@ -19,8 +19,10 @@
 
 ## Game night
 
+- Everyone plays for themselves: type a name, pick an avatar, one winner.
 - The lineup: Categories, Tap Race (whack-a-mole), Most Likely To, Spy (everyone draws, one person has a different word).
-- Categories, prompts, spy words, avatars, teams, points and timings are all in `play/content.js`. Edit and push; bump its `?v=` number in `play/index.html` and `play/host.html` so phones pick it up.
+- Categories, prompts, spy words, avatars, points and timings are all in `play/content.js`. Edit and push; bump its `?v=` number in `play/index.html` and `play/host.html` so phones pick it up.
 - `play/config.js` points at the Christmas Game Night Firebase project. The host signs in with Google on the projector page; phones just join.
+- Games play in any order. **🎮 Games** (or g) opens the picker; choose with a click or keys 1 to 4. **🏁 End game** stops at any round and shows the leaderboard, and a half-played game carries on where it stopped, and **Crown the winner** ends the night at any point.
 - Host controls: **Next** (or → / Space), **‹** (or ←), the jump menu (picking a round there replays it from scratch), **New game** (two taps, wipes scores). Press **f** for full screen.
 - The database rules are in `play/database.rules.json`. They're published in the Firebase console with the host's email in place of HOST_EMAIL; keep that email out of this repo.

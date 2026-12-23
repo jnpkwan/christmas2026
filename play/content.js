@@ -1,27 +1,29 @@
 // Game night content. Edit freely: questions, prompts, puzzles, timings.
 window.GAME = {
-  teams: [
-    { id: 't1', name: 'Team 1', emoji: '🦌', members: ['Bingbing', 'Kathy', 'Toto', 'Me’an'] },
-    { id: 't2', name: 'Team 2', emoji: '⛄', members: ['Johann', 'Bren', 'Bop', 'Joelle'] },
-    { id: 't3', name: 'Team 3', emoji: '🎁', members: ['Maw', 'Kitan', 'Oshie', 'Yzzie'] },
-    { id: 't4', name: 'Team 4', emoji: '🍪', members: ['Joseph', 'Paula', 'Paul', 'Lucas'] },
-    { id: 't5', name: 'Team 5', emoji: '🔔', members: ['Nida', 'Tata', 'Mai Mai', 'Let Let', 'Micah'] },
-    { id: 'judges', name: 'The Judges', emoji: '👑', members: ['Lolo', 'Benjo', 'Keila'] }
-  ],
+  // true: answers, votes and drawings show on the big screen the moment they're sent.
+  // false: only the avatar pops in, and the answer waits for the reveal. The host can also flip this on the night.
+  showLive: true,
 
   categories: {
     seconds: 45,
     points: 500, // for an answer nobody else gave
-    letters: 'ABCDEFGHIKLMNOPRSTW', // the screen picks one at random for each category
+    // Each category has its own letter, picked for its obvious answers so people clash.
     prompts: [
-      'Something you’d find at Noche Buena',
-      'A Filipino food',
-      'Something on a Christmas tree',
-      'A Christmas gift',
-      'A movie',
-      'A Bible character',
-      'An animal',
-      'Something in the kitchen'
+      { letter: 'H', prompt: 'Something you’d find at Noche Buena' },
+      { letter: 'A', prompt: 'A Filipino food' },
+      { letter: 'S', prompt: 'Something on a Christmas tree' },
+      { letter: 'P', prompt: 'A Christmas gift' },
+      { letter: 'T', prompt: 'A movie' },
+      { letter: 'J', prompt: 'A Bible character' },
+      { letter: 'C', prompt: 'An animal' },
+      { letter: 'K', prompt: 'Something in the kitchen' },
+      { letter: 'B', prompt: 'A place in the Philippines' },
+      { letter: 'M', prompt: 'A fruit or vegetable' },
+      { letter: 'B', prompt: 'A singer or a band' },
+      { letter: 'W', prompt: 'Something in a handbag' },
+      { letter: 'N', prompt: 'A brand everyone knows' },
+      { letter: 'D', prompt: 'A job' },
+      { letter: 'S', prompt: 'Something you’d bring to the beach' }
     ]
   },
 
@@ -34,16 +36,29 @@ window.GAME = {
     prompts: [
       'Who’s most likely to fall asleep before midnight?',
       'Who’s most likely to cry during a Christmas movie?',
+      'Who’s most likely to give the best hugs?',
       'Who’s most likely to go back for thirds tonight?',
-      'Who’s most likely to be late to their own party?',
+      'Who’s most likely to drop everything to help you?',
+      'Who’s most likely to say “on the way” while still in the shower?',
+      'Who’s most likely to remember everyone’s birthday?',
       'Who’s most likely to take 100 selfies tonight?',
+      'Who’s most likely to pray for everyone by name?',
+      'Who’s most likely to laugh at their own joke before finishing it?',
+      'Who’s most likely to give you the last piece of lechon?',
+      'Who’s most likely to ask for the Wi-Fi password first?',
+      'Who’s most likely to make a guest feel at home?',
+      'Who’s most likely to sing karaoke until the neighbors complain?',
+      'Who’s most likely to keep the family together?',
+      'Who’s most likely to wrap leftovers to take home before dinner is over?',
+      'Who’s most likely to be late to their own party?',
       'Who’s most likely to become famous?',
-      'Who’s most likely to be first on the dance floor?'
+      'Who’s most likely to be first on the dance floor?',
+      'Who’s most likely to make you laugh on your worst day?'
     ]
   },
 
   spy: {
-    rounds: 4,
+    rounds: 15, // stop whenever you like with End game
     drawSeconds: 60,
     voteSeconds: 60,
     catchPoints: 500,  // for each person who votes for the spy
@@ -59,7 +74,12 @@ window.GAME = {
       ['Lechon', 'Crocodile'],
       ['Candle', 'Rocket'],
       ['Gift box', 'Bento box'],
-      ['Santa Claus', 'Wise man']
+      ['Santa Claus', 'Wise man'],
+      ['Angel', 'Butterfly'],
+      ['Jeepney', 'Fire truck'],
+      ['Bibingka', 'Pizza'],
+      ['Christmas stocking', 'Rain boot'],
+      ['Halo-halo', 'Ice cream sundae']
     ]
   },
 

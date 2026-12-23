@@ -1,21 +1,20 @@
-// Phone screen. Everyone joins with their team and name, then the phone follows the projector.
+// Phone screen. Everyone types a name and picks an avatar, then the phone follows the projector.
 import { net } from './net.js';
-import { G, esc, buildSteps, teamById, teamName, roster, totals, teamScores, fmt, keepAwake, watchConnection, drawingSVG, av } from './common.js';
+import { G, esc, buildSteps, totals, ranking, fmt, keepAwake, watchConnection, drawingSVG, av } from './common.js';
 
 const $ = (id) => document.getElementById(id);
 const steps = buildSteps();
 const forced = new URLSearchParams(location.search).get('as'); // testing: several players in one browser
 const me = forced ? 'p' + forced : (() => { try { let id = localStorage.getItem('gamenight-me'); if (!id) { id = 'p' + Math.random().toString(36).slice(2, 10); localStorage.setItem('gamenight-me', id); } return id; } catch { return 'p' + Math.random().toString(36).slice(2, 10); } })();
 
-let st = null, myself = null, names = {}, points = {}, players = {}, myAns = null, myDraw = null, draws = null;
-let joinTeam = null, joinName = null, builtKey = '', offs = [], myRes = null;
+let st = null, myself = null, points = {}, players = {}, myAns = null, myDraw = null, draws = null;
+let joinName = null, builtKey = '', offs = [], myRes = null;
 let taps = 0, sentTaps = 0, tapsReady = false;
 let strokes = [], pickedSpy = null; // Spy: my drawing, and who I'm about to vote for
 
 
 const cur = () => (st ? steps[st.step] || steps[0] : steps[0]);
 const ansKey = () => cur().key;
-const tn = (id) => teamName(id, names);
 
 // Follow my own answer for the current question, so a refresh keeps it.
 let watched = '';
@@ -40,57 +39,53 @@ function watchKeys() {
 /* ---------- screens ---------- */
 function render() {
   const s = cur();
-  const joined = !!(myself && teamById[myself.team]);
+  const joined = !!(myself && myself.name);
   const myPts = st ? (points[ansKey()] || {})[me] || 0 : 0;
-  const key = !joined ? `join|${joinTeam || ''}|${joinTeam ? takenNames().join() : ''}|${joinName || ''}|${joinName ? takenAvatars().join('') : ''}` : `${st && st.run}|${st && st.step}|${st && st.phase}|${st && st.at}|${!!myAns}|${!!(myDraw && myDraw.done)}|${!!draws}|${myPts}|${myRes || ''}`;
-  document.body.style.setProperty('--team', joined ? teamColor(myself.team) : 'var(--red)');
-  const typing = !joined && document.activeElement && document.activeElement.id === 'otherName';
-  if (key !== builtKey && !typing) { builtKey = key; joined ? build(s) : buildJoin(); }
+  const key = !joined ? `join|${joinName || ''}|${joinName ? takenAvatars().join('') : ''}` : `${st && st.run}|${st && st.step}|${st && st.phase}|${st && st.at}|${!!myAns}|${!!(myDraw && myDraw.done)}|${!!draws}|${myPts}|${myRes || ''}`;
+  const theme = (joined && s.type !== 'board' && s.game) || 'home';
+  if (document.body.dataset.theme !== theme) { document.body.dataset.theme = theme; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.body).getPropertyValue('--dark').trim(); }
+  if (key !== builtKey) { builtKey = key; joined ? build(s) : buildJoin(); }
   live();
 }
-const teamColor = (id) => ({ t1: '#94283A', t2: '#43735A', t3: '#6B7B3A', t4: '#7F5750', t5: '#A65A1E', judges: '#7D7365' })[id] || '#94283A';
 
 function header() {
   const tot = totals(points)[me] || 0;
-  return `<header class="me"><span class="tm">${teamById[myself.team].emoji} ${esc(tn(myself.team))}</span><span class="nm">${av(myself)} ${esc(myself.name)}</span><span class="pts" id="myPts">${fmt(tot)}</span></header>`;
+  return `<header class="me"><span class="nm">${av(myself)} ${esc(myself.name)}</span><span class="pts" id="myPts">${fmt(tot)}</span></header>`;
 }
 
 function buildJoin() {
   const el = $('app');
-  if (!joinTeam) {
-    el.innerHTML = `<div class="pad"><p class="eyebrow">Game night</p><h1>Which team are you on?</h1>
-      <div class="pick-team">${G.teams.map((t) => `<button class="team-btn" data-t="${t.id}" style="--c:${teamColor(t.id)}"><span class="te">${t.emoji}</span><span><b>${esc(tn(t.id))}</b><small>${t.members.map(esc).join(' · ')}</small></span></button>`).join('')}</div></div>`;
-    el.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { joinTeam = b.dataset.t; render(); }));
-  } else if (joinName) {
+  if (joinName) {
     const taken = takenAvatars();
-    el.innerHTML = `<div class="pad"><button class="back" id="jb">‹ Names</button><p class="eyebrow">Hi, ${esc(joinName)}!</p><h1>Pick your avatar</h1>
+    el.innerHTML = `<div class="pad"><button class="back" id="jb">‹ Name</button><p class="eyebrow">Hi, ${esc(joinName)}!</p><h1>Pick your avatar</h1>
       <div class="avatars">${G.avatars.map((a) => `<button data-a="${a}"${taken.includes(a) ? ' disabled' : ''}>${a}</button>`).join('')}</div></div>`;
     $('jb').onclick = () => { joinName = null; render(); };
     el.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => { if (holder(joinName)) { joinName = null; render(); } else join(joinName, b.dataset.a); }));
-  } else {
-    const t = teamById[joinTeam];
-    el.innerHTML = `<div class="pad"><button class="back" id="jb">‹ Teams</button><p class="eyebrow">${t.emoji} ${esc(tn(t.id))}</p><h1>Who are you?</h1>
-      <div class="names">${t.members.map((m) => `<button class="name-btn" data-n="${esc(m)}">${esc(m)}${takenNames().includes(m) ? '<small>Already in</small>' : ''}</button>`).join('')}</div>
-      <p class="or">Not on the list?</p><form id="other" class="other"><input id="otherName" maxlength="24" placeholder="Type your name" autocomplete="off"><button>Join</button></form></div>`;
-    $('jb').onclick = () => { joinTeam = null; render(); };
-    el.querySelectorAll('[data-n]').forEach((b) => (b.onclick = () => tryJoin(b.dataset.n, b)));
-    $('other').onsubmit = (e) => { e.preventDefault(); const v = $('otherName').value.trim(); if (v) tryJoin(v, e.target.querySelector('button')); };
+    return;
   }
+  el.innerHTML = `<div class="pad"><p class="eyebrow">Game night</p><h1>What’s your name?</h1>
+    <form id="nameForm" class="write"><input id="nameIn" maxlength="24" placeholder="Your name" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" value="${esc(lastName())}"><button id="nameGo">Next</button><p class="hint" id="nameMsg"></p></form></div>`;
+  const inp = $('nameIn'), go = $('nameGo'), msg = $('nameMsg');
+  let armed = '';
+  inp.oninput = () => { armed = ''; go.textContent = 'Next'; msg.textContent = ''; };
+  $('nameForm').onsubmit = (e) => {
+    e.preventDefault();
+    const name = inp.value.trim().replace(/\s+/g, ' '); if (!name) { msg.textContent = 'Type your name first.'; return; }
+    const pid = holder(name);
+    if (pid && !forced && armed === name) { try { localStorage.setItem('gamenight-me', pid); location.reload(); return; } catch { /* no storage: ask for another name below */ } }
+    if (pid) { armed = name; go.textContent = `Yes, I’m ${name}`; msg.textContent = `${name} is already playing. If that’s you, tap the button to carry on with your points. If not, add an initial.`; return; }
+    try { localStorage.setItem('gamenight-name', name); } catch { /* only used to fill the box in next time */ }
+    inp.blur(); joinName = name; render();
+  };
 }
-// Someone who comes back in another browser (or on another phone) picks up their old player and points,
-// instead of adding a second copy of themselves that drags down the team average.
-const holder = (name) => { const n = name.toLowerCase(); return Object.keys(players).find((pid) => pid !== me && players[pid] && players[pid].team === joinTeam && String(players[pid].name).toLowerCase() === n); };
-const takenNames = () => teamById[joinTeam].members.filter((m) => holder(m));
-function tryJoin(name, btn) {
-  const pid = holder(name);
-  if (!pid || forced) { joinName = name.slice(0, 24); if (document.activeElement) document.activeElement.blur(); return render(); }
-  if (!btn.dataset.armed) { btn.dataset.armed = '1'; btn.innerHTML = 'That’s me<small>Tap again to take over</small>'; return; }
-  try { localStorage.setItem('gamenight-me', pid); } catch { joinName = name; return render(); }
-  location.reload();
-}
+const lastName = () => { try { return localStorage.getItem('gamenight-name') || ''; } catch { return ''; } };
+// Names are unique. Someone who comes back in another browser (or on another phone) picks up their old player
+// and points, instead of adding a second copy of themselves.
+const holder = (name) => { const n = name.toLowerCase(); return Object.keys(players).find((pid) => pid !== me && players[pid] && String(players[pid].name).toLowerCase() === n); };
 const takenAvatars = () => Object.entries(players).filter(([pid, p]) => pid !== me && p && p.av).map(([, p]) => p.av);
 function join(name, a) {
-  net.set(`players/${me}`, { name, team: joinTeam, av: a, at: net.now() });
+  // 'team' is only there because the published database rules ask for it. Everyone plays alone.
+  net.set(`players/${me}`, { name, team: 'solo', av: a, at: net.now() });
   joinName = null;
 }
 
@@ -100,11 +95,13 @@ function build(s) {
   const el = $('app'), ph = st ? st.phase : 'show', k = ansKey();
   let body = '';
   if (!st || s.type === 'lobby') body = waiting(`You’re in, ${esc(myself.name)}! 🎉`, 'The games start soon. Watch the big screen 👀');
+  else if (s.type === 'menu') { const r = mine(); body = waiting('🎮<br>Next game coming up', r && r.score ? `You’re #${r.place} with ${fmt(r.score)} points` : undefined); }
   else if (s.type === 'intro') body = waiting(`${s.emoji}<br>${esc(s.title)}`, esc(s.line));
-  else if (s.type === 'board') body = waiting('📊', 'Check the leaderboard on the big screen');
+  else if (s.type === 'board') { const r = mine(); body = waiting(r ? `📊<br>You’re #${r.place}` : '📊', r ? `${fmt(r.score)} points. Check the leaderboard on the big screen 👀` : 'Check the leaderboard on the big screen'); }
   else if (s.type === 'final') {
-    const ts = teamScores(players, totals(points)), w = ts[0], mine = ts.findIndex((t) => t.id === myself.team);
-    body = waiting(w && w.id === myself.team ? '🏆<br>Your team won!' : `${w ? teamById[w.id].emoji : '🎉'}<br>${w ? esc(tn(w.id)) + ' won!' : 'Game over'}`, mine >= 0 ? `Your team finished #${mine + 1}. Merry Christmas! 🎄` : 'Merry Christmas! 🎄');
+    const r = mine(), w = ranking(players, points)[0], tied = w ? ranking(players, points).filter((q) => q.place === 1).length - 1 : 0;
+    body = r && r.place === 1 && r.score ? waiting('🏆<br>You won!', `${fmt(r.score)} points. Merry Christmas! 🎄`)
+      : waiting(w && w.score ? `${av(w.p)}<br>${esc(w.p.name)}${tied ? ` and ${tied} more` : ''} won!` : '🎉<br>Game over', r ? `You finished #${r.place} with ${fmt(r.score)} points. Merry Christmas! 🎄` : 'Merry Christmas! 🎄');
   } else if (s.type === 'tap') {
     if (ph === 'ready') body = waiting('🔨<br>Get ready to whack!', 'Moles will pop up on your phone. Hit them fast, and don’t hit empty holes.');
     else if (ph === 'go') body = `<div class="whack"><div class="wh"><span id="tapLbl">Get ready…</span><b id="tapN">${taps}</b></div>
@@ -121,8 +118,8 @@ function build(s) {
     else if (myRes === 'x') body = waiting('❌ Doesn’t count', `“${esc(myAns.c)}” didn’t make the cut.`);
     else body = waiting('Checking answers…', 'Watch the big screen 👀');
   } else if (s.type === 'mlt') {
-    if (ph === 'open' && !myAns) body = `<div class="vote"><p class="qtext">${esc(s.prompt)}</p><div class="grid">${voteNames().map((n) => `<button class="nm-btn" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div></div>`;
-    else if (ph === 'open') body = waiting(`You voted<br><b>${esc(myAns.c)}</b>`, 'Results on the big screen soon 👀');
+    if (ph === 'open' && !myAns) body = `<div class="vote"><p class="qtext">${esc(s.prompt)}</p><div class="grid">${Object.entries(players).filter(([, p]) => p && p.name).sort((a, b) => a[1].name.localeCompare(b[1].name)).map(([pid, p]) => `<button class="nm-btn" data-v="${esc(pid)}">${av(p)} ${esc(p.name)}</button>`).join('')}</div></div>`;
+    else if (ph === 'open') body = waiting(`You voted<br><b>${av(players[myAns.c])} ${esc((players[myAns.c] || {}).name || '')}</b>`, 'Results on the big screen soon 👀');
     else { const p = (points[s.key] || {})[me]; body = waiting(p ? `+${p}<br><small>You picked with the family!</small>` : myAns ? 'Not this time!' : 'You didn’t vote', 'See the results on the big screen 👀'); }
   } else if (s.type === 'spy') {
     const spy = st.spy === me, w = G.spy.words[st.pair] || ['?', '?'], word = w[(spy ? 1 : 0) ^ (st.flip ? 1 : 0)];
@@ -132,7 +129,7 @@ function build(s) {
       <div class="tools"><button id="undo">Undo</button><button id="clear">Clear</button><button id="done" class="go">Done</button></div></div>`;
     else if (ph === 'draw') body = waiting('Drawing sent! 🎨', spy ? 'Act natural, spy…' : 'Now watch for the spy 👀');
     else if (ph === 'vote' && !myAns) {
-      const list = Object.entries(players).filter(([pid, p]) => p && teamById[p.team] && pid !== me);
+      const list = Object.entries(players).filter(([pid, p]) => p && p.name && pid !== me);
       body = `<div class="vote"><p class="qtext">${spy ? 'You’re the spy! Vote for someone else 😇' : `Who’s the spy? The word was “${esc(word)}”.`}</p>
         <div class="grid pics">${list.map(([pid, p]) => `<button class="pic${pickedSpy === pid ? ' on' : ''}" data-p="${esc(pid)}"><span class="card">${drawingSVG(((draws || {})[pid] || {}).d)}</span><span>${av(p)} ${esc(p.name)}</span></button>`).join('')}</div>
         <button class="cast" id="cast"${pickedSpy ? '' : ' disabled'}>${castLabel()}</button></div>`;
@@ -155,8 +152,7 @@ function build(s) {
   if ($('cast')) $('cast').onclick = () => { if (pickedSpy) answer(pickedSpy); };
 }
 const castLabel = () => (pickedSpy && players[pickedSpy] ? `Vote for ${players[pickedSpy].name}` : 'Tap a drawing to vote');
-// The family list, plus anyone who typed their own name.
-const voteNames = () => [...new Set([...roster.map((r) => r.name), ...Object.values(players).filter(Boolean).map((p) => p.name)])];
+const mine = () => ranking(players, points).find((r) => r.pid === me);
 function answer(c) {
   if (!st || myAns) return;
   myAns = { c, t: net.now() }; render();
@@ -230,7 +226,7 @@ function bindPad() {
 
 // Leaving the game (e.g., wrong name) — long-press the name in the header.
 document.addEventListener('click', (e) => {
-  if (e.target.closest && e.target.closest('.me .nm') && confirmLeave()) { net.remove(`players/${me}`); joinTeam = null; }
+  if (e.target.closest && e.target.closest('.me .nm') && confirmLeave()) { net.remove(`players/${me}`); joinName = null; }
 });
 let leaveArmed = 0;
 function confirmLeave() { if (Date.now() - leaveArmed < 2500) return true; leaveArmed = Date.now(); const n = document.querySelector('.me .nm'); if (n) { const o = n.textContent; n.textContent = 'Tap again to switch'; setTimeout(() => { if (n.isConnected) n.textContent = o; }, 2500); } return false; }
@@ -240,6 +236,5 @@ keepAwake(); watchConnection(net);
 net.on('state', (v) => { st = v; watchKeys(); render(); });
 net.on(`players/${me}`, (v) => { myself = v; render(); });
 net.on('players', (v) => { players = v || {}; render(); });
-net.on('teamNames', (v) => { names = v || {}; render(); });
 net.on('points', (v) => { points = v || {}; render(); });
 render();
