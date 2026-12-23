@@ -2,8 +2,9 @@
 import { net } from './net.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
 import { PUZZLES, seeded } from './puzzles.js';
+import { makePanel } from './breakdown.js';
 import { makePad, linesOf, drawingSVG, readPiece, PAGE } from './draw.js';
-import { G, esc, buildSteps, ranking, themeOf, teamOf, packLeg, legDone, fmt, keepAwake, watchConnection, av } from './common.js';
+import { G, esc, buildSteps, votedFor, ranking, themeOf, teamOf, packLeg, legDone, fmt, keepAwake, watchConnection, av } from './common.js';
 
 const $ = (id) => document.getElementById(id);
 const steps = buildSteps();
@@ -14,7 +15,7 @@ let st = null, myself = null, points = {}, players = {}, myAns = null, draws = n
 let joinName = null, builtKey = '', offs = [], myRes = null;
 let taps = 0, sentTaps = 0, tapsReady = false;
 let relay = null, lap = null; // Relay: who has each baton, and my challenge { leg, n }
-let pen = null, pickedSpy = null, everyone = false; // Spy: my line in progress, who I'm about to vote for, and whether I have everyone's drawings
+let pen = null, pickedSpy = null, everyone = false; // Spy: my line in progress, who I'm about to vote for (Most Likely To uses it too), and whether I have everyone's drawings
 
 
 const cur = () => (st ? steps[st.step] || steps[0] : steps[0]);
@@ -55,20 +56,32 @@ function render() {
   const s = cur();
   const joined = !!(myself && myself.name);
   const myPts = st ? (points[ansKey()] || {})[me] || 0 : 0;
-  const key = !joined ? `join|${joinName || ''}|${joinName ? takenAvatars().join('') : ''}` : `${st && st.run}|${st && st.step}|${st && st.phase}|${st && st.at}|${!!myAns}|${drawn()}|${isReady()}|${s.type === 'relay' ? relayKey() : ''}|${!!draws}|${myPts}|${myRes || ''}`;
+  const key = !joined ? `join|${joinName || ''}|${joinName ? takenAvatars().join('') : ''}` : `${st && st.run}|${st && st.step}|${st && st.phase}|${st && st.at}|${!!myAns}|${drawn()}|${isReady()}|${s.type === 'relay' ? relayKey() : s.type === 'mlt' && st.phase === 'open' && !myAns ? roster().map(([pid, p]) => pid + p.name).join() : ''}|${!!draws}|${myPts}|${myRes || ''}`;
   const theme = joined ? themeOf(s) : 'home';
   if (document.body.dataset.theme !== theme) { document.body.dataset.theme = theme; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.body).getPropertyValue('--dark').trim(); }
   if (key !== builtKey) { builtKey = key; joined ? build(s) : buildJoin(); }
   live();
+  if (panel.on) { if (playing() || !joined) panel.close(); else panel.draw(); }
 }
 
 // Always on: my place and my running score.
 function standing() {
   const rk = ranking(players, points), r = rk.find((q) => q.pid === me); if (!r) return '';
   const any = rk.some((q) => q.score), tied = any && rk.filter((q) => q.place === r.place).length > 1;
-  return `<b>${any ? `#${r.place}` : '#–'}</b>${tied ? '<small>tied</small>' : ''}<i>${fmt(r.score)} pts</i>`;
+  return `<b>${any ? `#${r.place}` : '#–'}</b>${tied ? '<small>tied</small>' : ''}<i>${fmt(r.score)} pts</i><em>›</em>`;
 }
-function header() { return `<header class="me"><span class="nm">${av(myself)} ${esc(myself.name)}</span><span class="pts" id="myPts">${standing()}</span></header>`; }
+function header() { return `<header class="me"><span class="nm">${av(myself)} ${esc(myself.name)}</span><button class="pts" id="myPts" aria-label="See where my points came from">${standing()}</button></header>`; }
+/* ---------- where my points came from ---------- */
+// Only between rounds, so it never covers a round that's being played.
+const playing = () => !!(st && ['ready', 'go', 'open', 'secret', 'draw', 'vote'].includes(st.phase));
+let extra = { ans: {}, catfix: {}, meta: {}, tap: {} }, extraOffs = [];
+const panel = makePanel(() => ({ steps, st, players, points, ans: extra.ans, catfix: extra.catfix, meta: extra.meta, taps: extra.tap }), false, () => { extraOffs.forEach((f) => f && f()); extraOffs = []; });
+function openPanel() {
+  if (playing()) { const e = $('myPts'); if (e && !e.dataset.wait) { e.dataset.wait = 1; e.innerHTML = '<i>After this round</i>'; setTimeout(() => { delete e.dataset.wait; e.innerHTML = standing(); }, 1500); } return; }
+  if (panel.on) return;
+  extraOffs = Object.keys(extra).map((k) => net.on(k, (v) => { extra[k] = v || {}; panel.draw(); })); panel.open(me);
+}
+document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('#myPts,[data-mine]')) openPanel(); });
 
 function buildJoin() {
   const el = $('app');
@@ -106,19 +119,21 @@ function join(name, a) {
   joinName = null;
 }
 
+const mineBtn = (r) => (r && r.score ? '<button class="how" data-mine>See how I got my points</button>' : '');
 function waiting(big, small) { return `<div class="wait"><div class="big">${big}</div><p>${small || 'Watch the big screen 👀'}</p></div>`; }
 
 function build(s) {
   const el = $('app'), ph = st ? st.phase : 'show', k = ansKey();
   let body = '';
   if (!st || s.type === 'lobby') body = waiting(`You’re in, ${esc(myself.name)}! 🎉`, 'The games start soon. Watch the big screen 👀');
-  else if (s.type === 'menu') { const r = mine(); body = waiting('🎮<br>Next game coming up', r && r.score ? `You’re #${r.place} with ${fmt(r.score)} points` : undefined); }
+  else if (s.type === 'menu') { const r = mine(); body = waiting('🎮<br>Next game coming up', r && r.score ? `You’re #${r.place} with ${fmt(r.score)} points` : undefined) + mineBtn(r); }
   else if (s.type === 'intro') body = waiting(`${s.emoji}<br>${esc(s.title)}`, esc(s.line));
-  else if (s.type === 'board') { const r = mine(); body = waiting(r ? `📊<br>You’re #${r.place}` : '📊', r ? `${fmt(r.score)} points. Check the leaderboard on the big screen 👀` : 'Check the leaderboard on the big screen'); }
+  else if (s.type === 'board') { const r = mine(); body = waiting(r ? `📊<br>You’re #${r.place}` : '📊', r ? `${fmt(r.score)} points. Check the leaderboard on the big screen 👀` : 'Check the leaderboard on the big screen') + mineBtn(r); }
   else if (s.type === 'final') {
     const r = mine(), w = ranking(players, points)[0], tied = w ? ranking(players, points).filter((q) => q.place === 1).length - 1 : 0;
     body = r && r.place === 1 && r.score ? waiting('🏆<br>You won!', `${fmt(r.score)} points. Merry Christmas! 🎄`)
       : waiting(w && w.score ? `${av(w.p)}<br>${esc(w.p.name)}${tied ? ` and ${tied} more` : ''} won!` : '🎉<br>Game over', r ? `You finished #${r.place} with ${fmt(r.score)} points. Merry Christmas! 🎄` : 'Merry Christmas! 🎄');
+    body += mineBtn(r);
   } else if (s.type === 'tap') {
     const v = s.level, out = s.tie && !((st.tied || []).includes(me)), n = v.across * v.across;
     if (out) body = ph === 'done' ? waiting('⚡<br>Tiebreaker over!', 'See who won on the big screen 👀') : waiting('⚡<br>Tiebreaker!', `${(st.tied || []).map((pid) => esc((players[pid] || {}).name || '')).filter(Boolean).join(' vs ')}. Cheer for your favorite!`);
@@ -139,16 +154,17 @@ function build(s) {
     else if (myRes === 'x') body = waiting('❌ Doesn’t count', `“${esc(myAns.c)}” didn’t make the cut.`);
     else body = waiting('Checking answers…', 'Watch the big screen 👀');
   } else if (s.type === 'mlt') {
-    if (ph === 'open' && !myAns) body = `<div class="write"><p class="qtext">${esc(s.prompt)}</p>
-      <form id="catf"><input id="catt" maxlength="30" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" placeholder="Type a name…" enterkeyhint="send"><button>Vote</button></form>
-      <p class="hint">Spell it however you like.</p></div>`;
-    else if (ph === 'open') body = waiting(`You voted<br><b>${esc(myAns.c)}</b>`, 'See every vote on the big screen 👀');
+    if (pickedSpy && !players[pickedSpy]) pickedSpy = null; // they left
+    if (ph === 'open' && !myAns) body = `<div class="vote"><p class="qtext">${esc(s.prompt)}</p>
+      <div class="grid">${roster().map(([pid, p]) => `<button class="nm-btn voteme${pickedSpy === pid ? ' on' : ''}" data-p="${esc(pid)}"><i>${av(p)}</i><span style="font-size:min(18px,4.3vw,${(44 / Math.max(...p.name.split(/\s+/).map((w) => w.length))).toFixed(1)}vw)">${esc(p.name)}</span></button>`).join('')}</div>
+      <button class="cast" id="cast"${pickedSpy ? '' : ' disabled'}>${castLabel()}</button></div>`;
+    else if (ph === 'open') body = waiting(`You voted for<br><b>${av(players[myAns.c])} ${esc(votedFor(myAns, players))}</b>`);
     else { const p = (points[s.key] || {})[me]; body = waiting(p ? `+${p}<br><small>You picked with the family!</small>` : myAns ? 'Not this time!' : 'You didn’t vote', 'See the results on the big screen 👀'); }
   } else if (s.type === 'spy') {
     const spy = st.spy === me, w = G.spy.words[st.pair] || ['?', '?'], word = w[(spy ? 1 : 0) ^ (st.flip ? 1 : 0)];
     // Both roles get the same card in the same color, so a glance from the next seat gives nothing away.
-    const role = spy ? '🕵️ You’re the SPY' : '🎨 You’re not the spy', tip = spy ? 'Everyone else has a different word. Blend in!' : 'One person has a different word. Find them!';
-    if (ph === 'secret') body = `<div class="secret"><p class="qtext">Are you the spy?</p><p class="hint">Hide your screen, then tap the card.</p>
+    const role = spy ? '🧝 You’re the undercover ELF' : '🎨 You’re not the elf', tip = spy ? 'Everyone else has a different word. Blend in!' : 'One person has a different word. Find them!';
+    if (ph === 'secret') body = `<div class="secret"><p class="qtext">Are you the undercover elf?</p><p class="hint">Hide your screen, then tap the card.</p>
       <button class="flip" id="flip"><span class="front">🤫<b>Tap to look</b></span><span class="back2"><em>${role}</em><small>Your word:</small><b>${esc(word)}</b><small>${tip}</small></span></button>
       <button class="cast" id="gotit" disabled>${isReady() ? '✓ Ready. Waiting for the others…' : 'Look at your card first'}</button></div>`;
     else if (ph === 'draw' && !drawn()) body = `<div class="sketch"><div class="word"><em>${role}</em><b>${esc(word)}</b>
@@ -158,14 +174,14 @@ function build(s) {
     else if (ph === 'draw') body = waiting('Done! 🎨', 'Watch the big screen 👀');
     else if (ph === 'vote' && !myAns) {
       const list = Object.entries(players).filter(([pid, p]) => p && p.name && pid !== me);
-      body = `<div class="vote"><p class="qtext">Who’s the spy?</p><p class="hint">${spy ? 'It’s you! Vote for someone else.' : `The word was “${esc(word)}”.`} Tap a drawing.</p>
+      body = `<div class="vote"><p class="qtext">Who’s the undercover elf?</p><p class="hint">${spy ? 'It’s you! Vote for someone else.' : `The word was “${esc(word)}”.`} Tap a drawing.</p>
         <div class="grid">${list.map(([pid, p]) => `<button class="pic${pickedSpy === pid ? ' on' : ''}" data-p="${esc(pid)}"><span class="card" data-d="${esc(pid)}"></span><span>${av(p)} ${esc(p.name)}</span></button>`).join('')}</div>
         <button class="cast" id="cast"${pickedSpy ? '' : ' disabled'}>${castLabel()}</button></div>`;
-    } else if (ph === 'vote') body = waiting(`You voted<br><b>${av(players[myAns.c])} ${esc((players[myAns.c] || {}).name || '')}</b>`, 'The spy is about to be unmasked 👀');
+    } else if (ph === 'vote') body = waiting(`You voted<br><b>${av(players[myAns.c])} ${esc((players[myAns.c] || {}).name || '')}</b>`, 'The elf is about to be unmasked 👀');
     else {
       const p = (points[k] || {})[me], sp = players[st.spy] || {};
       body = spy ? waiting(p ? `😎 +${fmt(p)}<br><small>You got away with it!</small>` : '🚨 Caught!', 'See the votes on the big screen 👀')
-        : waiting(p ? `🎯 +${fmt(p)}<br><small>You found the spy!</small>` : myAns ? 'Not the spy! 😅' : 'You didn’t vote', `It was ${av(sp)} ${esc(sp.name || '')}`);
+        : waiting(p ? `🎯 +${fmt(p)}<br><small>You found the elf!</small>` : myAns ? 'Not the elf! 😅' : 'You didn’t vote', `It was ${av(sp)} ${esc(sp.name || '')}`);
     }
   }
   el.innerHTML = header() + `<main class="body">${body}</main>`;
@@ -176,17 +192,19 @@ function build(s) {
   if (s.type === 'relay') bindRelay();
   if ($('pad')) bindPad();
   fillPics();
-  el.querySelectorAll('.pic').forEach((b) => (b.onclick = () => {
-    pickedSpy = b.dataset.p; el.querySelectorAll('.pic').forEach((q) => q.classList.toggle('on', q === b));
+  el.querySelectorAll('.pic,.voteme').forEach((b) => (b.onclick = () => {
+    pickedSpy = b.dataset.p; el.querySelectorAll('.pic,.voteme').forEach((q) => q.classList.toggle('on', q === b));
     $('cast').disabled = false; $('cast').textContent = castLabel();
   }));
-  if ($('cast')) $('cast').onclick = () => { if (pickedSpy) answer(pickedSpy); };
+  if ($('cast')) $('cast').onclick = () => { if (pickedSpy && players[pickedSpy]) answer(pickedSpy, players[pickedSpy].name); };
 }
-const castLabel = () => (pickedSpy && players[pickedSpy] ? `Vote for ${players[pickedSpy].name}` : 'Tap a drawing to vote');
+const castLabel = () => (pickedSpy && players[pickedSpy] ? `Vote for ${players[pickedSpy].name}` : cur().type === 'mlt' ? 'Tap a name to vote' : 'Tap a drawing to vote');
+// Everyone who has joined, A to Z.
+const roster = () => Object.entries(players).filter(([, p]) => p && p.name).sort((a, b) => a[1].name.localeCompare(b[1].name));
 const mine = () => ranking(players, points).find((r) => r.pid === me);
-function answer(c) {
+function answer(c, n) {
   if (!st || myAns) return;
-  myAns = { c, t: net.now() }; render();
+  myAns = Object.assign({ c, t: net.now() }, n ? { n } : {}); render();
   net.set(`ans/${ansKey()}/${me}`, myAns);
 }
 

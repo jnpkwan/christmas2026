@@ -5,7 +5,8 @@ import { net } from './net.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
 import { makeArena, makeFx, snow, flyFrom, countUp } from './motion.js';
 import { linesOf, drawingSVG } from './draw.js';
-import { G, esc, buildSteps, gamesOf, ranking, leaders, themeOf, teamOf, legDone, packLeg, fmt, catGroups, voteGroups, keepAwake, watchConnection, av } from './common.js';
+import { makePanel } from './breakdown.js';
+import { G, NAMES, esc, buildSteps, gamesOf, ranking, leaders, themeOf, teamOf, legDone, packLeg, fmt, catGroups, voteGroups, votedFor, keepAwake, watchConnection, av } from './common.js';
 
 const $ = (id) => document.getElementById(id);
 const steps = buildSteps(), games = gamesOf(steps);
@@ -171,17 +172,17 @@ function scoreCat() {
   net.set(`points/${s.key}`, Object.keys(pts).length ? pts : null);
   net.set(`catres/${s.key}`, Object.keys(res).length ? res : null);
 }
-// Everyone who named the top person scores, however they spelled it.
+// Everyone who picked the top person scores.
 function scoreVotes() {
   const s = cur(), pts = {};
-  voteGroups(good(s.key), players, catfix[s.key]).filter((g) => g.top).forEach((g) => g.items.forEach((it) => { pts[it.pid] = G.mostLikely.points; }));
+  voteGroups(good(s.key), players).filter((g) => g.top).forEach((g) => g.items.forEach((it) => { pts[it.pid] = G.mostLikely.points; }));
   net.set(`points/${s.key}`, Object.keys(pts).length ? pts : null);
 }
 function revealCat() { picked = new Set(); return showAnswers(scoreCat); }
 function fixUp(mut) {
   const s = cur(), f = JSON.parse(JSON.stringify(catfix[s.key] || {}));
   mut(f); catfix[s.key] = f;
-  net.set(`catfix/${s.key}`, f).then(() => (s.type === 'mlt' ? scoreVotes() : scoreCat()));
+  net.set(`catfix/${s.key}`, f).then(scoreCat);
   schedule();
 }
 
@@ -252,11 +253,11 @@ function where(s) {
   if (s.type === 'menu') return 'Pick a game';
   if (s.type === 'intro') return s.title;
   if (s.tie) return 'Tiebreaker';
-  if (s.type === 'relay') return `Reindeer Relay · ${s.level.name}`;
-  if (s.type === 'tap') return `Tap Race · ${s.level.name}`;
-  if (s.type === 'spy') return `Spy · ${s.n} of ${s.of}`;
-  if (s.type === 'mlt') return `Most Likely To · ${s.n} of ${s.of}`;
-  if (s.type === 'cat') return `Categories · ${s.n} of ${s.of}`;
+  if (s.type === 'relay') return `${NAMES.relay} · ${s.level.name}`;
+  if (s.type === 'tap') return `${NAMES.tap} · ${s.level.name}`;
+  if (s.type === 'spy') return `${NAMES.spy} · ${s.n} of ${s.of}`;
+  if (s.type === 'mlt') return `${NAMES.mlt} · ${s.n} of ${s.of}`;
+  if (s.type === 'cat') return `${NAMES.cat} · ${s.n} of ${s.of}`;
   if (s.type === 'board') return 'Leaderboard';
   return 'Final';
 }
@@ -286,7 +287,7 @@ function build(s) {
   } else if (s.type === 'tap') {
     const rs = racers();
     const cols = rs.length > 12 ? 2 : 1;
-    el.innerHTML = `<div class="race"><div class="race-head"><h2>${s.tie ? '⚡ Tiebreaker' : `Tap Race <span>${esc(s.level.name)}</span>`}</h2><p class="race-msg" id="raceMsg">${ph === 'ready' ? esc(s.level.rule) : ''}</p><div class="count" id="count"></div></div>
+    el.innerHTML = `<div class="race"><div class="race-head"><h2>${s.tie ? '⚡ Tiebreaker' : `${NAMES.tap} <span>${esc(s.level.name)}</span>`}</h2><p class="race-msg" id="raceMsg">${ph === 'ready' ? esc(s.level.rule) : ''}</p><div class="count" id="count"></div></div>
       <div class="lanes" style="--rows:${Math.ceil(rs.length / cols) || 1};--cols:${cols}">${rs.map(([pid, p]) => `<div class="lane" id="lane-${esc(pid)}"><span class="ln">${esc(p.name)}</span><div class="track"><div class="run"><span class="racer" id="r-${esc(pid)}"><i>${av(p)}</i></span></div></div><span class="lt" id="lt-${esc(pid)}"></span></div>`).join('')}</div></div>`;
     if (ph === 'ready') el.querySelector('.race').insertAdjacentHTML('beforeend', `<div class="levels">${s.tie ? '<span>Tied for first! One race decides it. Press Next to start.</span><button type="button" data-share>🤝 Share the crown</button>'
       : `<span>Press Next to start, or pick a level:</span>${steps.map((x, i) => (x.type === 'tap' && !x.tie ? `<button type="button" data-level="${i}" class="${x === s ? 'on' : ''}">${played(x.key) && x !== s ? '✓ ' : ''}${esc(x.level.name)}</button>` : '')).join('')}`}</div>`);
@@ -294,40 +295,40 @@ function build(s) {
   } else if (s.type === 'relay') {
     buildRelay(el, ph);
   } else if (s.type === 'mlt') {
-    el.innerHTML = ph === 'open' ? `<div class="q live"><p class="eyebrow">Most Likely To · Round ${s.n} <span class="tally"><b id="inCount">0</b> voted</span></p><h1 class="prompt">${esc(s.prompt)}</h1><div class="arena" id="arena"></div></div>`
-      : `<div class="q live"><p class="eyebrow">Most Likely To · Round ${s.n}</p><h1 class="prompt">${esc(s.prompt)}</h1><div class="piles" id="piles"></div><p class="hint">Tap two piles if they’re the same person · Tap a word to pull it out</p></div>`;
+    el.innerHTML = ph === 'open' ? `<div class="q live"><p class="eyebrow">${NAMES.mlt} · Round ${s.n} <span class="tally"><b id="inCount">0</b> voted</span></p><h1 class="prompt">${esc(s.prompt)}</h1><div class="arena" id="arena"></div></div>`
+      : `<div class="q live"><p class="eyebrow">${NAMES.mlt} · Round ${s.n}</p><h1 class="prompt">${esc(s.prompt)}</h1><div class="piles" id="piles"></div></div>`;
     if (ph === 'reveal') { drawPiles(came); setTimeout(() => boom('.pile.top .ph'), 1300); }
   } else if (s.type === 'cat') {
     if (ph === 'open') {
-      el.innerHTML = `<div class="q live"><p class="eyebrow">Categories · Round ${s.n} <span class="tally"><b id="inCount">0</b> answered</span></p>
-        <div class="cat-row"><div class="letter">${esc(st.letter)}</div><div><h1 class="prompt">${esc(s.prompt)}</h1><p class="lede">Starts with <b>${esc(st.letter)}</b>. If anyone else says it too, it doesn’t count!</p></div></div>
+      el.innerHTML = `<div class="q live"><p class="eyebrow">${NAMES.cat} · Round ${s.n} <span class="tally"><b id="inCount">0</b> answered</span></p>
+        <div class="cat-row"><div class="letter">${esc(st.letter)}</div><div><h1 class="prompt">${esc(s.prompt)}</h1><p class="lede">Starts with <b>${esc(st.letter)}</b>. Only unique answers get points!</p></div></div>
         <div class="arena" id="arena"></div></div>`;
     } else {
-      el.innerHTML = `<div class="q cat"><div class="cat-head"><div><p class="eyebrow">Categories · Round ${s.n}</p><h2 class="prompt sm">${esc(s.prompt)}</h2></div><div class="letter sm">${esc(st.letter)}</div></div>
+      el.innerHTML = `<div class="q cat"><div class="cat-head"><div><p class="eyebrow">${NAMES.cat} · Round ${s.n}</p><h2 class="prompt sm">${esc(s.prompt)}</h2></div><div class="letter sm">${esc(st.letter)}</div></div>
         <div class="chips" id="chips"></div><p class="hint" id="catHint"></p></div>`;
       drawChips(s);
       flyFrom([...document.querySelectorAll('.chip')], (e) => came[e.dataset.p]);
     }
   } else if (s.type === 'spy') {
-    const head = `<p class="eyebrow">Spy · Round ${s.n}</p>`;
+    const head = `<p class="eyebrow">${NAMES.spy} · Round ${s.n}</p>`;
     if (ph === 'secret') {
-      el.innerHTML = `<div class="q live"><p class="eyebrow">Spy · Round ${s.n} <span class="tally"><b id="inCount">0</b> ready</span></p><h1 class="prompt">One of you is the spy 🕵️</h1>
-        <p class="lede">Hide your phone and tap your card. It tells you your word, and whether the spy is you.</p><div class="arena" id="arena"></div></div>`;
+      el.innerHTML = `<div class="q live"><p class="eyebrow">${NAMES.spy} · Round ${s.n} <span class="tally"><b id="inCount">0</b> ready</span></p><h1 class="prompt">One of you is the undercover elf 🧝</h1>
+        <p class="lede">Hide your phone and tap your card. It tells you your word, and whether the elf is you.</p><div class="arena" id="arena"></div></div>`;
     } else if (ph === 'draw') {
-      el.innerHTML = `<div class="q live"><p class="eyebrow">Spy · Round ${s.n} <span class="tally"><b id="inCount">0</b> done</span></p><h1 class="prompt">Draw your word on your phone!</h1>
+      el.innerHTML = `<div class="q live"><p class="eyebrow">${NAMES.spy} · Round ${s.n} <span class="tally"><b id="inCount">0</b> done</span></p><h1 class="prompt">Draw your word on your phone!</h1>
         <p class="lede">One of you has a different word. The drawings go up when everyone’s done.</p><div class="arena" id="arena"></div></div>`;
     } else if (ph === 'vote') {
-      el.innerHTML = `<div class="q live"><p class="eyebrow">Spy · Round ${s.n} <span class="tally"><b id="inCount">0</b> voted</span></p><h2 class="prompt sm spyq">Who’s the spy? <small>Click a drawing to enlarge it</small></h2><div class="gallery" id="gallery"></div></div>`;
+      el.innerHTML = `<div class="q live"><p class="eyebrow">${NAMES.spy} · Round ${s.n} <span class="tally"><b id="inCount">0</b> voted</span></p><h2 class="prompt sm spyq">Who’s the undercover elf? <small>Click a drawing to enlarge it</small></h2><div class="gallery" id="gallery"></div></div>`;
       gallery();
       flyFrom([...document.querySelectorAll('.gallery figure')], (e) => came[e.dataset.p]);
     } else {
       const sp = players[st.spy], w = words(), t = tally(good(s.key)), caught = spyCaught(t);
       const rows = Object.entries(t).filter(([pid]) => players[pid]).sort((a, b) => b[1] - a[1]).slice(0, 4)
-        .map(([pid, v]) => ({ label: `${av(players[pid])} ${esc(players[pid].name)}${pid === st.spy ? ' 🕵️' : ''}`, v, valText: `${v} vote${v === 1 ? '' : 's'}`, color: pid === st.spy ? 'var(--barfill)' : 'var(--dim)' }));
+        .map(([pid, v]) => ({ label: `${av(players[pid])} ${esc(players[pid].name)}${pid === st.spy ? ' 🧝' : ''}`, v, valText: `${v} vote${v === 1 ? '' : 's'}`, color: pid === st.spy ? 'var(--barfill)' : 'var(--dim)' }));
       el.innerHTML = `<div class="unmask"><div class="card big draws">${drawingSVG(linesOf((draws[s.key] || {})[st.spy]))}</div>
-        <div>${head}<h1>${sp ? `${av(sp)} ${esc(sp.name)}` : 'Nobody'} was the spy!</h1>
+        <div>${head}<h1>${sp ? `${av(sp)} ${esc(sp.name)}` : 'Nobody'} was the undercover elf!</h1>
         <p class="stamp">${caught ? 'Caught!' : 'Got away!'}</p>
-        <p class="lede">Everyone drew <b>${esc(w.all)}</b>. The spy drew <b>${esc(w.spy)}</b>.</p><div class="bars" id="bars">${rows.length ? barsHTML(rows, rows[0].v) : ''}</div></div></div>`;
+        <p class="lede">Everyone drew <b>${esc(w.all)}</b>. The elf drew <b>${esc(w.spy)}</b>.</p><div class="bars" id="bars">${rows.length ? barsHTML(rows, rows[0].v) : ''}</div></div></div>`;
       race(); setTimeout(() => boom('.unmask .big', 70, 2), 1300);
     }
   } else if (s.type === 'board') {
@@ -387,16 +388,16 @@ function live(s) {
   const hid = (pid) => ({ id: pid, cls: 'pill', html: `<i>${av(players[pid])}</i><b>…</b>` });
   if ($('arena') && s.type === 'cat') arena.set($('arena'), Object.entries(ans[s.key] || {}).filter(([pid, v]) => players[pid] && v && v.c)
     .map(([pid, v]) => (showLive ? { id: pid, cls: 'pill', html: `<i>${av(players[pid])}</i><b>${esc(v.c)}</b>` } : hid(pid))));
-  // Every vote exactly as it was typed. Whose vote it was stays secret.
+  // Whose vote it was stays secret.
   if ($('arena') && s.type === 'mlt') arena.set($('arena'), Object.entries(ans[s.key] || {}).filter(([pid, v]) => players[pid] && v && v.c)
-    .map(([pid, v]) => ({ id: pid, cls: 'pill word', html: `<b>${showLive ? esc(String(v.c).slice(0, 40)) : '…'}</b>` })));
+    .map(([pid, v]) => ({ id: pid, cls: 'pill word', html: `<b>${showLive ? `${av(players[v.c])} ${esc(votedFor(v, players))}` : '…'}</b>` })));
   if ($('arena') && s.type === 'spy') {
     const drawing = st.phase === 'draw';
     arena.set($('arena'), Object.entries(draws[s.key] || {}).filter(([pid, v]) => players[pid] && v && (drawing ? v.done : v.ready)).map(([pid, v]) => (drawing && showLive
       ? { id: pid, cls: 'snap', html: `<div class="card">${drawingSVG(linesOf(v))}</div><b>${av(players[pid])} ${esc(players[pid].name)}</b>` }
       : { id: pid, cls: 'pill', html: `<i>${av(players[pid])}</i><b>${esc(players[pid].name)}${drawing ? ' 🎨' : ''}</b>` })));
   }
-  fillCards();
+  fillCards(); tickPanel();
   if (s.type === 'relay' && st.phase === 'teams') drawTeams();
   if (s.type === 'relay' && raceNow()) placeSleighs();
   $('games').textContent = s.game && s.type !== 'board' && s.type !== 'intro' ? '🏁 End game' : '🎮 Games';
@@ -443,48 +444,44 @@ document.addEventListener('click', (e) => {
   if (c && !c.classList.contains('x')) { const k = c.dataset.g; picked.has(k) ? picked.delete(k) : picked.add(k); drawChips(s); }
 });
 function mergePicked() {
-  const s = cur(), votes = s.type === 'mlt';
-  const gs = (votes ? voteGroups(good(s.key), players, catfix[s.key]) : catGroups(good(s.key), st.letter, catfix[s.key])).filter((g) => picked.has(g.key) && g.status !== 'x');
+  const s = cur(), gs = catGroups(good(s.key), st.letter, catfix[s.key]).filter((g) => picked.has(g.key) && g.status !== 'x');
   if (gs.length < 2) return;
-  const into = ((votes && gs.find((g) => g.who)) || gs[0]).key; // keep the pile that's a real player
+  const into = gs[0].key;
   picked = new Set();
   fixUp((f) => { f.merge = f.merge || {}; gs.forEach((g) => g.items.forEach((it) => { f.merge[it.pid] = into; })); });
 }
 
-/* ---------- Most Likely To: the spellings slide into one pile per person ---------- */
+/* ---------- Most Likely To: the votes fly into one pile per person ---------- */
 function drawPiles(from) {
   const s = cur(), box = $('piles'); if (!box) return;
-  chipSig = fixSig(s); $('merge').textContent = 'Same person';
-  if (!from) { from = {}; box.querySelectorAll('[data-w]').forEach((e) => { const r = e.getBoundingClientRect(); from[e.dataset.w] = [r.left + r.width / 2, r.top + r.height / 2]; }); }
-  const gs = voteGroups(good(s.key), players, catfix[s.key]);
-  box.innerHTML = gs.length ? gs.map((g, i) => `<div class="pile${g.top ? ' top' : ''}${picked.has(g.key) ? ' sel' : ''}" data-pile="${esc(g.key)}" style="--i:${i}"><div class="ph">${g.top ? '<u>👑</u>' : ''}<i>${g.who ? av(players[g.who]) : '❓'}</i><b>${esc(g.name)}</b><em>${g.items.length}</em></div>
-    <div class="ws">${g.items.map((it) => `<span data-w="${esc(it.pid)}">${esc(it.text)}</span>`).join('')}</div></div>`).join('') : '<p class="lede">No votes!</p>';
+  chipSig = fixSig(s); const gs = voteGroups(good(s.key), players);
+  box.innerHTML = gs.length ? gs.map((g, i) => `<div class="pile${g.top ? ' top' : ''}" style="--i:${i}"><div class="ph">${g.top ? '<u>👑</u>' : ''}<i>${g.who ? av(players[g.who]) : '👋'}</i><b>${esc(g.name)}</b><em>${g.items.length}</em></div>
+    <div class="ws">${g.items.map((it) => `<span data-w="${esc(it.pid)}">💛</span>`).join('')}</div></div>`).join('') : '<p class="lede">No votes!</p>';
   fitPiles();
-  flyFrom([...box.querySelectorAll('[data-w]')], (e) => from[e.dataset.w]);
-  $('merge').hidden = picked.size < 2;
+  if (from) flyFrom([...box.querySelectorAll('[data-w]')], (e) => from[e.dataset.w]);
 }
 function fitPiles() {
   const box = $('piles'); if (!box) return;
   for (let k = 1; k > .3; k *= .94) { box.style.setProperty('--fit', k.toFixed(3)); if (box.scrollHeight <= box.clientHeight + 1 && box.scrollWidth <= box.clientWidth + 1) break; }
 }
 addEventListener('resize', fitPiles);
-document.addEventListener('click', (e) => {
-  const s = cur(), p = e.target.closest && e.target.closest('[data-pile]'); if (!p || !st || s.type !== 'mlt' || st.phase !== 'reveal') return;
-  const w = e.target.closest('[data-w]'), k = p.dataset.pile;
-  if (w && p.querySelectorAll('[data-w]').length > 1) { picked = new Set(); return fixUp((f) => { f.merge = f.merge || {}; f.merge[w.dataset.w] = `o:own ${w.dataset.w}`; }); }
-  picked.has(k) ? picked.delete(k) : picked.add(k); drawPiles();
-});
 
 function barsHTML(rows, maxV) {
-  return rows.map((r, i) => `<div class="bar" style="--i:${i}"><div class="bl"><span>${r.label}</span><b>${r.count ? `<span data-n="${r.v}">0</span>` : r.valText}</b></div>
+  return rows.map((r, i) => `<div class="bar" style="--i:${i}"${r.pid ? ` data-who="${esc(r.pid)}"` : ''}><div class="bl"><span>${r.label}</span><b>${r.count ? `<span data-n="${r.v}">0</span>` : r.valText}</b></div>
     <div class="bt"><i style="--w:${maxV ? (r.v / maxV) * 100 : 0}%;background:${r.color || 'var(--barfill)'}"></i></div></div>`).join('');
 }
 // Top ten, in two columns: 1 to 5, then 6 to 10.
 function boardBars() {
   const rk = ranking(players, points).slice(0, 10), max = Math.max(1, ...rk.map((r) => r.score));
-  $('bars').innerHTML = barsHTML(rk.map((r) => ({ label: `${(r.score && ['🥇', '🥈', '🥉'][r.place - 1]) || `${r.place}.`} ${av(r.p)} ${esc(r.p.name)}`, v: r.score, count: true })), max);
+  $('bars').innerHTML = barsHTML(rk.map((r) => ({ label: `${(r.score && ['🥇', '🥈', '🥉'][r.place - 1]) || `${r.place}.`} ${av(r.p)} ${esc(r.p.name)}`, v: r.score, count: true, pid: r.pid })), max);
+  if (rk.some((r) => r.score)) $('bars').insertAdjacentHTML('afterend', '<p class="hint bd-hint">Click a name to see where the points came from</p>');
   race();
 }
+/* ---------- one player's points, shown to the room ---------- */
+const panel = makePanel(() => ({ steps, st, players, points, ans, catfix, meta, taps }), true);
+let panelAt = '';
+document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-who]'); if (b) { panelAt = `${st.step}|${st.at}`; panel.open(b.dataset.who); } });
+function tickPanel() { if (!panel.on) return; if (!st || panelAt !== `${st.step}|${st.at}`) panel.close(); else panel.draw(); }
 function race() { countUp(document.querySelectorAll('[data-n]')); requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('.bt i').forEach((i) => i.classList.add('go')))); }
 
 // Tap race: every player's avatar moves with the Santas they've whacked.
@@ -568,11 +565,11 @@ function finishRelay() {
 let teamSig = '';
 function buildRelay(el, ph) {
   if (ph === 'teams') {
-    teamSig = ''; el.innerHTML = `<div class="q live"><p class="eyebrow">Reindeer Relay · Race ${cur().n} of ${cur().of}: ${esc(cur().level.name)}</p><h1 class="prompt">Find your team!</h1><p class="lede">Wrong team? Change it on your phone. Press Next when everyone’s set.</p><div class="squads" id="squads"></div></div>`;
+    teamSig = ''; el.innerHTML = `<div class="q live"><p class="eyebrow">${NAMES.relay} · Race ${cur().n} of ${cur().of}: ${esc(cur().level.name)}</p><h1 class="prompt">Find your team!</h1><p class="lede">Wrong team? Change it on your phone. Press Next when everyone’s set.</p><div class="squads" id="squads"></div></div>`;
     drawTeams(); return;
   }
   const L = Object.keys((raceNow() || {}).now || {});
-  el.innerHTML = `<div class="relay"><div class="race-head"><h2>Reindeer Relay <span>${esc(cur().level.name)}</span></h2><p class="race-msg" id="raceMsg"></p><div class="count" id="count"></div></div>
+  el.innerHTML = `<div class="relay"><div class="race-head"><h2>${NAMES.relay} <span>${esc(cur().level.name)}</span></h2><p class="race-msg" id="raceMsg"></p><div class="count" id="count"></div></div>
     <div class="sleighs" style="--rows:${L.length || 1}">${L.map((k) => `<div class="sl" id="sl-${k}" style="--c:${RL.teams[k].color}"><div class="sn"><b>${esc(RL.teams[k].name)}</b><button type="button" data-pass="${k}" title="Pass the baton to the next teammate"></button></div>
       <div class="snowway">${legsNow().map((x, i) => `<i style="left:${((i + 1) / legsNow().length) * 100}%">${x.icon}</i>`).join('')}<div class="srun"><span class="sleigh"><em></em><u>🛷</u><u>🦌</u></span></div></div><span class="lt"></span></div>`).join('')}</div>
     <p class="hint">Runner stuck? Tap their name to pass the baton on.</p></div>`;
@@ -627,8 +624,6 @@ const BOT_WORDS = {
   W: ['Wreath', 'Watch', 'Wok', 'Whale', 'Wallet', 'Wall-E', 'Whisk', 'Wine']
 };
 const BOT_LINES = ['100,20 40,150 160,150 100,20', '90,150 90,180 110,180 110,150', '60,60 140,60 140,150 60,150 60,60', '100,30 120,80 175,85 132,118 148,172 100,140 52,172 68,118 25,85 80,80 100,30', '40,100 160,100', '100,40 130,60 130,90 100,110 70,90 70,60 100,40'];
-// Pretend spelling: drop a letter, double one, swap two, or shout.
-const BOT_TYPOS = [(n) => n, (n) => n.toLowerCase(), (n) => n.slice(0, 2) + n.slice(3), (n) => n.slice(0, 3) + n.slice(2), (n) => n.toUpperCase(), (n) => n[0] + n[2] + n[1] + n.slice(3), (n) => `${n}!!!`];
 function botIds() { return Object.keys(players).filter((p) => p.startsWith('bot-')); }
 const BOT_NAMES = ['Ana', 'Ben', 'Carla', 'Dino', 'Ella', 'Franco', 'Gia', 'Hans', 'Iris', 'Jojo', 'Kaye', 'Leo', 'Mia', 'Nico', 'Olive', 'Paolo', 'Rica', 'Sam', 'Tina', 'Vince'];
 function addBots() {
@@ -647,8 +642,7 @@ function botTick(s, now) {
       net.set(`ans/${k}/${pid}`, { c, t: now });
     }
     if (s.type === 'mlt' && st.phase === 'open' && !a[pid] && now - st.t0 > 1000 + seed * 8000) {
-      const n = players[ids[(st.step * 3 + Math.floor(seed * seed * 6)) % ids.length]].name, c = BOT_TYPOS[(i + st.step) % BOT_TYPOS.length](n);
-      net.set(`ans/${k}/${pid}`, { c, t: now });
+      const c = ids[(st.step * 3 + Math.floor(seed * seed * 6)) % ids.length]; net.set(`ans/${k}/${pid}`, { c, n: players[c].name, t: now });
     }
     if (s.type === 'spy' && st.phase === 'secret' && !((draws[k] || {})[pid] || {}).ready && now - st.t0 > 1000 + seed * 5000) net.update(`draw/${k}/${pid}`, { d: '', ready: true });
     if (s.type === 'spy' && st.phase === 'draw' && now - st.t0 > 1000 + seed * 4000) {
@@ -715,6 +709,7 @@ $('reset').onclick = () => {
 $('jump').innerHTML = steps.map((s, i) => `<option value="${i}">${i + 1}. ${esc(where(s))}${s.type === 'intro' ? ' (intro)' : ''}</option>`).join('');
 $('jump').onchange = (e) => { open(+e.target.value); e.target.blur(); };
 document.addEventListener('keydown', (e) => {
+  if (panel.on && ['Escape', 'ArrowLeft', 'ArrowRight'].includes(e.key)) { e.preventDefault(); if (e.key === 'Escape') panel.close(); else panel.move(e.key === 'ArrowRight' ? 1 : -1); return; }
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
   if (e.target.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return; // the button handles it
   if (/^[1-9]$/.test(e.key) && cur().type === 'menu' && games[e.key - 1]) return pickGame(games[e.key - 1].id);

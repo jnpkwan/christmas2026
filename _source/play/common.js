@@ -1,28 +1,30 @@
 // Shared by the projector and the phones: the run of show, scoring.
 export const G = window.GAME;
+// What each game is called on screen.
+export const NAMES = { cat: 'No Two Snowflakes', tap: 'Santa Smash', relay: 'Dashing Through the Snow', mlt: 'Naughty or Nice?', spy: 'Undercover Elf' };
 export const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 // The whole night as a list of steps. Projector and phones build the same list.
 export function buildSteps() {
   const s = [{ type: 'lobby' }, { type: 'menu', key: 'menu' }, { type: 'board', key: 'b-now', title: 'So far' }];
   const C = G.categories;
   if (C && C.prompts && C.prompts.length) {
-    s.push({ type: 'intro', key: 'i-cat', title: 'Categories', emoji: '🔤', line: 'Type something that fits the category and starts with its letter. Only answers nobody else gave score!' });
+    s.push({ type: 'intro', key: 'i-cat', title: NAMES.cat, emoji: '❄️', line: 'Type something that fits the category and starts with the letter on the screen. Only unique answers get points!' });
     C.prompts.forEach((p, i) => s.push({ type: 'cat', key: `c${i}`, prompt: p.prompt, letter: p.letter.toUpperCase(), n: i + 1, of: C.prompts.length }));
-    s.push({ type: 'board', key: 'b0', title: 'After Categories' });
+    s.push({ type: 'board', key: 'b0', title: `After ${NAMES.cat}` });
   }
   const V = G.tapRace.levels;
-  s.push({ type: 'intro', key: 'i-tap', title: 'Tap Race', emoji: '🎅', line: 'Whack the Santas on your phone. The more you whack, the faster your avatar runs! Three races: easy, medium, hard.' });
+  s.push({ type: 'intro', key: 'i-tap', title: NAMES.tap, emoji: '🎅', line: 'Whack the Santas on your phone. The more you whack, the faster your avatar runs! Three races: easy, medium, hard.' });
   V.forEach((v, i) => s.push({ type: 'tap', key: `tap${i + 1}`, n: i + 1, of: V.length, level: v }));
-  s.push({ type: 'board', key: 'b1', title: 'After the Tap Race' });
-  s.push({ type: 'intro', key: 'i-rel', title: 'Reindeer Relay', emoji: '🛷', line: 'Teams! One sleigh each, and only one of you can move it at a time. When your phone says GO, finish your challenge to pass the baton. Three races: easy, medium, hard.' });
+  s.push({ type: 'board', key: 'b1', title: `After ${NAMES.tap}` });
+  s.push({ type: 'intro', key: 'i-rel', title: NAMES.relay, emoji: '🛷', line: 'Teams! One sleigh each, and only one of you can move it at a time. When your phone says GO, finish your challenge to pass the baton. Three races: easy, medium, hard.' });
   const Q = G.relay.levels; Q.forEach((v, i) => s.push({ type: 'relay', key: `relay${i + 1}`, n: i + 1, of: Q.length, level: v }));
-  s.push({ type: 'board', key: 'b4', title: 'After the Relay' });
-  s.push({ type: 'intro', key: 'i-mlt', title: 'Most Likely To', emoji: '🤔', line: 'Type a name on your phone. Any spelling works! If most people name the same person as you, you score.' });
+  s.push({ type: 'board', key: 'b4', title: `After ${NAMES.relay}` });
+  s.push({ type: 'intro', key: 'i-mlt', title: NAMES.mlt, emoji: '😇', line: 'Tap a name on your phone. If you pick the same person as most people, you get points!' });
   G.mostLikely.prompts.forEach((p, i) => s.push({ type: 'mlt', key: `m${i}`, prompt: p, n: i + 1, of: G.mostLikely.prompts.length }));
-  s.push({ type: 'board', key: 'b2', title: 'After Most Likely To' });
-  s.push({ type: 'intro', key: 'i-spy', title: 'Spy', emoji: '🕵️', line: 'Everyone draws the same word, except the spy, who has a different one. Find the spy. If it’s you, don’t get caught!' });
+  s.push({ type: 'board', key: 'b2', title: 'After Naughty or Nice' });
+  s.push({ type: 'intro', key: 'i-spy', title: NAMES.spy, emoji: '🧝', line: 'Everyone draws the same word, except the undercover elf, who has a different one. Find the elf. If it’s you, don’t get caught!' });
   for (let i = 0; i < G.spy.rounds; i++) s.push({ type: 'spy', key: `s${i}`, n: i + 1, of: G.spy.rounds });
-  s.push({ type: 'board', key: 'b3', title: 'After Spy' });
+  s.push({ type: 'board', key: 'b3', title: `After ${NAMES.spy}` });
   s.push({ type: 'tap', key: 'tie', tie: true, n: 1, of: 1, level: V[V.length - 1] }); // only when first place is tied
   s.push({ type: 'final', key: 'final' });
   // Each intro starts a game; everything up to its leaderboard belongs to it.
@@ -100,7 +102,7 @@ export function catGroups(answers, letter, fix) {
     .sort((a, b) => ({ u: 0, d: 1, x: 2 })[a.status] - ({ u: 0, d: 1, x: 2 })[b.status] || b.items.length - a.items.length || a.items[0].text.localeCompare(b.items[0].text));
 }
 
-/* ---------- Most Likely To: typed names, any spelling, sorted into one pile per person ---------- */
+/* ---------- names as people type them: a returning player, a relay team ---------- */
 const squash = (t) => norm(t).replace(/ /g, '');
 // Spellings that sound the same: Cathy and Kathy, Jhoan and Joan, Yzzie and Izzy.
 const sound = (t) => squash(t).replace(/ph/g, 'f').replace(/ck|c|q/g, 'k').replace(/z/g, 's').replace(/(ie|ey|y)/g, 'i').replace(/h/g, '').replace(/(.)\1+/g, '$1');
@@ -133,20 +135,17 @@ export function whoIs(text, names, voter) {
   const near = L.map((x) => ({ pid: x.pid, d: Math.min(slips(t, x.all), slips(t, x.first)) })).sort((a, b) => a.d - b.d);
   return near[0] && near[0].d <= slack(t.length) && !(near[1] && near[1].d === near[0].d) ? near[0].pid : null;
 }
-// fix = host corrections: { merge: { voter: pile } }. A pile is "p:<player>" or a name nobody here has.
-export function voteGroups(answers, players, fix) {
-  const names = {}, groups = {}, others = [], moved = (fix && fix.merge) || {};
-  Object.entries(players || {}).forEach(([pid, p]) => { if (p && p.name) names[pid] = p.name; });
-  Object.entries(answers || {}).sort((a, b) => ((a[1] || {}).t || 0) - ((b[1] || {}).t || 0) || (a[0] < b[0] ? -1 : 1)).forEach(([pid, v]) => {
-    const text = v && typeof v.c === 'string' ? v.c.trim().slice(0, 40) : ''; if (!text) return;
-    const who = whoIs(text, names, pid), t = squash(text) || text;
-    let key = who ? `p:${who}` : null;
-    if (!key) { const o = others.find((x) => x === t || slips(x, t) <= slack(Math.min(x.length, t.length))); if (!o) others.push(t); key = `o:${o || t}`; }
-    key = moved[pid] || key;
-    (groups[key] = groups[key] || { key, who: key.startsWith('p:') && names[key.slice(2)] ? key.slice(2) : null, items: [] }).items.push({ pid, text });
+/* ---------- Most Likely To: one pile per person ---------- */
+// A vote is { c: player, n: their name when it was cast }, so a vote for someone who has left still counts.
+export const votedFor = (v, players) => (players[v.c] || {}).name || v.n || String(v.c).slice(0, 40);
+export function voteGroups(answers, players) {
+  const groups = {};
+  Object.entries(answers || {}).forEach(([pid, v]) => {
+    if (!v || !v.c) return;
+    (groups[v.c] = groups[v.c] || { key: v.c, who: players[v.c] ? v.c : null, name: votedFor(v, players), items: [] }).items.push({ pid });
   });
-  const L = Object.values(groups).sort((a, b) => b.items.length - a.items.length || a.key.localeCompare(b.key)), top = L.length ? L[0].items.length : 0;
-  L.forEach((g) => { g.top = g.items.length === top; g.name = g.who ? names[g.who] : g.items[0].text; });
+  const L = Object.values(groups).sort((a, b) => b.items.length - a.items.length || a.name.localeCompare(b.name)), top = L.length ? L[0].items.length : 0;
+  L.forEach((g) => { g.top = g.items.length === top; });
   return L;
 }
 export const av = (p) => esc((p && p.av) || '🎄');

@@ -133,8 +133,8 @@ window.GAME = {
   },
 
   mostLikely: {
-    seconds: 30,
-    points: 300, // for naming the same person as the crowd
+    seconds: 20,
+    points: 300, // for picking the same person as most people
     prompts: [
       'Who’s most likely to fall asleep before midnight?',
       'Who’s most likely to cry during a Christmas movie?',

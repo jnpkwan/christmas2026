@@ -20,7 +20,7 @@
 ## Game night
 
 - Everyone plays for themselves: type a name, pick an avatar, one winner.
-- The lineup: Categories, Tap Race (whack-a-Santa: easy, medium, hard), Reindeer Relay (the only team game, twelve challenges), Most Likely To, Spy (everyone draws, one person has a different word).
+- The lineup: No Two Snowflakes (categories), Santa Smash (whack-a-Santa: easy, medium, hard), Dashing Through the Snow (the only team game: three relay races of twelve challenges), Naughty or Nice? (who’s most likely to), Undercover Elf (everyone draws, one person has a different word). The names are in `NAMES` in `_source/play/common.js`.
 - Categories, prompts, spy words, avatars, points and timings are all in `play/content.js`. After any change in `play/` or `_source/play/`, run `cd _source && npm install && npm run build` before pushing. It stamps a new version on every page, and open phones and projectors reload themselves within about 15 seconds.
 - `play/config.js` points at the Christmas Game Night Firebase project. The host signs in with Google on the projector page; phones just join.
 - Games play in any order. **🎮 Games** (or g) opens the picker; choose with a click or keys 1 to 4. **🏁 End game** stops at any round and shows the leaderboard, and a half-played game carries on where it stopped, and **Crown the winner** ends the night at any point.

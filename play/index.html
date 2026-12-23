@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#5C1520">
 <title>Game Night</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=80135d626e">
+<link rel="stylesheet" href="theme.css?v=3bc19672ca">
 <style>
 /* VOICE: friendly game buzzer. One thing to do per screen, huge buttons.
    LAYOUT: one phone column. A slim header with your avatar, name and points; the rest is the current action.
@@ -34,6 +34,26 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 .me .pts i{font-style:normal}
 .body{flex:1;display:flex;flex-direction:column;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
 
+/* where my points came from */
+.me .pts em{font-style:normal;opacity:.8}
+.how{align-self:center;margin-bottom:12px;padding:15px 24px;border-radius:30px;background:var(--hot);color:var(--hotInk);font-weight:800;font-size:19px}
+.bd{--bg:#2B1410;position:fixed;inset:0;z-index:20;background:var(--bg);color:#F3EEE3;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:calc(14px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
+.bd[hidden]{display:none}
+.bd button{font:inherit;color:inherit;border:0;cursor:pointer;background:rgba(243,238,227,.12)}
+.bd h2,.bd .g b,.bd strong,.bd .sum,.bd li b{font-family:var(--display);font-weight:800}
+.bd ul{list-style:none}.bd li{display:flex;justify-content:space-between;gap:.8em;align-items:center}
+.bd li span{color:#E3D8C3}.bd li p{color:#E3D8C3}.bd li strong{color:#F0C36B;white-space:nowrap}
+.bd .zero strong{color:#B0A798}.bd .g{display:flex;align-items:center;gap:.6em;width:100%;text-align:left}.bd .g b{flex:1}.bd .g i{font-style:normal}.bd .g strong{color:#F0C36B}
+.bd .sum{display:flex;justify-content:space-between}
+.bd header{display:flex;align-items:center;gap:10px;margin-bottom:12px}.bd header div{flex:1;min-width:0}
+.bd h2{font-size:27px;line-height:1.1;overflow-wrap:anywhere}.bd header p{color:#E3D8C3}
+.bd [data-close]{padding:11px 16px;border-radius:24px;font-weight:700;font-size:17px;white-space:nowrap}
+.bd h3{font-weight:400;line-height:1.3}
+.bd .tip{box-shadow:none;color:#E3D8C3;font-size:16px;margin-bottom:10px}
+.bd .g{padding:14px 16px;border-radius:16px;font-size:20px;margin-top:8px}.bd .g.on{background:#94283A}
+.bd ul{padding:4px 6px 8px}.bd li{padding:11px 6px;border-bottom:1px solid rgba(243,238,227,.16)}.bd li b{font-size:18px}.bd li span{font-size:16px}.bd li p{font-size:17px;line-height:1.3;margin-top:2px;color:#F3EEE3;overflow-wrap:anywhere}.bd li strong{font-size:21px}
+.bd .sum{font-size:24px;padding:18px 16px 0}.bd .none{padding:30px 0;text-align:center}
+
 /* waiting */
 .wait{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:20px 8px}
 .wait .big{font-family:var(--display);font-weight:800;font-size:38px;line-height:1.15}
@@ -46,6 +66,9 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 .vote{display:flex;flex-direction:column;gap:14px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .nm-btn{background:var(--card);border:1.5px solid var(--line);border-radius:14px;min-height:58px;font-family:var(--display);font-weight:700;font-size:20px;padding:6px}
+.voteme{display:flex;align-items:center;gap:8px;text-align:left;padding:6px 10px;min-height:60px;min-width:0;line-height:1.1}
+.voteme i{font-style:normal;font-size:28px;line-height:1;flex:none}.voteme span{overflow-wrap:break-word;min-width:0}
+.voteme.on{background:var(--hot);color:var(--hotInk);border-color:var(--hot)}
 
 /* write */
 .write{display:flex;flex-direction:column;gap:14px}
@@ -186,8 +209,8 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 </head>
 <body>
 <div id="app"></div>
-<script src="content.js?v=80135d626e"></script>
-<script src="config.js?v=80135d626e"></script>
-<script src="js/phone.js?v=80135d626e"></script>
+<script src="content.js?v=3bc19672ca"></script>
+<script src="config.js?v=3bc19672ca"></script>
+<script src="js/phone.js?v=3bc19672ca"></script>
 </body>
 </html>
