@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#5C1520">
 <title>Game Night · Big Screen</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=df613f4975">
+<link rel="stylesheet" href="theme.css?v=80135d626e">
 <style>
 /* VOICE: game-show host. Big, loud, quick to read from across the room.
    LAYOUT: a 16:9 stage that fills the projector, with a thin control bar for the host at the bottom.
@@ -122,12 +122,14 @@ h1{font-size:clamp(40px,5.4vw,110px)}
 .letter.sm{width:clamp(64px,6vw,110px);font-size:clamp(44px,4.4vw,80px);border-radius:18%;animation:none}
 .cat-head{display:flex;justify-content:space-between;align-items:center}
 .prompt.sm{font-size:clamp(28px,3vw,60px);margin-top:.2em}
-.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(180px,17vw,320px),1fr));gap:.8vw;margin-top:2.4vh}
-.chip{position:relative;border-radius:14px;padding:.7vw 2.4vw .7vw .9vw;background:var(--tint);border:2px solid transparent;cursor:pointer;user-select:none}
-.chip b{display:block;font-family:var(--display);font-weight:700;font-size:clamp(17px,1.6vw,32px);line-height:1.1;word-break:break-word}
-.chip .by{display:block;font-size:clamp(11px,.85vw,17px);color:var(--muted);margin-top:.25em;line-height:1.2}
-.chip .tag{position:absolute;right:.6vw;top:.5vw;font-family:var(--display);font-weight:800;font-size:clamp(11px,.9vw,18px)}
-.chip .like{display:inline-block;margin-top:.3em;font-size:clamp(11px,.85vw,17px);font-weight:700;border-radius:1em;padding:.05em .6em;background:#E2B86B;color:#2A211D}
+.chips{--f:30px;font-size:var(--f);display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,9.6em),1fr));gap:.35em;margin-top:2.4vh}
+.chip{position:relative;border-radius:.45em;padding:.36em 2em .4em .5em;background:var(--tint);border:2px solid transparent;cursor:pointer;user-select:none}
+.chip b{display:block;font-family:var(--display);font-weight:700;font-size:1em;line-height:1.1;overflow-wrap:anywhere}
+.chip .by{display:flex;flex-wrap:wrap;gap:.05em .6em;font-family:var(--display);font-weight:700;font-size:.86em;color:var(--cream);margin-top:.16em;line-height:1.2}
+.chip .by span{max-width:100%}
+.chip.crowd{grid-column:1/-1}
+.chip .tag{position:absolute;right:.6em;top:.5em;font-family:var(--display);font-weight:800;font-size:.6em}
+.chip .like{display:inline-block;margin-top:.3em;font-size:.5em;font-weight:700;border-radius:1em;padding:.05em .6em;background:#E2B86B;color:#2A211D}
 .crowd .float{cursor:pointer}
 .chip.u{background:#F3EEE3;color:#2A211D;border-color:#F3EEE3}
 .chip.u .by{color:#5A3E3A}
@@ -138,7 +140,7 @@ h1{font-size:clamp(40px,5.4vw,110px)}
 .chip.x{opacity:.38}
 .chip.x .tag{color:var(--muted)}
 .chip.sel{border-color:#E2B86B;box-shadow:0 0 0 3px rgba(255,176,32,.3)}
-.chip .x{position:absolute;right:.4vw;bottom:.4vw;width:clamp(22px,1.7vw,32px);height:clamp(22px,1.7vw,32px);border-radius:50%;border:0;background:var(--tint);color:var(--cream);font-size:clamp(11px,.9vw,16px);cursor:pointer;opacity:.55}
+.chip .x{position:absolute;right:.4rem;bottom:.4rem;width:clamp(22px,1.7vw,32px);height:clamp(22px,1.7vw,32px);border-radius:50%;border:0;background:var(--tint);color:var(--cream);font-size:clamp(11px,.9vw,16px);cursor:pointer;opacity:.55}
 .chip:hover .x{opacity:1}
 .hint{margin-top:1.6vh;color:var(--muted);font-size:clamp(12px,.95vw,18px)}
 #merge{background:#E2B86B;color:#1A2C22;border:0;font-weight:800}
@@ -274,8 +276,8 @@ h1{font-size:clamp(40px,5.4vw,110px)}
   <button id="next" type="button" title="Next (→ or Space)">Next ›</button>
 </div>
 <div id="gate" hidden><div><h1>Game night</h1><p>Sign in as the host to run the big screen.</p><button id="signin" type="button">Sign in with Google</button><p id="gateMsg"></p></div></div>
-<script src="content.js?v=df613f4975"></script>
-<script src="config.js?v=df613f4975"></script>
-<script src="js/host.js?v=df613f4975"></script>
+<script src="content.js?v=80135d626e"></script>
+<script src="config.js?v=80135d626e"></script>
+<script src="js/host.js?v=80135d626e"></script>
 </body>
 </html>

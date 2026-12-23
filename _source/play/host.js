@@ -303,8 +303,8 @@ function build(s) {
         <div class="cat-row"><div class="letter">${esc(st.letter)}</div><div><h1 class="prompt">${esc(s.prompt)}</h1><p class="lede">Starts with <b>${esc(st.letter)}</b>. If anyone else says it too, it doesn’t count!</p></div></div>
         <div class="arena" id="arena"></div></div>`;
     } else {
-      el.innerHTML = `<div class="q cat"><div class="cat-head"><p class="eyebrow">Categories · Round ${s.n}</p><div class="letter sm">${esc(st.letter)}</div></div>
-        <h2 class="prompt sm">${esc(s.prompt)}</h2><div class="chips" id="chips"></div><p class="hint" id="catHint"></p></div>`;
+      el.innerHTML = `<div class="q cat"><div class="cat-head"><div><p class="eyebrow">Categories · Round ${s.n}</p><h2 class="prompt sm">${esc(s.prompt)}</h2></div><div class="letter sm">${esc(st.letter)}</div></div>
+        <div class="chips" id="chips"></div><p class="hint" id="catHint"></p></div>`;
       drawChips(s);
       flyFrom([...document.querySelectorAll('.chip')], (e) => came[e.dataset.p]);
     }
@@ -412,13 +412,23 @@ function drawChips(s) {
   const gs = catGroups(good(s.key), st.letter, catfix[s.key]);
   const nu = gs.filter((g) => g.status === 'u').length;
   box.innerHTML = gs.length ? gs.map((g, i) => {
-    const names = g.items.map((it) => esc((players[it.pid] || {}).name || '?')).join(', ');
+    const names = g.items.map((it) => `<span>${av(players[it.pid])} ${esc((players[it.pid] || {}).name || '?')}</span>`).join(' ');
     const label = g.status === 'u' ? `+${G.categories.points}` : g.status === 'd' ? `×${g.items.length}` : (g.items[0].fits ? 'Out' : `Not ${esc(st.letter)}`);
-    return `<div class="chip ${g.status}${picked.has(g.key) ? ' sel' : ''}" style="--d:${(-(i * .37) % 3).toFixed(2)}s" data-p="${esc(g.items[0].pid)}" data-g="${esc(g.key)}"><b>${esc(g.items[0].text)}</b><span class="by">${names}</span>${g.like && g.status !== 'x' ? `<span class="like">Same as “${esc(g.like)}”?</span>` : ''}<span class="tag">${label}</span><button class="x" data-x="${esc(g.key)}" title="${g.status === 'x' ? 'Allow it' : 'Throw it out'}">${g.status === 'x' ? '↺' : '✕'}</button></div>`;
+    return `<div class="chip ${g.status}${picked.has(g.key) ? ' sel' : ''}${g.items.length > 3 ? ' crowd' : ''}" style="--d:${(-(i * .37) % 3).toFixed(2)}s" data-p="${esc(g.items[0].pid)}" data-g="${esc(g.key)}"><b>${esc(g.items[0].text)}</b><span class="by">${names}</span>${g.like && g.status !== 'x' ? `<span class="like">Same as “${esc(g.like)}”?</span>` : ''}<span class="tag">${label}</span><button class="x" data-x="${esc(g.key)}" title="${g.status === 'x' ? 'Allow it' : 'Throw it out'}">${g.status === 'x' ? '↺' : '✕'}</button></div>`;
   }).join('') : '<p class="lede">No answers!</p>';
   $('catHint').textContent = `${nu} unique answer${nu === 1 ? '' : 's'} · Tap ✕ to throw an answer out · Select two to mark them the same`;
   $('merge').hidden = picked.size < 2;
+  fitChips();
 }
+// Answers and names as large as the screen allows, however many there are.
+function fitChips() {
+  const box = $('chips'); if (!box) return;
+  const stage = $('stage'), c = getComputedStyle(stage), room = stage.clientHeight - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom);
+  let lo = 12, hi = Math.min(96, innerWidth * .05);
+  for (let i = 0; i < 9; i++) { const f = (lo + hi) / 2; box.style.setProperty('--f', `${f}px`); if (box.parentNode.offsetHeight <= room) lo = f; else hi = f; }
+  box.style.setProperty('--f', `${Math.floor(lo)}px`);
+}
+addEventListener('resize', fitChips);
 document.addEventListener('click', (e) => {
   const s = cur(); if (!st || s.type !== 'cat' || st.phase !== 'reveal') return;
   const gs = catGroups(good(s.key), st.letter, catfix[s.key]);
