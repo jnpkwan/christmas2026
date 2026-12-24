@@ -5,7 +5,7 @@ import { net } from './net.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
 import { makeWelcome } from './welcome.js';
 import { makeArena, makeFx, snow, flyFrom, countUp, slam, letters, calm } from './motion.js';
-import { santa } from './santa.js';
+import { santa, flyingHat } from './santa.js';
 import { sfx } from './sound.js';
 import { linesOf, drawingSVG } from './draw.js';
 import { PICS, newList, lookFor, timeFor, beginList, judge, listPoints, cardsHTML } from './list.js';
@@ -447,7 +447,9 @@ function build(s) {
   } else if (s.type === 'tap' && ph === 'ready') {
     // One centered poster: the Santas to look for, the rule, the levels.
     const rs = racers(), bare = s.level.bare, hole = (hat, i, word) => `<figure style="--n:${i}"><div class="pit"><span>${santa(hat)}</span></div>${word ? `<figcaption class="${hat ? 'yes' : 'no'}">${word}</figcaption>` : ''}</figure>`;
-    el.innerHTML = `<div class="poster"><div class="pits">${s.tie ? rs.slice(0, 5).map(([, p]) => `<figure class="duel"><i>${av(p)}</i><figcaption>${esc(p.name)}</figcaption></figure>`).join('<em>vs</em>') : bare ? hole(true, 0, 'Whack!') + hole(false, 1, 'Don’t!') : [0, 1, 2].map((i) => hole(true, i)).join('')}</div>
+    // Hard only: this one comes up in a hat, then whips it off.
+    const trick = `<figure class="trick"><div class="tw"><div class="pit"><span><i>${santa(false)}</i><i class="on">${santa(true)}</i></span></div>${flyingHat}</div><figcaption><b class="yes">Whack!</b><b class="no">Too late!</b></figcaption></figure>`;
+    el.innerHTML = `<div class="poster"><div class="pits">${s.tie ? rs.slice(0, 5).map(([, p]) => `<figure class="duel"><i>${av(p)}</i><figcaption>${esc(p.name)}</figcaption></figure>`).join('<em>vs</em>') : bare ? hole(true, 0, 'Whack!') + hole(false, 1, 'Don’t!') + (s.level.fakes ? trick : '') : [0, 1, 2].map((i) => hole(true, i)).join('')}</div>
       <h1>${s.tie ? 'Tiebreaker!' : NAMES.tap}</h1><p class="lede">${s.tie ? `Tied for ${NTH[st.tp || 1]}! One race decides it.` : esc(s.level.rule)}</p>
       <div class="levels">${s.tie ? `<button type="button" data-share>🤝 Share ${NTH[st.tp || 1]} place</button>` : steps.map((x, i) => (x.type === 'tap' && !x.tie ? `<button type="button" data-level="${i}" class="${x === s ? 'on' : ''}">${played(x.key) && x !== s ? '✓ ' : ''}${esc(x.level.name)}</button>` : '')).join('')}</div>
       <p class="hint">${rs.length ? 'Press Next to start' : 'Nobody has joined yet'}</p></div>`;
