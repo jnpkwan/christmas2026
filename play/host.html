@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#5C1520">
 <title>Game Night · Big Screen</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=5d2c514313">
+<link rel="stylesheet" href="theme.css?v=f767bb168d">
 <style>
 /* The projector. One thing to look at per screen, big enough for the back of the room.
    Color and type live in theme.css. A thin dock at the bottom is for the host. */
@@ -278,7 +278,7 @@ body[data-theme=mlt] .bar-ctl{background:rgba(255,253,248,.72);color:#4B2A25}bod
 .trick figcaption{position:relative}.trick figcaption b{display:block;font-weight:inherit}.trick figcaption .yes{animation:ton 5s step-end infinite}.trick figcaption .no{position:absolute;left:-20%;right:-20%;top:0;animation:tno 5s step-end infinite}
 @keyframes tup{0%,4%{transform:translateY(112%);animation-timing-function:cubic-bezier(.3,1.4,.5,1)}12%,40%{transform:none}43%{transform:translateY(5%) scale(1.04,.95)}47%,84%{transform:none;animation-timing-function:ease-in}91%,100%{transform:translateY(112%)}}
 @keyframes ton{0%{opacity:1}42%,99%{opacity:0}100%{opacity:1}}@keyframes tno{0%{opacity:0}42%,99%{opacity:1}100%{opacity:0}}
-@keyframes toff{0%,41.9%{opacity:0;transform:none}42%{opacity:1;transform:none;animation-timing-function:cubic-bezier(.2,.7,.4,1)}54%{opacity:1;transform:translate(46%,-52%) rotate(75deg)}62%,100%{opacity:0;transform:translate(74%,-12%) rotate(150deg)}}
+@keyframes toff{0%,41.9%{opacity:0;transform:none}42%{opacity:1;transform:none;animation-timing-function:cubic-bezier(.2,.7,.4,1)}46%{opacity:1;transform:translate(46%,-52%) rotate(75deg)}50%,100%{opacity:0;transform:translate(74%,-12%) rotate(150deg)}}
 .pits em{font:700 min(7vh,4vw)/1 var(--display);color:var(--sand);align-self:center}
 .levels{display:inline-flex;align-items:center;gap:.25em;margin-top:4.4vh;font-size:clamp(20px,min(2.2vw,4vh),44px);background:var(--tint);border-radius:3em;padding:.28em}
 .levels button{font:600 1em/1 var(--sans);letter-spacing:-.02em;color:var(--cream);background:none;border:0;border-radius:3em;padding:.6em 1.4em .64em;cursor:pointer}.levels button:hover{background:var(--tint)}.levels button:focus-visible{outline:4px solid var(--gold)}
@@ -422,8 +422,8 @@ body[data-theme=mlt] .bar-ctl{background:rgba(255,253,248,.72);color:#4B2A25}bod
   <button id="next" type="button" title="Next (→ or Space)">Next ›</button>
 </div>
 <div id="gate" hidden><div><h1>Game night</h1><p>Sign in as the host to run the big screen.</p><button id="signin" type="button">Sign in with Google</button><p id="gateMsg"></p></div></div>
-<script src="content.js?v=5d2c514313"></script>
-<script src="config.js?v=5d2c514313"></script>
-<script src="js/host.js?v=5d2c514313"></script>
+<script src="content.js?v=f767bb168d"></script>
+<script src="config.js?v=f767bb168d"></script>
+<script src="js/host.js?v=f767bb168d"></script>
 </body>
 </html>
