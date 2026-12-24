@@ -7,7 +7,7 @@ import { makePanel } from './breakdown.js';
 import { makePad, linesOf, drawingSVG, readPiece, PAGE } from './draw.js';
 import { PICS } from './list.js';
 import { G, esc, buildSteps, holdLeft, elvesOf, introLine, votedFor, ranking, themeOf, teamOf, packLeg, legDone, fmt, keepAwake, watchConnection } from './common.js';
-import { av, tag, watchFaces, saveFace, dropFace, hasFace, shrink } from './faces.js';
+import { av, tag, watchFaces, saveFace, dropFace, hasFace, shrink, initial } from './faces.js';
 
 const $ = (id) => document.getElementById(id);
 const steps = buildSteps();
@@ -66,7 +66,7 @@ function render() {
   // The big screen is still holding the result back: so do I.
   const wait = drum(); if (wait) { clearTimeout(drumT); drumT = setTimeout(render, wait + 40); }
   const posing = joined && (shot || camNote) && !playing(); // a new photo, waiting for a yes
-  const key = posing ? `shot|${shot.length}|${camNote}` : !joined ? `join|${joinName || ''}|${shot.length}|${camNote}|${joinName ? takenAvatars().join('') : ''}` : `${st && st.run}|${st && st.step}|${st && st.phase}|${st && st.at}|${(st && st.elves) || ""}|${!!myAns}|${drawn()}|${isReady()}|${s.type === 'relay' ? relayKey() : s.type === 'mlt' && st.phase === 'open' && !myAns ? roster().map(([pid, p]) => pid + p.name).join() : ''}|${!!draws}|${myPts}|${myRes || ''}|${wait ? 1 : 0}|${st && st.cut ? 1 : 0}`;
+  const key = posing ? `shot|${shot.length}|${camNote}` : !joined ? `join|${joinName || ''}|${shot.length}|${camNote}|${noCam ? 1 : ''}` : `${st && st.run}|${st && st.step}|${st && st.phase}|${st && st.at}|${(st && st.elves) || ""}|${!!myAns}|${drawn()}|${isReady()}|${s.type === 'relay' ? relayKey() : s.type === 'mlt' && st.phase === 'open' && !myAns ? roster().map(([pid, p]) => pid + p.name).join() : ''}|${!!draws}|${myPts}|${myRes || ''}|${wait ? 1 : 0}|${st && st.cut ? 1 : 0}`;
   const theme = joined ? themeOf(s) : 'home';
   if (document.body.dataset.theme !== theme) { document.body.dataset.theme = theme; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.body).getPropertyValue('--dark').trim(); }
   if (key !== builtKey) { builtKey = key; if (posing) buildPhoto(); else if (joined) build(s); else buildJoin(); refit(); if (posing) scrollTo(0, 0); }
@@ -123,45 +123,46 @@ document.addEventListener('click', (e) => { if (e.target.closest && e.target.clo
 // The phone's own camera, through a plain photo picker: that works in old Androids and inside Messenger too.
 // The picker lives outside the page being redrawn, so somebody else joining can't lose my photo.
 const CAM = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 4 7.4 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.4L15 4z"/><circle cx="12" cy="12.8" r="4.3" fill="var(--hot)"/><circle cx="12" cy="12.8" r="2.3" fill="currentColor"/></svg>';
+let noCam = false, camT = 0; // the camera was tried and no photo came back: now there's a way in without one
 let shot = '', camNote = ''; // the photo I just took, and what went wrong if it didn't work
 const cam = document.createElement('input'); cam.type = 'file'; cam.accept = 'image/*'; cam.setAttribute('capture', 'user'); cam.id = 'cam'; cam.tabIndex = -1; cam.setAttribute('aria-hidden', 'true'); document.body.appendChild(cam);
 cam.onchange = async () => {
   const f = cam.files && cam.files[0]; if (!f) return;
   camNote = 'Getting your photo ready…'; render();
-  try { shot = await shrink(f); camNote = ''; } catch { shot = ''; camNote = 'That photo didn’t work. Try again, or pick one below.'; if (myself && myself.name) { camNote = 'That photo didn’t work.'; } }
+  try { shot = await shrink(f); camNote = ''; } catch { shot = ''; camNote = 'That photo didn’t work.'; noCam = true; }
   cam.value = ''; render();
 };
 document.addEventListener('click', (e) => {
   const t = e.target.closest ? e.target : null; if (!t) return;
-  if (t.closest('[data-cam]')) cam.click();
-  else if (t.closest('[data-noface]')) { dropFace(net, me); builtKey = ''; setTimeout(render, 60); }
+  if (t.closest('[data-cam]')) { cam.click(); clearTimeout(camT); camT = setTimeout(giveUp, 5000); }
 });
+function giveUp() { if (!noCam) { noCam = true; render(); } }
+cam.addEventListener('cancel', () => giveUp());
 function buildPhoto() {
   $('app').innerHTML = `<div class="pad mid photo">${shot ? `<img class="shot" src="${shot}" alt="Your selfie">` : ''}<h1>${shot ? 'Looking good!' : camNote}</h1>
-    <div class="pick2">${shot ? '<button class="cam" id="useShot">Use this photo</button>' : ''}<button class="back" data-cam>${shot ? 'Take another' : 'Try again'}</button><button class="back" id="noShot">${myself && myself.name ? 'Cancel' : 'Pick an emoji'}</button></div></div>`;
+    <div class="pick2">${shot ? '<button class="cam" id="useShot">Use this photo</button>' : ''}<button class="back" data-cam>${shot ? 'Take another' : 'Try again'}</button><button class="back" id="noShot">${myself && myself.name ? 'Cancel' : 'Back'}</button></div></div>`;
   if (shot) $('useShot').onclick = () => {
     const d = shot; shot = ''; camNote = '';
     // Join first. The photo follows on its own, so a slow upload never holds anybody up.
     if (!(myself && myself.name)) {
       if (holder(joinName)) { joinName = null; render(); return; }
-      const taken = takenAvatars(), free = G.avatars.filter((a) => !taken.includes(a)), from = free.length ? free : G.avatars; join(joinName, from[Math.floor(Math.random() * from.length)]);
+      join(joinName);
     }
     saveFace(net, me, d); render();
   };
   $('noShot').onclick = () => { shot = ''; camNote = ''; render(); };
 }
-const faceBtn = () => `<div class="faces"><button class="back" data-cam>${hasFace(me) ? 'Retake my selfie' : 'Use a selfie'}</button>${hasFace(me) ? '<button class="back" data-noface>Use my emoji</button>' : ''}</div>`;
+const faceBtn = () => `<div class="faces"><button class="back" data-cam>${hasFace(me) ? 'Retake my selfie' : 'Take a selfie'}</button></div>`;
 
 function buildJoin() {
   const el = $('app');
   if (joinName) {
-    const taken = takenAvatars();
     if (shot) { buildPhoto(); return; }
-    el.innerHTML = `<div class="pad join"><button class="back" id="jb">‹ Name</button><h1>Hi ${esc(joinName)}!</h1>
-      <button class="cam" data-cam>${CAM}Take a selfie</button>${camNote ? `<p class="hint">${camNote}</p>` : ''}<p class="or">or pick one of these</p>
-      <div class="avatars">${G.avatars.map((a) => `<button data-a="${a}"${taken.includes(a) ? ' disabled' : ''}>${a}</button>`).join('')}</div></div>`;
+    el.innerHTML = `<div class="pad mid join"><h1>Hi ${esc(joinName)}!</h1><p class="say">Your face races, votes and wins on the big screen.</p>
+      <button class="cam" data-cam>${CAM}Take a selfie</button>${camNote ? `<p class="hint">${camNote}</p>` : ''}
+      <button class="back" id="jb">‹ Change name</button>${noCam ? '<button class="plain" id="nocam">Camera not working? Join without a photo</button>' : ''}</div>`;
     $('jb').onclick = () => { joinName = null; camNote = ''; render(); };
-    el.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => { if (holder(joinName)) { joinName = null; render(); } else { camNote = ''; join(joinName, b.dataset.a); } }));
+    if ($('nocam')) $('nocam').onclick = () => { if (holder(joinName)) { joinName = null; render(); } else { camNote = ''; join(joinName); } };
     return;
   }
   el.innerHTML = `<div class="pad mid"><h1>What’s your name?</h1>
@@ -183,10 +184,9 @@ const lastName = () => { try { return localStorage.getItem('gamenight-name') || 
 // Names are unique. Someone who comes back in another browser (or on another phone) picks up their old player
 // and points, instead of adding a second copy of themselves.
 const holder = (name) => { const n = name.toLowerCase(); return Object.keys(players).find((pid) => pid !== me && players[pid] && String(players[pid].name).toLowerCase() === n); };
-const takenAvatars = () => Object.entries(players).filter(([pid, p]) => pid !== me && p && p.av).map(([, p]) => p.av);
-function join(name, a) {
+function join(name) {
   // 'team' is only there because the published database rules ask for it. Everyone plays alone.
-  net.set(`players/${me}`, { name, team: 'solo', av: a, at: net.now(), v: VERSION });
+  net.set(`players/${me}`, { name, team: 'solo', av: initial(name), at: net.now(), v: VERSION });
   joinName = null;
 }
 

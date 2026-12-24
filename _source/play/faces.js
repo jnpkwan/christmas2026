@@ -5,9 +5,13 @@ import { esc } from './common.js';
 
 const PATH = 'draw/pics', MAX = 19500; // the database refuses anything over 20,000 characters
 const urls = {}, seen = {}; // player -> picture on this device, player -> the text it came from
-const inside = (pid, p) => (urls[pid] ? `<img src="${urls[pid]}" alt="">` : esc((p && p.av) || '🎄'));
+// Without a photo (no camera, still uploading, or taken off by the host) it's the first letter of the name on a colored circle.
+const TINTS = ['#C8203A', '#2B5C47', '#B25C1C', '#66792B', '#7E1D2E', '#8A5A12'];
+const plain = (pid, a) => (/^[\p{L}\p{N}]/u.test(a) ? `<u class="ini" style="background:${TINTS[[...String(pid || a)].reduce((n, c) => n + c.charCodeAt(0), 0) % TINTS.length]}">${esc(a)}</u>` : esc(a));
+const inside = (pid, p) => (urls[pid] ? `<img src="${urls[pid]}" alt="">` : plain(pid, (p && p.av) || '🎄'));
+export const initial = (name) => ([...String(name)].find((c) => /[\p{L}\p{N}]/u.test(c)) || '🎄').toUpperCase();
 
-// A player's face: their selfie, or their emoji. A photo that arrives later slips into every one already on screen.
+// A player's face: their selfie, or their initial. A photo that arrives later slips into every one already on screen.
 export const av = (p) => `<span class="av" data-f="${esc((p && p.pid) || '')}" data-e="${esc((p && p.av) || '🎄')}">${inside(p && p.pid, p)}</span>`;
 export const hasFace = (pid) => !!urls[pid];
 // So av() can tell whose player record it has.
@@ -17,7 +21,7 @@ function show(pid, d) {
   if (seen[pid] === d) return; seen[pid] = d;
   if (urls[pid]) { const old = urls[pid]; setTimeout(() => URL.revokeObjectURL(old), 5000); delete urls[pid]; }
   const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(d || '');
-  if (m) { try { const b = atob(m[1]), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); urls[pid] = URL.createObjectURL(new Blob([a], { type: 'image/jpeg' })); } catch { /* the emoji stays */ } }
+  if (m) { try { const b = atob(m[1]), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); urls[pid] = URL.createObjectURL(new Blob([a], { type: 'image/jpeg' })); } catch { /* the initial stays */ } }
   document.querySelectorAll('.av').forEach((e) => { if (e.dataset.f === pid) e.innerHTML = inside(pid, { av: e.dataset.e }); });
 }
 export function watchFaces(net, changed) {

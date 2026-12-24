@@ -619,7 +619,7 @@ function live(s) {
   if (s.type === 'lobby' && $('joinCount')) {
     const list = joined();
     const fresh = guests && list.filter(([pid]) => !guests.has(pid)).pop(); guests = new Set(list.map(([pid]) => pid));
-    if (fresh) { hello = { text: ` · ${fresh[1].av || '🎄'} ${fresh[1].name} is here!`, until: performance.now() + 2200 }; sfx.play('sparkle'); later(2250, schedule); if (!calm) $('joinCount').animate([{ transform: 'scale(1.18)' }, { transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.34,1.56,.64,1)' }); }
+    if (fresh) { hello = { text: ` · 👋 ${fresh[1].name} is here!`, until: performance.now() + 2200 }; sfx.play('sparkle'); later(2250, schedule); if (!calm) $('joinCount').animate([{ transform: 'scale(1.18)' }, { transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.34,1.56,.64,1)' }); }
     $('joinCount').textContent = list.length ? `${list.length} joined${performance.now() < hello.until ? hello.text : ''}` : 'Waiting for the first player…';
     arena.set($('arena'), list.map(([pid, p]) => ({ id: pid, cls: 'pill', html: out === pid ? `<i>✕</i><b>Tap again to remove ${esc(p.name)}${hasFace(pid) ? ' <u data-noface>Only the photo</u>' : ''}</b>` : `<i>${av(p)}</i><b>${esc(p.name)}</b>` })));
   }

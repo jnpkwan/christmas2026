@@ -211,6 +211,6 @@ window.GAME = {
     ]
   },
 
-  // Everyone picks one when they join. It races for them on the big screen.
+  // Only for pretend players. Everyone else takes a selfie.
   avatars: ['🦊', '🐼', '🐸', '🐵', '🦁', '🐯', '🐰', '🐻', '🐨', '🐷', '🐙', '🦄', '🐧', '🦉', '🦖', '🐳', '🦋', '🐝', '🐢', '🐬', '🐮', '🐞', '🐱', '🐶', '🐔', '🦀', '🍣', '🍙', '🍡', '🍓', '🍤', '🎅', '🤶', '🤖', '👻', '🚀']
 };
