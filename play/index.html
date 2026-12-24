@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#5C1520">
 <title>Game Night</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=6852fcd0da">
+<link rel="stylesheet" href="theme.css?v=5d2c514313">
 <style>
 /* The phones. One thing to do per screen, in big plain letters: lolas and six-year-olds both play this.
    Nothing is smaller than 17px on a normal screen. Sizes are in rem: when Safari or Chrome zoom leaves very little room,
@@ -130,7 +130,9 @@ input::placeholder{color:var(--soft);opacity:.8}
 .which span{width:6.5rem;font-size:1.25rem}
 .which svg{display:block;width:100%;border-radius:1.25rem;background:#1B2D24}
 .which .no{color:#FFB4A6!important;background:none!important;animation:none}
-.hole.miss::after{content:"✕";position:absolute;inset:0;display:grid;place-items:center;font:700 1.875rem/1 var(--display);color:#FFB4A6}
+.hole.miss{background:#5A1522}
+.bigx{position:fixed;z-index:50;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M20 20l60 60M80 20L20 80' stroke='%23fff' stroke-width='25' stroke-linecap='round'/%3E%3Cpath d='M20 20l60 60M80 20L20 80' stroke='%23FF1F33' stroke-width='18' stroke-linecap='round'/%3E%3C/svg%3E") center/100% no-repeat;animation:missx .75s ease-out forwards}
+@keyframes missx{0%{transform:scale(.3)}16%{transform:scale(1.15) rotate(-9deg)}28%{transform:scale(1) rotate(8deg)}40%{transform:rotate(-6deg)}52%{transform:rotate(4deg)}64%{transform:none;opacity:1}100%{transform:scale(1.1);opacity:0}}
 
 /* reindeer relay */
 .teams{display:grid;grid-template-columns:1fr 1fr;gap:.625rem}
@@ -248,8 +250,8 @@ input::placeholder{color:var(--soft);opacity:.8}
 </head>
 <body>
 <div id="app"></div>
-<script src="content.js?v=6852fcd0da"></script>
-<script src="config.js?v=6852fcd0da"></script>
-<script src="js/phone.js?v=6852fcd0da"></script>
+<script src="content.js?v=5d2c514313"></script>
+<script src="config.js?v=5d2c514313"></script>
+<script src="js/phone.js?v=5d2c514313"></script>
 </body>
 </html>

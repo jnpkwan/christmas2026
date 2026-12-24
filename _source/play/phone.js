@@ -59,10 +59,11 @@ function getDrawings() {
 function fillPics() { document.querySelectorAll('.pic .card').forEach((c) => { const h = drawingSVG(linesOf((draws || {})[c.dataset.d])); if (c._h !== h) { c._h = h; c.innerHTML = h; } }); }
 
 /* ---------- screens ---------- */
+const roundPts = () => (st ? (points[ansKey()] || {})[me] || 0 : 0); // what this round just gave me
 function render() {
   const s = cur();
   const joined = !!(myself && myself.name);
-  const myPts = st ? (points[ansKey()] || {})[me] || 0 : 0;
+  const myPts = roundPts();
   // The big screen is still holding the result back: so do I.
   const wait = drum(); if (wait) { clearTimeout(drumT); drumT = setTimeout(render, wait + 40); }
   const posing = joined && (shot || camNote) && !playing(); // a new photo, waiting for a yes
@@ -245,7 +246,7 @@ function build(s) {
     else if (ph === 'ready') body = waiting(s.tie ? `⚡<br>You’re tied for ${NTH[st.tp || 1]}!` : `🎅<br>${esc(v.name)}`, `${s.tie ? 'One last race decides it. ' : ''}${esc(v.rule)}`) .replace('</div><p>', `</div>${v.bare ? `<div class="which"><span>${santa(true)}<b>Whack!</b></span><span class="no">${santa(false)}<b>Don’t!</b></span></div>` : ''}<p>`);
     else if (ph === 'go') body = `<div class="whack"><div class="wh"><span id="tapLbl">Get ready…</span><b id="tapN">${taps}</b></div>
       <div class="holes" id="holes" style="--across:${v.across}">${Array.from({ length: n }, (_, i) => `<button class="hole" data-h="${i}" aria-label="Hole ${i + 1}"><span class="santa">${santa(true)}</span></button>`).join('')}</div>${v.bare ? '<p class="hint mid">No hat? Don’t whack!</p>' : ''}</div>`;
-    else body = waiting(`${av(myself)}<br>${taps} point${taps === 1 ? '' : 's'} in the race!`, myPts && !s.tie ? `+${fmt(myPts)} to your score. See who won on the big screen` : 'See who won on the big screen');
+    else body = waiting(`${av(myself)}<br>${taps} point${taps === 1 ? '' : 's'} in the race!`, roundPts() && !s.tie ? `+${fmt(roundPts())} to your score. See who won on the big screen` : 'See who won on the big screen');
   } else if (s.type === 'list') {
     body = listBody(ph);
   } else if (s.type === 'relay') {
@@ -375,7 +376,13 @@ function live() {
 // Tapping an empty hole costs a moment, so slapping the whole screen doesn't pay. Only that hole shows it: the board never dims.
 // Just missed one that was ducking? That's free.
 const STUN_MS = 450, LATE_MS = 300;
-const missed = (h) => { h.classList.add('miss'); setTimeout(() => h.classList.remove('miss'), STUN_MS); };
+// The X is meant to distract: it's bigger than the hole and covers part of the ones around it. Taps go straight through it.
+const missed = (h) => {
+  h.classList.add('miss'); setTimeout(() => h.classList.remove('miss'), STUN_MS);
+  const r = h.getBoundingClientRect(), w = r.width * 1.6, x = document.createElement('i');
+  x.className = 'bigx'; x.style.cssText = `width:${w}px;height:${w}px;left:${r.left + r.width / 2 - w / 2}px;top:${r.top + r.height / 2 - w / 2}px`;
+  document.body.appendChild(x); setTimeout(() => x.remove(), 750);
+};
 let left = {}; // hole -> when its last Santa went down
 let ups = {}, stunned = 0, fakeNo = 0; // ups = hole -> { until, hat, flip }, fakeNo = how many fake-outs have popped up
 const GRACE_MS = 220; // a whack that lands just after the hat comes off still counts: the finger was already on its way
