@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#5C1520">
 <title>Game Night</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=f767bb168d">
+<link rel="stylesheet" href="theme.css?v=c67853a735">
 <style>
 /* The phones. One thing to do per screen, in big plain letters: lolas and six-year-olds both play this.
    Nothing is smaller than 17px on a normal screen. Sizes are in rem: when Safari or Chrome zoom leaves very little room,
@@ -237,6 +237,10 @@ input::placeholder{color:var(--soft);opacity:.8}
 .sketch .cast{position:static;min-height:3.375rem;box-shadow:none}
 .pic{background:none;border-radius:1.375rem;padding:.375rem .375rem .5rem;font-weight:600;font-size:1.1875rem;line-height:1.15;min-width:0;overflow-wrap:break-word}
 .pic .card{aspect-ratio:1;margin-bottom:.3125rem}
+.elf>*+*{margin-top:.4rem}.elf .qtext{font-size:1.375rem}.elf .hint{font-size:.9375rem}.elf .cast{min-height:3.25rem}
+.grid.all{grid-template-columns:repeat(var(--cols,2),auto);justify-content:center;grid-gap:.3rem;gap:.3rem}
+.all .pic{width:calc(var(--s) + .3rem);padding:.15rem;border-radius:.8rem;touch-action:manipulation}.all .pic .card{width:var(--s);height:var(--s);aspect-ratio:auto;margin:0;border-radius:.7rem}
+.all .who{display:block;height:1.15rem;line-height:1.15rem;font-size:.8125rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mini .who .av{display:none}
 .pic.on{background:var(--hot);color:var(--hotInk)}
 @media(max-height:580px){.wait .em{font-size:4.5rem}.wait p{font-size:1.25rem;line-height:1.28;margin-top:.5rem}.wait .big{font-size:2rem}.which{margin-top:.375rem}.which svg{height:4.875rem;width:auto;margin:auto}.whack{gap:.5625rem}.wh b{font-size:2.5rem}.skip[hidden]{display:none!important}.body{padding-top:.375rem;padding-bottom:calc(.5rem + env(safe-area-inset-bottom))}.flip{min-height:9.375rem;padding:.625rem}.flip .front{font-size:4.125rem}.flip em{font-size:1.5rem;margin-bottom:.125rem}.flip b{font-size:2.25rem}.flip small{font-size:1.125rem}.word small{font-size:1.0625rem}.word b{font-size:1.875rem}.sketch>*+*{margin-top:.5625rem}.song .hint{display:none}.sketch .word small{display:none}.sketch .cast{min-height:3rem}}
 .party{position:fixed;left:50%;top:45%;width:0;height:0;z-index:30;pointer-events:none}
@@ -251,8 +255,8 @@ input::placeholder{color:var(--soft);opacity:.8}
 </head>
 <body>
 <div id="app"></div>
-<script src="content.js?v=f767bb168d"></script>
-<script src="config.js?v=f767bb168d"></script>
-<script src="js/phone.js?v=f767bb168d"></script>
+<script src="content.js?v=c67853a735"></script>
+<script src="config.js?v=c67853a735"></script>
+<script src="js/phone.js?v=c67853a735"></script>
 </body>
 </html>
