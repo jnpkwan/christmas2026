@@ -644,6 +644,7 @@ function live(s) {
   }
   if (s.type === 'menu') { const sig = games.map(progress).join(); if (sig !== menuSig) { menuSig = sig; drawMenu(); } }
   if (s.type === 'list') liveList();
+  if ($('gallery') && [...$('gallery').querySelectorAll('figure')].map((f) => f.dataset.p).join() !== joined().map(([pid]) => pid).join()) gallery(); // someone came or went during the vote
   const ic = $('inCount');
   if (ic && s.type !== 'list') {
     const had = ic.textContent; ic.textContent = s.type === 'spy' && st.phase === 'secret' ? readyCount() : s.type === 'spy' && st.phase === 'draw' ? doneCount() : Object.keys(good(s.key)).length;

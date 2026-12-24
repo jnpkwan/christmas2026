@@ -67,7 +67,7 @@ function render() {
   // The big screen is still holding the result back: so do I.
   const wait = drum(); if (wait) { clearTimeout(drumT); drumT = setTimeout(render, wait + 40); }
   const posing = joined && (shot || camNote) && !playing(); // a new photo, waiting for a yes
-  const key = posing ? `shot|${shot.length}|${camNote}` : !joined ? `join|${joinName || ''}|${shot.length}|${camNote}|${noCam ? 1 : ''}` : `${st && st.run}|${st && st.step}|${st && st.phase}|${st && st.at}|${(st && st.elves) || ""}|${!!myAns}|${drawn()}|${isReady()}|${s.type === 'relay' ? relayKey() : s.type === 'mlt' && st.phase === 'open' && !myAns ? roster().map(([pid, p]) => pid + p.name).join() : ''}|${!!draws}|${myPts}|${myRes || ''}|${wait ? 1 : 0}|${st && st.cut ? 1 : 0}`;
+  const key = posing ? `shot|${shot.length}|${camNote}` : !joined ? `join|${joinName || ''}|${shot.length}|${camNote}|${noCam ? 1 : ''}` : `${st && st.run}|${st && st.step}|${st && st.phase}|${st && st.at}|${(st && st.elves) || ""}|${!!myAns}|${drawn()}|${isReady()}|${s.type === 'relay' ? relayKey() : ((s.type === 'mlt' && st.phase === 'open') || (s.type === 'spy' && st.phase === 'vote')) && !myAns ? roster().map(([pid, p]) => pid + p.name).join() : ''}|${!!draws}|${myPts}|${myRes || ''}|${wait ? 1 : 0}|${st && st.cut ? 1 : 0}`;
   const theme = joined ? themeOf(s) : 'home';
   if (document.body.dataset.theme !== theme) { document.body.dataset.theme = theme; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.body).getPropertyValue('--dark').trim(); }
   if (key !== builtKey) { builtKey = key; if (posing) buildPhoto(); else if (joined) build(s); else buildJoin(); refit(); if (posing) scrollTo(0, 0); }
@@ -220,7 +220,17 @@ function fit() {
   if (document.querySelector('.whack,#pad,#mem')) for (let i = 0; i < 16 && over() > 0 && cut < H * .55; i++) { cut += over() * 1.3 + 1; root.style.setProperty('--cut', `${cut}px`); }
   root.classList.toggle('tall', over() > 1);
 }
-const refit = () => { room(); fit(); requestAnimationFrame(fit); };
+// The vote: every drawing on the screen at once, as big as they'll go. People don't think to scroll for the rest.
+function fitPics() {
+  const box = document.querySelector('.grid.all'); if (!box) return;
+  const rem = parseFloat(root.style.fontSize) || 16, n = box.children.length, W = box.clientWidth, gap = rem * .3, name = rem * 1.15;
+  const top = box.getBoundingClientRect().top + scrollY, room = H - top - $('cast').offsetHeight - rem * 1.6;
+  let size = 0, cols = 2;
+  for (let c = 2; c <= 10; c++) { const s = Math.min((W - gap * (c - 1)) / c, (room - gap * (Math.ceil(n / c) - 1)) / Math.ceil(n / c) - name) - rem * .3; if (s > size) { size = s; cols = c; } }
+  if (size < 36) { cols = Math.max(2, Math.floor((W + gap) / (rem * 4.5))); size = (W - gap * (cols - 1)) / cols - rem * .3; } // a phone on its side: scroll
+  box.style.setProperty('--cols', cols); box.style.setProperty('--s', `${Math.floor(size)}px`); box.classList.toggle('mini', size < 96);
+}
+const refit = () => { room(); fitPics(); fit(); requestAnimationFrame(fit); };
 if (vv) vv.addEventListener('resize', () => { refit(); if (document.querySelector('.pad.mid') && $('app').offsetHeight <= H + 2) scrollTo(0, 0); });
 document.addEventListener('focusout', () => setTimeout(refit, 350)); // keyboard gone
 addEventListener('resize', refit);
@@ -284,8 +294,8 @@ function build(s) {
     else if (ph === 'draw') body = waiting('🎨<br>Done!', 'Watch the big screen');
     else if (ph === 'vote' && !myAns) {
       const list = Object.entries(players).filter(([pid, p]) => p && p.name && pid !== me);
-      body = `<div class="vote"><p class="qtext">Who’s ${two ? 'an' : 'the'} undercover elf?</p><p class="hint">${spy ? (two ? 'You’re one! Vote for someone else.' : 'It’s you! Vote for someone else.') : `The word was “${esc(word)}”.`} Tap a drawing.</p>
-        <div class="grid">${list.map(([pid, p]) => `<button class="pic${pickedSpy === pid ? ' on' : ''}" data-p="${esc(pid)}"><span class="card" data-d="${esc(pid)}"></span><span>${av(p)} ${esc(p.name)}</span></button>`).join('')}</div>
+      body = `<div class="vote elf"><p class="qtext">Who’s ${two ? 'an' : 'the'} undercover elf?</p><p class="hint">${spy ? (two ? 'You’re one! Vote for someone else.' : 'It’s you! Vote for someone else.') : `The word was “${esc(word)}”.`} Tap a drawing.</p>
+        <div class="grid all">${list.map(([pid, p]) => `<button class="pic${pickedSpy === pid ? ' on' : ''}" data-p="${esc(pid)}"><span class="card" data-d="${esc(pid)}"></span><span class="who">${av(p)} ${esc(p.name)}</span></button>`).join('')}</div>
         <button class="cast" id="cast"${pickedSpy ? '' : ' disabled'}>${castLabel()}</button></div>`;
     } else if (ph === 'vote') body = waiting(`${av(players[myAns.c])}<br>You voted for ${esc((players[myAns.c] || {}).name || '')}`, two ? 'The elves are about to be unmasked' : 'The elf is about to be unmasked');
     else {
