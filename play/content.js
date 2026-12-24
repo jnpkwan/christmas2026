@@ -190,7 +190,6 @@ window.GAME = {
     rounds: 15, // stop whenever you like with End game
     drawSeconds: 60,
     voteSeconds: 60,  // add more during the game with the +30 s button
-    secretSeconds: 30, // to look at your word and find out if you’re the spy
     catchPoints: 500,  // for each person who votes for the spy
     escapePoints: 500, // for a spy who isn't the top vote
     twoElvesFrom: 6,   // players needed before the host can pick Two elves

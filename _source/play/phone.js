@@ -26,7 +26,6 @@ const ansKey = () => cur().key;
 // Checking It Twice asks again and again, so every list has its own answers.
 const sendKey = () => (cur().type === 'list' ? `list-${(st.ls || {}).n || 0}` : cur().key);
 let mem = ''; // the pictures I've tapped so far
-const isReady = () => !!(((draws || {})[me] || {}).ready);
 const drawn = () => !!(((draws || {})[me] || {}).done);
 
 // Follow my own answer for the current question, so a refresh keeps it.
@@ -67,15 +66,16 @@ function render() {
   // The big screen is still holding the result back: so do I.
   const wait = drum(); if (wait) { clearTimeout(drumT); drumT = setTimeout(render, wait + 40); }
   const posing = joined && (shot || camNote) && !playing(); // a new photo, waiting for a yes
-  const key = posing ? `shot|${shot.length}|${camNote}` : !joined ? `join|${joinName || ''}|${shot.length}|${camNote}|${noCam ? 1 : ''}` : `${st && st.run}|${st && st.step}|${st && st.phase}|${st && st.at}|${(st && st.elves) || ""}|${!!myAns}|${drawn()}|${isReady()}|${s.type === 'relay' ? relayKey() : ((s.type === 'mlt' && st.phase === 'open') || (s.type === 'spy' && st.phase === 'vote')) && !myAns ? (s.type === 'spy' ? artists() : roster()).map(([pid, p]) => pid + p.name).join() : ''}|${!!draws}|${myPts}|${myRes || ''}|${wait ? 1 : 0}|${st && st.cut ? 1 : 0}`;
+  const key = posing ? `shot|${shot.length}|${camNote}` : !joined ? `join|${joinName || ''}|${shot.length}|${camNote}|${noCam ? 1 : ''}` : `${st && st.run}|${st && st.step}|${st && st.phase}|${st && st.at}|${(st && st.elves) || ""}|${!!myAns}|${drawn()}|${s.type === 'relay' ? relayKey() : ((s.type === 'mlt' && st.phase === 'open') || (s.type === 'spy' && st.phase === 'vote')) && !myAns ? (s.type === 'spy' ? artists() : roster()).map(([pid, p]) => pid + p.name).join() : ''}|${!!draws}|${myPts}|${myRes || ''}|${wait ? 1 : 0}|${st && st.cut ? 1 : 0}`;
   const theme = joined ? themeOf(s) : 'home';
   if (document.body.dataset.theme !== theme) { document.body.dataset.theme = theme; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.body).getPropertyValue('--dark').trim(); }
-  if (key !== builtKey) { builtKey = key; if (posing) buildPhoto(); else if (joined) build(s); else buildJoin(); refit(); if (posing) scrollTo(0, 0); }
+  if (key !== builtKey) { builtKey = key; const y = scrollY, at = st && st.phase === 'vote' ? `${st.run}|${st.step}` : ''; if (posing) buildPhoto(); else if (joined) build(s); else buildJoin(); refit();
+    if (posing) scrollTo(0, 0); else if (at && !myAns) scrollTo(0, at === votingAt ? y : 0); votingAt = at; } // someone joining mid-vote doesn't lose your place
   live(); cheer(s, wait, myPts);
   if (panel.on) { if (playing() || !joined) panel.close(); else panel.draw(); }
 }
 
-let drumT = 0, lastStand = '', wasIn = '';
+let votingAt = '', drumT = 0, lastStand = '', wasIn = '';
 const drum = () => holdLeft(cur(), st, net.now());
 // Points can land a moment before the big screen shows them. The score up top waits too.
 const early = () => !!drum() || !!(st && ['open', 'vote', 'look'].includes(st.phase) && points[ansKey()]);
@@ -110,7 +110,7 @@ function standing() {
 function header() { return `<header class="me"><span class="nm">${av(myself)} ${esc(myself.name)}</span><button class="pts" id="myPts" aria-label="See where my points came from">${standing()}</button></header>`; }
 /* ---------- where my points came from ---------- */
 // Only between rounds, so it never covers a round that's being played.
-const playing = () => !!(st && (['ready', 'go', 'open', 'secret', 'draw', 'vote', 'look'].includes(st.phase) || drum()));
+const playing = () => !!(st && (['ready', 'go', 'open', 'draw', 'vote', 'look'].includes(st.phase) || drum()));
 let extra = { ans: {}, catfix: {}, meta: {}, tap: {} }, extraOffs = [];
 const panel = makePanel(() => ({ steps, st, players, points, ans: extra.ans, catfix: extra.catfix, meta: extra.meta, taps: extra.tap }), false, () => { extraOffs.forEach((f) => f && f()); extraOffs = []; });
 function openPanel() {
@@ -220,15 +220,21 @@ function fit() {
   if (document.querySelector('.whack,#pad,#mem')) for (let i = 0; i < 16 && over() > 0 && cut < H * .55; i++) { cut += over() * 1.3 + 1; root.style.setProperty('--cut', `${cut}px`); }
   root.classList.toggle('tall', over() > 1);
 }
-// The vote: every drawing on the screen at once, as big as they'll go. People don't think to scroll for the rest.
+// The vote: two big drawings side by side, and scroll for the rest. A handful of players still fit on one screen.
 function fitPics() {
   const box = document.querySelector('.grid.all'); if (!box) return;
-  const rem = parseFloat(root.style.fontSize) || 16, n = box.children.length, W = box.clientWidth, gap = rem * .3, name = rem * 1.15;
-  const top = box.getBoundingClientRect().top + scrollY, room = H - top - $('cast').offsetHeight - rem * 1.6;
+  const rem = parseFloat(root.style.fontSize) || 16, n = box.children.length, W = box.clientWidth, gap = rem * .5, pad = rem * .5, name = rem * 1.6;
+  const top = box.getBoundingClientRect().top + scrollY, room = H - top - $('cast').offsetHeight - rem * 1.6, row = (s) => s + pad + name + gap;
   let size = 0, cols = 2;
-  for (let c = 2; c <= 10; c++) { const s = Math.min((W - gap * (c - 1)) / c, (room - gap * (Math.ceil(n / c) - 1)) / Math.ceil(n / c) - name) - rem * .3; if (s > size) { size = s; cols = c; } }
-  if (size < 36) { cols = Math.max(2, Math.floor((W + gap) / (rem * 4.5))); size = (W - gap * (cols - 1)) / cols - rem * .3; } // a phone on its side: scroll
-  box.style.setProperty('--cols', cols); box.style.setProperty('--s', `${Math.floor(size)}px`); box.classList.toggle('mini', size < 96);
+  for (let c = 1; c <= 4; c++) { const r = Math.ceil(n / c), s = Math.min((W - gap * (c - 1)) / c - pad, (room + gap) / r - gap - pad - name); if (s > size) { size = s; cols = c; } }
+  const wide = Math.max(2, Math.floor(W / 230)), big = (W - gap * (wide - 1)) / wide - pad, scroll = size < big * .85;
+  if (scroll) {
+    cols = wide; size = big;
+    // Always leave a row cut in half at the bottom, so it's plain there's more below.
+    for (let s = big; s > big * .8; s -= 2) { const f = ((H - top - $('cast').offsetHeight - rem) / row(s)) % 1; if (f > .2 && f < .8) { size = s; break; } }
+  }
+  box.style.setProperty('--cols', cols); box.style.setProperty('--s', `${Math.floor(size)}px`);
+  const more = $('more'); if (more) more.textContent = scroll ? ` Scroll to see all ${n}.` : '';
 }
 const refit = () => { room(); fitPics(); fit(); requestAnimationFrame(fit); };
 if (vv) vv.addEventListener('resize', () => { refit(); if (document.querySelector('.pad.mid') && $('app').offsetHeight <= H + 2) scrollTo(0, 0); });
@@ -280,13 +286,10 @@ function build(s) {
     else { const p = (points[s.key] || {})[me]; body = waiting(p ? `🎉<br>+${p}<br><small>You picked with the family!</small>` : myAns ? '😅<br>Not this time!' : '🗳️<br>You didn’t vote', 'See the results on the big screen'); }
   } else if (s.type === 'spy') {
     const elves = elvesOf(st), two = elves.length === 2, spy = elves.includes(me), w = G.spy.words[st.pair] || ['?', '?'], word = w[(spy ? 1 : 0) ^ (st.flip ? 1 : 0)];
-    // Both roles get the same card in the same color, so a glance from the next seat gives nothing away.
+    // Both roles look alike, so a glance from the next seat gives nothing away.
     const role = two ? (spy ? '🧝 You’re an ELF' : '🎨 You’re not an elf') : spy ? '🧝 You’re the undercover ELF' : '🎨 You’re not the elf';
     const tip = two ? (spy ? 'One other elf has your word. Blend in!' : 'Two people have a different word. Find one!') : spy ? 'Everyone else has a different word. Blend in!' : 'One person has a different word. Find them!';
-    if (ph === 'secret') body = `<div class="secret"><p class="qtext">Are you ${two ? 'an' : 'the'} undercover elf?</p><p class="hint">Hide your screen, then tap the card.</p>
-      <button class="flip" id="flip"><span class="front">🤫<b>Tap to look</b></span><span class="back2"><em>${role}</em><small>Your word:</small><b>${esc(word)}</b><small>${tip}</small></span></button>
-      <button class="cast" id="gotit" disabled>${isReady() ? '✓ Ready. Waiting for the others…' : 'Look at your card first'}</button></div>`;
-    else if (ph === 'draw' && !drawn()) body = `<div class="sketch"><div class="word"><em>${role}</em><b>${esc(word)}</b>
+    if (ph === 'draw' && !drawn()) body = `<div class="sketch"><div class="word"><em>${role}</em><b>${esc(word)}</b>
         <small>${tip}</small></div>
       <div class="card" id="pad"></div>
       <div class="tools"><span class="modes"><button id="ink" class="on" aria-pressed="true">Draw</button><button id="rub" aria-pressed="false">Erase</button></span><button id="undo">Undo</button><button id="wipe">Clear</button></div>
@@ -294,7 +297,7 @@ function build(s) {
     else if (ph === 'draw') body = waiting('🎨<br>Done!', 'Watch the big screen');
     else if (ph === 'vote' && !myAns) {
       const list = artists().filter(([pid]) => pid !== me);
-      body = `<div class="vote elf"><p class="qtext">Who’s ${two ? 'an' : 'the'} undercover elf?</p><p class="hint">${spy ? (two ? 'You’re one! Vote for someone else.' : 'It’s you! Vote for someone else.') : `The word was “${esc(word)}”.`} Tap a drawing.</p>
+      body = `<div class="vote elf"><p class="qtext">Who’s ${two ? 'an' : 'the'} undercover elf?</p><p class="hint">${spy ? (two ? 'You’re one! Vote for someone else.' : 'It’s you! Vote for someone else.') : `The word was “${esc(word)}”.`}<b id="more"></b></p>
         <div class="grid all">${list.map(([pid, p]) => `<button class="pic${pickedSpy === pid ? ' on' : ''}" data-p="${esc(pid)}"><span class="card" data-d="${esc(pid)}"></span><span class="who">${av(p)} ${esc(p.name)}</span></button>`).join('')}</div>
         <button class="cast" id="cast"${pickedSpy ? '' : ' disabled'}>${castLabel()}</button></div>`;
     } else if (ph === 'vote') body = waiting(`${av(players[myAns.c])}<br>You voted for ${esc((players[myAns.c] || {}).name || '')}`, two ? 'The elves are about to be unmasked' : 'The elf is about to be unmasked');
@@ -309,7 +312,6 @@ function build(s) {
   refit(); shown = $('myPts') ? standing() : '';
   if ($('mem')) bindMem();
   if ($('holes')) bindWhack($('holes'));
-  if ($('flip')) bindSecret();
   if (s.type === 'relay') bindRelay();
   if ($('pad')) bindPad();
   fillPics();
@@ -552,13 +554,6 @@ setInterval(() => {
   }
   if (lap.n !== (lap.sent || 0) && Date.now() - relaySent > 140) sendLap(lap);
 }, 100);
-
-/* ---------- spy: look at your card before anyone draws ---------- */
-function bindSecret() {
-  const f = $('flip'), go = $('gotit'), done = isReady();
-  f.onclick = () => { const open = f.classList.toggle('open'); if (open && !done) { go.disabled = false; go.textContent = 'Got it. Hide my card'; } };
-  go.onclick = () => { go.disabled = true; f.classList.remove('open'); net.update(`draw/${cur().key}/${me}`, { d: '', ready: true }); };
-}
 
 /* ---------- spy: my finger on my own page ---------- */
 const MAX_PIECES = 900; // about three minutes of drawing without lifting a finger

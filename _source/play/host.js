@@ -66,7 +66,7 @@ function open(i, fresh) {
   if (s.type === 'tap') Object.assign(base, { phase: 'ready' });
   if (s.type === 'mlt') Object.assign(base, { phase: 'open', limit: G.mostLikely.seconds * 1000 });
   if (s.type === 'cat') { m = { letter: s.letter }; Object.assign(base, { phase: 'open', limit: G.categories.seconds * 1000 }); }
-  if (s.type === 'spy') { m = pickSpy(k); Object.assign(base, { phase: 'secret', limit: G.spy.secretSeconds * 1000 }); }
+  if (s.type === 'spy') { m = pickSpy(k); Object.assign(base, { phase: 'draw', limit: G.spy.drawSeconds * 1000 }); }
   if (m) net.set(`meta/${k}`, m);
   return net.set('state', Object.assign(base, m || {}));
 }
@@ -193,10 +193,9 @@ const newRun = () => 'r' + Date.now().toString(36);
 let nextAsk = null; // { id, at, text } = the question on the Next button
 const askedNext = () => (nextAsk && nextAsk.id === `${st.at}|${st.phase}` && Date.now() - nextAsk.at < 5000 ? nextAsk : null);
 function tooSoon(s, ph, now) {
-  if (s.type !== 'spy' || !['secret', 'draw', 'vote'].includes(ph)) return false;
+  if (s.type !== 'spy' || !['draw', 'vote'].includes(ph)) return false;
   const zoom = document.querySelector('.zoom'); if (zoom) { zoom.remove(); return true; }
   if (now - st.t0 < 3000) return true;
-  if (ph === 'secret') return false;
   const left = waitingOn(ph);
   if (left <= 0) return false;
   const a = askedNext(); if (a) return Date.now() - a.at < 500;
@@ -215,7 +214,6 @@ function next() {
   if (s.type === 'relay' && ph === 'go') return finishRelay();
   if (s.type === 'mlt' && ph === 'open') return reveal();
   if (s.type === 'cat' && ph === 'open') return revealCat();
-  if (s.type === 'spy' && ph === 'secret') return startDraw();
   if (s.type === 'spy' && ph === 'draw') return startVote();
   if (s.type === 'spy' && ph === 'vote') return reveal();
   if (s.type === 'list' && ph === 'look') return now > st.t0 + 400 ? askList() : null;
@@ -248,7 +246,7 @@ function startGame(g) {
 function toMenu() {
   if (!st || cur().type === 'menu') return;
   const s = cur(), g = s.type !== 'board' && s.type !== 'intro' && games.find((x) => x.id === s.game);
-  const cutShort = ['teams', 'ready', 'go', 'open', 'secret', 'draw', 'vote', 'look'].includes(st.phase) || (st.phase === 'check' && !st.ls.over);
+  const cutShort = ['teams', 'ready', 'go', 'open', 'draw', 'vote', 'look'].includes(st.phase) || (st.phase === 'check' && !st.ls.over);
   const n = g ? progress(g) - (cutShort && played(s.key) ? 1 : 0) : 0;
   if (cutShort && !s.tie) wipe(s.key);
   open(n > 0 ? steps.findIndex((x) => x.type === 'board' && x.game === g.id) : MENU);
@@ -269,7 +267,6 @@ function drawMenu() {
 }
 
 
-function startDraw() { net.update('state', { phase: 'draw', t0: net.now(), limit: G.spy.drawSeconds * 1000 }); }
 function startVote() { net.update('state', { phase: 'vote', t0: net.now(), limit: G.spy.voteSeconds * 1000 }); }
 // Answers that count: from people still in the game, sent before time was up. One that was sent in time but
 // arrives late (slow Wi-Fi) still counts; one sent after the reveal doesn't.
@@ -369,7 +366,6 @@ setInterval(() => {
   const alive = Object.keys(ans[k] || {}).filter((pid) => players[pid]).length;
   if (s.type === 'mlt' && st.phase === 'open' && (left <= 0 || (n && alive >= n))) reveal();
   if (s.type === 'cat' && st.phase === 'open' && (left <= 0 || (n && alive >= n))) revealCat();
-  if (s.type === 'spy' && st.phase === 'secret' && (left <= 0 || (n && readyCount() && !waitingOn('secret')))) startDraw();
   // Phones send lines as they're drawn; the extra moment lets the last one arrive.
   if (s.type === 'spy' && st.phase === 'draw' && (now > st.t0 + st.limit + 1500 || (n && doneCount() && !waitingOn('draw')))) startVote();
   // Time's up and nobody voted: something held them up, so they get another 30 seconds instead of the answer.
@@ -382,7 +378,7 @@ setInterval(() => {
 }, 250);
 // The last five seconds tick, on every timer.
 function lastSeconds(s, left) {
-  const sec = Math.ceil(left / 1000), on = st.limit && ['open', 'secret', 'draw', 'vote', 'go'].includes(st.phase) && net.now() >= st.t0;
+  const sec = Math.ceil(left / 1000), on = st.limit && ['open', 'draw', 'vote', 'go'].includes(st.phase) && net.now() >= st.t0;
   if (!on || sec === lastSec) return;
   const was = lastSec; lastSec = sec;
   if (sec > 0 && sec <= 5) { sfx.play('tick'); const t = $('timer'); if (t && !$('timerWrap').hidden && !calm) t.animate([{ transform: 'scale(1.7)' }, { transform: 'none' }], { duration: 380, easing: 'ease-out' }); }
@@ -395,9 +391,8 @@ const around = () => { const all = joined(), up = all.filter(([pid]) => awake(pi
 // How many people Undercover Elf is still waiting for.
 function waitingOn(ph) {
   const k = cur().key, d = draws[k] || {}, a = ans[k] || {};
-  return around().filter(([pid]) => (ph === 'secret' ? !(d[pid] || {}).ready : ph === 'draw' ? !(d[pid] || {}).done : !a[pid])).length;
+  return around().filter(([pid]) => (ph === 'draw' ? !(d[pid] || {}).done : !a[pid])).length;
 }
-const readyCount = () => Object.entries(draws[cur().key] || {}).filter(([pid, v]) => v && v.ready && players[pid]).length;
 const doneCount = () => Object.entries(draws[cur().key] || {}).filter(([pid, v]) => v && v.done && players[pid]).length;
 
 /* ---------- screens ---------- */
@@ -519,12 +514,9 @@ function build(s) {
   } else if (s.type === 'spy') {
     const two = elvesOf(st).length === 2;
     const head = `<p class="eyebrow"><b>${NAMES.spy}</b> Round ${s.n} of ${s.of}</p>`;
-    if (ph === 'secret') {
-      el.innerHTML = `<div class="q live"><p class="eyebrow"><b>${NAMES.spy}</b> Round ${s.n} of ${s.of} <span class="tally"><b id="inCount">0</b> ready</span></p><h1 class="prompt">${two ? 'Two of you are undercover elves' : 'One of you is the undercover elf'} 🧝</h1>
-        <p class="lede">Hide your phone and tap your card. It tells you your word, and whether ${two ? 'you’re one of the elves' : 'the elf is you'}.</p><div class="arena" id="arena"></div></div>`;
-    } else if (ph === 'draw') {
+    if (ph === 'draw') {
       el.innerHTML = `<div class="q live"><p class="eyebrow"><b>${NAMES.spy}</b> Round ${s.n} of ${s.of} <span class="tally"><b id="inCount">0</b> done</span></p><h1 class="prompt">Draw your word on your phone!</h1>
-        <p class="lede">${two ? 'Two of you have' : 'One of you has'} a different word. The drawings go up when everyone’s done.</p><div class="arena" id="arena"></div></div>`;
+        <p class="lede">${two ? 'Two of you have' : 'One of you has'} a different word. Keep your phone to yourself 🤫</p><div class="arena" id="arena"></div></div>`;
       countIn();
     } else if (ph === 'vote') {
       el.innerHTML = `<div class="q live"><p class="eyebrow"><b>${NAMES.spy}</b> Round ${s.n} of ${s.of} <span class="tally"><b id="inCount">0</b> voted</span></p><h2 class="prompt sm spyq">${two ? 'Who’s an undercover elf?' : 'Who’s the undercover elf?'} <small${two ? ' class="below"' : ''}>${two ? 'There are two. ' : ''}Click a drawing to enlarge it</small></h2><div class="gallery" id="gallery"></div></div>`;
@@ -553,7 +545,7 @@ function build(s) {
     buildPodium($('fin'), rk, hold > SUSPENSE.final - 1500 && !!(rk[0] && rk[0].score), !!(st.cut || moved));
   }
   if (s.type !== 'final') fx.rain(false);
-  $('timerWrap').hidden = !(st && st.limit && ['open', 'secret', 'draw', 'vote'].includes(st.phase));
+  $('timerWrap').hidden = !(st && st.limit && ['open', 'draw', 'vote'].includes(st.phase));
   $('more').hidden = $('timerWrap').hidden;
   if (!(s.type === 'cat' && ph === 'reveal')) $('merge').hidden = true;
 }
@@ -677,7 +669,7 @@ function live(s) {
   if ($('gallery') && [...$('gallery').querySelectorAll('figure')].map((f) => f.dataset.p).join() !== artists().map(([pid]) => pid).join()) gallery(); // someone came or went during the vote
   const ic = $('inCount');
   if (ic && s.type !== 'list') {
-    const had = ic.textContent; ic.textContent = s.type === 'spy' && st.phase === 'secret' ? readyCount() : s.type === 'spy' && st.phase === 'draw' ? doneCount() : Object.keys(good(s.key)).length;
+    const had = ic.textContent; ic.textContent = s.type === 'spy' && st.phase === 'draw' ? doneCount() : Object.keys(good(s.key)).length;
     if (had !== ic.textContent && !calm) ic.animate([{ transform: 'scale(1.8)' }, { transform: 'none' }], { duration: 350, easing: 'ease-out' });
   }
   const hid = (pid) => ({ id: pid, cls: 'pill', html: `<i>${av(players[pid])}</i><b>…</b>` });
@@ -687,10 +679,9 @@ function live(s) {
   if ($('arena') && s.type === 'mlt') arena.set($('arena'), Object.entries(ans[s.key] || {}).filter(([pid, v]) => players[pid] && v && v.c)
     .map(([pid, v]) => ({ id: pid, cls: 'pill word', html: `<b>${showLive ? `${av(players[v.c])} ${esc(votedFor(v, players))}` : '…'}</b>` })));
   if ($('arena') && s.type === 'spy') {
-    const drawing = st.phase === 'draw';
-    arena.set($('arena'), Object.entries(draws[s.key] || {}).filter(([pid, v]) => players[pid] && v && (drawing ? v.done : v.ready)).map(([pid, v]) => (drawing && showLive
+    arena.set($('arena'), Object.entries(draws[s.key] || {}).filter(([pid, v]) => players[pid] && v && v.done).map(([pid, v]) => (showLive
       ? { id: pid, cls: 'snap', html: `<div class="card">${drawingSVG(linesOf(v))}</div><b>${av(players[pid])} ${esc(players[pid].name)}</b>` }
-      : { id: pid, cls: 'pill', html: `<i>${av(players[pid])}</i><b>${esc(players[pid].name)}${drawing ? ' 🎨' : ''}</b>` })));
+      : { id: pid, cls: 'pill', html: `<i>${av(players[pid])}</i><b>${esc(players[pid].name)} 🎨</b>` })));
   }
   fillCards(); tickPanel();
   if (s.type === 'relay' && st.phase === 'teams') drawTeams();
@@ -970,7 +961,6 @@ function botTick(s, now) {
     if (s.type === 'mlt' && st.phase === 'open' && !a[pid] && now - st.t0 > 1000 + seed * 8000) {
       const c = ids[(st.step * 3 + Math.floor(seed * seed * 6)) % ids.length]; net.set(`ans/${k}/${pid}`, { c, n: players[c].name, t: now });
     }
-    if (s.type === 'spy' && st.phase === 'secret' && !((draws[k] || {})[pid] || {}).ready && now - st.t0 > 1000 + seed * 5000) net.update(`draw/${k}/${pid}`, { d: '', ready: true });
     if (s.type === 'spy' && st.phase === 'draw' && now - st.t0 > 1000 + seed * 4000) {
       // One short piece per tick: three lines somewhere on the canvas, then done.
       const m = (botMem[`${k}|${st.at}`] = botMem[`${k}|${st.at}`] || {}), n = (m[pid] = (m[pid] || 0) + 1) - 1, line = Math.floor(n / 8), part = n % 8;
