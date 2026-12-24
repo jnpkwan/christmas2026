@@ -1,5 +1,5 @@
 // Selfies. They live at draw/pics/<player> in the database, away from scores and names, so each phone downloads each
-// photo once and score updates never resend them. "New game" deletes everything in the database, photos included.
+// photo once and score updates never resend them. "New game" (host.html?newgame) deletes everything in the database, photos included.
 // They're never written to a file or to this repo.
 import { esc } from './common.js';
 

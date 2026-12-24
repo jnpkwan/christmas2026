@@ -322,8 +322,13 @@ function raceStandings() {
   return racers().map(([pid, p]) => ({ pid, p, n: +t[pid] || 0 })).sort((x, y) => y.n - x.n);
 }
 
+const wiping = () => /[?&]newgame\b/.test(location.search);
 async function reset() {
   await net.remove('');
+  await begin();
+}
+// A brand new database just needs a starting point. Nobody's name gets touched.
+async function begin() {
   await net.set('state', { step: 0, v: VERSION, phase: 'show', run: newRun(), t0: net.now(), limit: 0 });
 }
 
@@ -376,7 +381,7 @@ function render() {
   const s = cur();
   // Only ever over the lobby. Once a game is going, a refresh lands back in the game.
   if (s.type !== 'lobby') greetAgain = false;
-  welcome.show(!!st && s.type === 'lobby' && (greetAgain || (greeted() !== st.run && gone !== st.run)));
+  welcome.show(!!st && s.type === 'lobby' && !wiping() && (greetAgain || (greeted() !== st.run && gone !== st.run)));
   if (welcome.on) { $('where').textContent = 'Welcome'; snowHard(true); return; }
   followDrawing(st && s.type === 'spy' ? `${s.key}` : '');
   const key = st ? `${st.run}|${st.step}|${st.phase}|${st.at || 0}|${st.cut ? 1 : ''}|${s.type === 'tap' && st.phase === 'ready' ? racers().length : s.type === 'relay' && st.phase !== 'teams' ? Object.keys((relay && relay.now) || {}).join() : ''}` : 'none';
@@ -982,9 +987,12 @@ $('merge').onclick = () => mergePicked();
 $('back').onclick = () => back();
 $('bots').onclick = () => (bots ? null : addBots());
 let armed = false;
-$('reset').onclick = () => {
-  if (!armed) { armed = true; $('reset').textContent = 'Tap again to wipe everything'; setTimeout(() => { armed = false; $('reset').textContent = 'New game'; }, 3000); return; }
+// Wiping everything is only possible from host.html?newgame, so it can't be hit by accident. Once it's done, the button goes away.
+if (!wiping()) $('reset').remove(); else $('reset').hidden = false;
+if ($('reset')) $('reset').onclick = () => {
+  if (!armed) { armed = true; $('reset').textContent = 'Tap again to wipe everything'; setTimeout(() => { armed = false; if ($('reset')) $('reset').textContent = 'New game'; }, 3000); return; }
   armed = false; $('reset').textContent = 'New game'; bots = false; $('bots').textContent = 'Add pretend players'; reset();
+  history.replaceState(null, '', location.pathname); $('reset').remove();
 };
 $('jump').innerHTML = steps.map((s, i) => `<option value="${i}">${i + 1}. ${esc(where(s))}${s.type === 'intro' ? ' (intro)' : ''}</option>`).join('');
 $('jump').onchange = (e) => { open(+e.target.value); e.target.blur(); };
@@ -1025,7 +1033,7 @@ function hostAuth(cb) {
 }
 const signIn = hostAuth((u) => {
   user = u; $('gate').hidden = !!u;
-  if (u && !firstCheck) { firstCheck = true; let seen = false; net.on('state', (v) => { if (seen) return; seen = true; if (!v) reset(); }); }
+  if (u && !firstCheck) { firstCheck = true; let seen = false; net.on('state', (v) => { if (seen) return; seen = true; if (!v) begin(); }); }
   builtKey = ''; schedule();
 });
 $('signin').onclick = () => signIn().catch((e) => { $('gateMsg').textContent = e.message; });

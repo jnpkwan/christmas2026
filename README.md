@@ -26,7 +26,7 @@
 - Categories, prompts, spy words, avatars, points and timings are all in `play/content.js`. After any change in `play/` or `_source/play/`, run `cd _source && npm install && npm run build` before pushing. It stamps a new version on every page, and open phones and projectors reload themselves within about 15 seconds.
 - `play/config.js` points at the Christmas Game Night Firebase project. The host signs in with Google on the projector page; phones just join.
 - Games play in any order. **🎮 Games** (or g) opens the picker; choose with a click or keys 1 to 6. **🏁 End game** stops at any round and shows the leaderboard, and a half-played game carries on where it stopped, and **Crown the winner** ends the night at any point.
-- Host controls: **Next** (or → / Space), **‹** (or ←), the jump menu (picking a round there replays it from scratch), **New game** (two taps, wipes scores). Press **f** for full screen.
+- Host controls: **Next** (or → / Space), **‹** (or ←), the jump menu (picking a round there replays it from scratch), and **+30 s**. To wipe every name, photo and score, open `play/host.html?newgame` and tap **New game** twice; the button isn’t on the normal page, so it can’t be hit by accident. Press **f** for full screen.
 - The database rules are in `play/database.rules.json`. They're published in the Firebase console with the host's email in place of HOST_EMAIL; keep that email out of this repo.
 
 - The look before the redesign is kept on the branch `game-night-before-redesign`.
