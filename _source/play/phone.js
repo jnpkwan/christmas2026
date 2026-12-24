@@ -6,7 +6,7 @@ import { santa, flyingHat } from './santa.js';
 import { makePanel } from './breakdown.js';
 import { makePad, linesOf, drawingSVG, readPiece, PAGE } from './draw.js';
 import { PICS } from './list.js';
-import { G, esc, buildSteps, holdLeft, prize, money, NTH, elvesOf, introLine, votedFor, ranking, themeOf, teamOf, packLeg, legDone, fmt, keepAwake, watchConnection } from './common.js';
+import { G, esc, buildSteps, holdLeft, prize, money, NTH, elvesOf, drewIn, introLine, votedFor, ranking, themeOf, teamOf, packLeg, legDone, fmt, keepAwake, watchConnection } from './common.js';
 import { av, tag, watchFaces, saveFace, dropFace, hasFace, shrink, initial } from './faces.js';
 
 const $ = (id) => document.getElementById(id);
@@ -67,7 +67,7 @@ function render() {
   // The big screen is still holding the result back: so do I.
   const wait = drum(); if (wait) { clearTimeout(drumT); drumT = setTimeout(render, wait + 40); }
   const posing = joined && (shot || camNote) && !playing(); // a new photo, waiting for a yes
-  const key = posing ? `shot|${shot.length}|${camNote}` : !joined ? `join|${joinName || ''}|${shot.length}|${camNote}|${noCam ? 1 : ''}` : `${st && st.run}|${st && st.step}|${st && st.phase}|${st && st.at}|${(st && st.elves) || ""}|${!!myAns}|${drawn()}|${isReady()}|${s.type === 'relay' ? relayKey() : ((s.type === 'mlt' && st.phase === 'open') || (s.type === 'spy' && st.phase === 'vote')) && !myAns ? roster().map(([pid, p]) => pid + p.name).join() : ''}|${!!draws}|${myPts}|${myRes || ''}|${wait ? 1 : 0}|${st && st.cut ? 1 : 0}`;
+  const key = posing ? `shot|${shot.length}|${camNote}` : !joined ? `join|${joinName || ''}|${shot.length}|${camNote}|${noCam ? 1 : ''}` : `${st && st.run}|${st && st.step}|${st && st.phase}|${st && st.at}|${(st && st.elves) || ""}|${!!myAns}|${drawn()}|${isReady()}|${s.type === 'relay' ? relayKey() : ((s.type === 'mlt' && st.phase === 'open') || (s.type === 'spy' && st.phase === 'vote')) && !myAns ? (s.type === 'spy' ? artists() : roster()).map(([pid, p]) => pid + p.name).join() : ''}|${!!draws}|${myPts}|${myRes || ''}|${wait ? 1 : 0}|${st && st.cut ? 1 : 0}`;
   const theme = joined ? themeOf(s) : 'home';
   if (document.body.dataset.theme !== theme) { document.body.dataset.theme = theme; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.body).getPropertyValue('--dark').trim(); }
   if (key !== builtKey) { builtKey = key; if (posing) buildPhoto(); else if (joined) build(s); else buildJoin(); refit(); if (posing) scrollTo(0, 0); }
@@ -293,7 +293,7 @@ function build(s) {
       <button id="done" class="cast">Done</button></div>`;
     else if (ph === 'draw') body = waiting('🎨<br>Done!', 'Watch the big screen');
     else if (ph === 'vote' && !myAns) {
-      const list = Object.entries(players).filter(([pid, p]) => p && p.name && pid !== me);
+      const list = artists().filter(([pid]) => pid !== me);
       body = `<div class="vote elf"><p class="qtext">Who’s ${two ? 'an' : 'the'} undercover elf?</p><p class="hint">${spy ? (two ? 'You’re one! Vote for someone else.' : 'It’s you! Vote for someone else.') : `The word was “${esc(word)}”.`} Tap a drawing.</p>
         <div class="grid all">${list.map(([pid, p]) => `<button class="pic${pickedSpy === pid ? ' on' : ''}" data-p="${esc(pid)}"><span class="card" data-d="${esc(pid)}"></span><span class="who">${av(p)} ${esc(p.name)}</span></button>`).join('')}</div>
         <button class="cast" id="cast"${pickedSpy ? '' : ' disabled'}>${castLabel()}</button></div>`;
@@ -321,6 +321,7 @@ function build(s) {
 }
 const castLabel = () => (pickedSpy && players[pickedSpy] ? `Vote for ${players[pickedSpy].name}` : cur().type === 'mlt' ? 'Tap a name to vote' : 'Tap a drawing to vote');
 // Everyone who has joined, A to Z.
+const artists = () => drewIn(roster(), draws, elvesOf(st)); // whose drawings are up for the vote
 const roster = () => Object.entries(players).filter(([, p]) => p && p.name).sort((a, b) => a[1].name.localeCompare(b[1].name));
 const mine = () => ranking(players, points).find((r) => r.pid === me);
 /* ---------- Checking It Twice ---------- */
@@ -635,7 +636,11 @@ let oldSince = 0;
 setInterval(() => { const off = !!st && st.v !== VERSION; if (!off) oldSince = 0; else oldSince = oldSince || Date.now(); old.hidden = !(off && Date.now() - oldSince > 20000); }, 1000);
 net.on('state', (v) => { st = v; watchKeys(); render(); });
 net.on(`players/${me}`, (v) => { myself = v; if (v) tag({ [me]: v }); if (v && v.name && v.v !== VERSION) net.set(`players/${me}/v`, VERSION); render(); });
-net.on('players', (v) => { players = tag(v || {}); render(); });
+// Tell the big screen this phone is awake.
+const beat = () => { if (myself && myself.name && !document.hidden) net.set(`draw/here/${me}`, { d: '', t: net.now() }); };
+setInterval(beat, 8000); document.addEventListener('visibilitychange', beat);
+let beaten = false;
+net.on('players', (v) => { players = tag(v || {}); render(); if (!beaten && myself && myself.name) { beaten = true; beat(); } });
 let hadFace = false;
 watchFaces(net, () => { if (hasFace(me) !== hadFace) { hadFace = hasFace(me); if (cur().type === 'lobby') builtKey = ''; } render(); });
 net.on('points', (v) => { points = v || {}; render(); });

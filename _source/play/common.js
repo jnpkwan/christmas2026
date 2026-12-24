@@ -40,6 +40,8 @@ export function buildSteps() {
 // The drumroll: how long the big screen holds a result back. Phones wait just as long, so they never give it away.
 export const SUSPENSE = { cat: 1200, mlt: 1900, spy: 3200, list: 2600, final: 8200 };
 // The undercover elves of a round: one, or two when the host picks Two elves.
+// Undercover Elf's drawings: from everyone who took part this round. The elves are always in, or they couldn't be caught.
+export const drewIn = (list, d, elves) => { const some = list.filter(([pid]) => elves.includes(pid) || (d && d[pid] && (d[pid].ready || d[pid].s || d[pid].done))); return some.length > elves.length + 1 ? some : list; };
 export const elvesOf = (x) => [x && x.spy, x && x.spy2].filter(Boolean);
 export const introLine = (s, st) => (s.key === 'i-spy' && st && st.elves === 2 ? 'Everyone draws the same word, except two undercover elves, who have a different one. Find either elf. If you’re one of them, don’t get caught!' : s.line);
 export function holdLeft(s, st, now) {

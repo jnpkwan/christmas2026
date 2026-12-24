@@ -10,7 +10,7 @@ import { sfx } from './sound.js';
 import { linesOf, drawingSVG } from './draw.js';
 import { PICS, newList, lookFor, timeFor, beginList, judge, listPoints, cardsHTML } from './list.js';
 import { makePanel } from './breakdown.js';
-import { G, NAMES, SUSPENSE, holdLeft, esc, buildSteps, gamesOf, elvesOf, introLine, ranking, openTie, prize, money, NTH, themeOf, teamOf, legDone, packLeg, fmt, catGroups, voteGroups, votedFor, keepAwake, watchConnection } from './common.js';
+import { G, NAMES, SUSPENSE, holdLeft, esc, buildSteps, gamesOf, elvesOf, drewIn, introLine, ranking, openTie, prize, money, NTH, themeOf, teamOf, legDone, packLeg, fmt, catGroups, voteGroups, votedFor, keepAwake, watchConnection } from './common.js';
 import { av, tag, watchFaces, hasFace, dropFace } from './faces.js';
 
 const $ = (id) => document.getElementById(id);
@@ -164,7 +164,7 @@ const pickOne = (a) => a[Math.floor(Math.random() * a.length)];
 // A new spy and a new pair of words each round, until they run out.
 function pickSpy(k) {
   const past = Object.entries(meta).filter(([q, v]) => q !== k && v && v.spy).map(([, v]) => v);
-  const all = joined().map(([pid]) => pid), left = all.filter((pid) => !past.some((v) => elvesOf(v).includes(pid)));
+  const all = around().map(([pid]) => pid), left = all.filter((pid) => !past.some((v) => elvesOf(v).includes(pid)));
   const ws = G.spy.words.map((_, i) => i), wl = ws.filter((i) => !past.some((v) => v.pair === i));
   const spy = pickOne(left.length ? left : all) || null, m = { spy, pair: pickOne(wl.length ? wl : ws), flip: Math.random() < .5 ? 1 : 0 };
   if (howMany() === 2) { const rest = left.filter((pid) => pid !== spy); m.spy2 = pickOne(rest.length ? rest : all.filter((pid) => pid !== spy)); }
@@ -197,7 +197,7 @@ function tooSoon(s, ph, now) {
   const zoom = document.querySelector('.zoom'); if (zoom) { zoom.remove(); return true; }
   if (now - st.t0 < 3000) return true;
   if (ph === 'secret') return false;
-  const n = joined().length, left = n - (ph === 'draw' ? doneCount() : Object.keys(good(s.key)).length);
+  const left = waitingOn(ph);
   if (left <= 0) return false;
   const a = askedNext(); if (a) return Date.now() - a.at < 500;
   nextAsk = { id: `${st.at}|${ph}`, at: Date.now(), text: ph === 'draw' ? `${left} still drawing. Stop them?` : `${left} still voting. Unmask now?` };
@@ -369,12 +369,12 @@ setInterval(() => {
   const alive = Object.keys(ans[k] || {}).filter((pid) => players[pid]).length;
   if (s.type === 'mlt' && st.phase === 'open' && (left <= 0 || (n && alive >= n))) reveal();
   if (s.type === 'cat' && st.phase === 'open' && (left <= 0 || (n && alive >= n))) revealCat();
-  if (s.type === 'spy' && st.phase === 'secret' && (left <= 0 || (n && readyCount() >= n))) startDraw();
+  if (s.type === 'spy' && st.phase === 'secret' && (left <= 0 || (n && readyCount() && !waitingOn('secret')))) startDraw();
   // Phones send lines as they're drawn; the extra moment lets the last one arrive.
-  if (s.type === 'spy' && st.phase === 'draw' && (now > st.t0 + st.limit + 1500 || (n && doneCount() >= n))) startVote();
+  if (s.type === 'spy' && st.phase === 'draw' && (now > st.t0 + st.limit + 1500 || (n && doneCount() && !waitingOn('draw')))) startVote();
   // Time's up and nobody voted: something held them up, so they get another 30 seconds instead of the answer.
   if (s.type === 'spy' && st.phase === 'vote' && left <= 0 && !alive) net.update('state', { limit: st.limit + 30000 });
-  else if (s.type === 'spy' && st.phase === 'vote' && now > st.t0 + 5000 && (left <= 0 || (n && alive >= n))) reveal();
+  else if (s.type === 'spy' && st.phase === 'vote' && now > st.t0 + 5000 && (left <= 0 || (alive && !waitingOn('vote')))) reveal();
   nextLabel();
   if (s.type === 'relay' && st.phase === 'go') { tickRelay(); if (now > st.t0 + st.limit) finishRelay(); }
   if (s.type === 'list') tickList(now);
@@ -387,6 +387,15 @@ function lastSeconds(s, left) {
   const was = lastSec; lastSec = sec;
   if (sec > 0 && sec <= 5) { sfx.play('tick'); const t = $('timer'); if (t && !$('timerWrap').hidden && !calm) t.animate([{ transform: 'scale(1.7)' }, { transform: 'none' }], { duration: 380, easing: 'ease-out' }); }
   if (!sec && was > 0 && ['tap', 'relay'].includes(s.type)) sfx.play('time');
+}
+// Phones say "still here" every few seconds. A locked phone or a closed page doesn't, so nobody has to wait for it.
+let here = {};
+const awake = (pid) => pid.startsWith('bot-') || net.now() - ((here[pid] || {}).t || 0) < 30000;
+const around = () => { const all = joined(), up = all.filter(([pid]) => awake(pid)); return up.length > 1 ? up : all; };
+// How many people Undercover Elf is still waiting for.
+function waitingOn(ph) {
+  const k = cur().key, d = draws[k] || {}, a = ans[k] || {};
+  return around().filter(([pid]) => (ph === 'secret' ? !(d[pid] || {}).ready : ph === 'draw' ? !(d[pid] || {}).done : !a[pid])).length;
 }
 const readyCount = () => Object.entries(draws[cur().key] || {}).filter(([pid, v]) => v && v.ready && players[pid]).length;
 const doneCount = () => Object.entries(draws[cur().key] || {}).filter(([pid, v]) => v && v.done && players[pid]).length;
@@ -629,9 +638,10 @@ const shouting = () => performance.now() < shout.until;
 
 /* ---------- spy: everyone's drawing on its own card, as large as the screen allows ---------- */
 const paper = (pid) => drawingSVG(linesOf((draws[cur().key] || {})[pid]));
+const artists = () => drewIn(joined(), draws[cur().key], elvesOf(st));
 function gallery() {
   const box = $('gallery'); if (!box) return;
-  box.innerHTML = joined().map(([pid, p], i) => `<figure data-p="${esc(pid)}" style="--d:${(-(i * .37) % 3).toFixed(2)}s"><div class="card" data-d="${esc(pid)}"></div><figcaption>${av(p)} ${esc(p.name)}</figcaption></figure>`).join('');
+  box.innerHTML = artists().map(([pid, p], i) => `<figure data-p="${esc(pid)}" style="--d:${(-(i * .37) % 3).toFixed(2)}s"><div class="card" data-d="${esc(pid)}"></div><figcaption>${av(p)} ${esc(p.name)}</figcaption></figure>`).join('');
   fitGallery(); fillCards();
 }
 function fitGallery() {
@@ -664,7 +674,7 @@ function live(s) {
   }
   if (s.type === 'menu') { const sig = games.map(progress).join(); if (sig !== menuSig) { menuSig = sig; drawMenu(); } }
   if (s.type === 'list') liveList();
-  if ($('gallery') && [...$('gallery').querySelectorAll('figure')].map((f) => f.dataset.p).join() !== joined().map(([pid]) => pid).join()) gallery(); // someone came or went during the vote
+  if ($('gallery') && [...$('gallery').querySelectorAll('figure')].map((f) => f.dataset.p).join() !== artists().map(([pid]) => pid).join()) gallery(); // someone came or went during the vote
   const ic = $('inCount');
   if (ic && s.type !== 'list') {
     const had = ic.textContent; ic.textContent = s.type === 'spy' && st.phase === 'secret' ? readyCount() : s.type === 'spy' && st.phase === 'draw' ? doneCount() : Object.keys(good(s.key)).length;
@@ -1092,6 +1102,7 @@ setInterval(() => {
   el.hidden = !behind.length; if (behind.length) el.textContent = `Please refresh your phone: ${behind.slice(0, 6).join(', ')}${behind.length > 6 ? ` and ${behind.length - 6} more` : ''}`;
 }, 2000);
 net.on('state', (v) => { arrived.add('state'); st = v; schedule(); });
+net.on('draw/here', (v) => { here = v || {}; });
 net.on('players', (v) => { arrived.add('players'); players = tag(v || {}); schedule(); });
 watchFaces(net, () => schedule());
 net.on('points', (v) => { arrived.add('points'); points = v || {}; schedule(); });

@@ -30,3 +30,6 @@
 - The database rules are in `play/database.rules.json`. They're published in the Firebase console with the host's email in place of HOST_EMAIL; keep that email out of this repo.
 
 - The look before the redesign is kept on the branch `game-night-before-redesign`.
+
+## Keepsakes
+`play/memories.html` makes Instagram pictures for every player (selfie and score, drawings, “most likely” titles, best answers, everyone together). Each phone draws its own from what’s saved in the game’s database, so the page only works until that’s cleared. The pictures are never uploaded.
