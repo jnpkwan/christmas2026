@@ -17,11 +17,12 @@ export function story(pid, d) {
   const steps = buildSteps(), rk = ranking(d.players, d.points), row = rk.find((r) => r.pid === pid); if (!row) return null;
   const pts = (k) => +(d.points[k] || {})[pid] || 0;
   const valid = (k) => { const end = (d.meta[k] || {}).end, o = {}; Object.entries(d.ans[k] || {}).forEach(([p, v]) => { if (d.players[p] && v && v.c && !(end && v.t > end)) o[p] = v; }); return o; };
-  const only = [], voted = [], elf = [], drawn = []; let whacks = 0, tapped = 0, picked = 0, caught = 0, away = 0;
+  const only = [], voted = [], elf = [], drawn = []; let answered = 0, whacks = 0, tapped = 0, picked = 0, caught = 0, away = 0;
   const race = [];
   steps.forEach((s) => {
     const k = s.key, m = d.meta[k] || {}, A = ['cat', 'mlt', 'spy'].includes(s.type) ? valid(k) : {};
     if (s.type === 'cat' && A[pid]) {
+      answered++;
       const g = catGroups(A, m.letter || s.letter, d.catfix[k]).find((q) => q.items.some((i) => i.pid === pid));
       if (g && g.status === 'u') only.push({ text: String(A[pid].c).trim(), letter: m.letter || s.letter, about: s.prompt });
     }
@@ -43,7 +44,7 @@ export function story(pid, d) {
   const ls = (d.meta.list || {}).ls || {}, lists = (ls.got || {})[pid] || 0, stood = (ls.win || []).includes(pid);
   race.sort((a, b) => a.i - b.i);
   const say = {
-    cat: only.length ? `${some(only.length, 'answer')} nobody else had` : 'Great minds think alike',
+    cat: only.length ? `${some(only.length, 'answer')} nobody else had` : answered ? 'Great minds think alike' : '',
     tap: tapped ? `Whacked ${some(whacks, 'Santa')}` : '',
     mlt: picked ? `Agreed with the family ${times(picked)}` : '',
     list: stood ? ((ls.win || []).length > 1 ? 'One of the last ones standing' : 'Last one standing') : lists ? `Got ${some(lists, 'list')} right` : '',
@@ -68,7 +69,7 @@ const text = (x, t, l, y, color, align = 'left') => { x.fillStyle = color; x.tex
 function face(x, d, pid, cx, cy, r, ring) {
   x.save(); x.beginPath(); x.arc(cx, cy, r, 0, 7); x.closePath(); x.clip();
   const img = d.faces[pid], p = d.players[pid] || {};
-  if (img) x.drawImage(img, cx - r, cy - r, r * 2, r * 2);
+  if (img) { const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height, q = Math.min(iw, ih); x.drawImage(img, (iw - q) / 2, (ih - q) / 2, q, q, cx - r, cy - r, r * 2, r * 2); }
   else {
     const a = String(p.av || '🎄'), letter = /^[\p{L}\p{N}]/u.test(a);
     x.fillStyle = letter ? TINTS[[...String(pid)].reduce((n, c) => n + c.charCodeAt(0), 0) % TINTS.length] : '#EBDCCB'; x.fillRect(cx - r, cy - r, r * 2, r * 2);
@@ -96,12 +97,12 @@ function cover(x, s, d, up) {
   let size = fit(x, s.name, W - M * 2, 190), L = [s.name];
   if (size < 110 && /\s/.test(s.name)) { const b = block(x, s.name, W - M * 2, 240, 150, 60, .98); size = b.s; L = b.L; font(x, size); }
   const top = 862 + (220 - L.length * size * .98) / 2; L.forEach((l, i) => text(x, l, cx, top + size * (.8 + i * .98), CREAM, 'center'));
-  font(x, 50, TEXT, 600); text(x, `${s.place <= 10 ? `${s.shared ? 'Tied for ' : ''}${nth(s.place)} of ${s.of}, with ` : ''}${some(s.score, 'point')}`, cx, 1156, GOLD, 'center');
+  font(x, 50, TEXT, 600); text(x, `${s.place <= 3 ? `${s.shared ? 'Tied for ' : ''}${nth(s.place)} place, with ` : ''}${some(s.score, 'point')}`, cx, 1156, GOLD, 'center');
   font(x, 34, TEXT, 500); text(x, 'Family game night, Christmas Eve 2026', cx, H - M + 8, '#EACFC4', 'center');
 }
 function scores(x, s) {
   const big = fmt(s.score), size = fit(x, big, W - M * 2, 270); text(x, big, M - size * .04, M + size * .74, CREAM);
-  font(x, 50, TEXT, 600); text(x, s.place <= 10 ? `points, ${s.shared ? 'tied for ' : ''}${nth(s.place)} of ${s.of}` : 'points', M, M + size * .74 + 104, GOLD);
+  font(x, 50, TEXT, 600); text(x, s.place <= 3 ? `points, ${s.shared ? 'tied for ' : ''}${nth(s.place)} place` : 'points', M, M + size * .74 + 104, GOLD);
   const top = 508, step = Math.min(132, (H - 190 - top) / s.games.length);
   s.games.forEach((g, i) => {
     const y = top + i * step; x.fillStyle = 'rgba(255,248,236,.24)'; x.fillRect(M, y - 48, W - M * 2, 2);
@@ -162,11 +163,11 @@ function elfCard(x, s, d, e) {
 function tree(x, s, d) {
   const L = s.rk, n = L.length; let r = 1; while ((r + 1) * (r + 2) / 2 <= n) r++;
   const rows = Array.from({ length: r }, (_, i) => i + 1); let over = n - r * (r + 1) / 2; for (let i = Math.max(0, r - 1 - over % r); over > 0; i = (i + 1) % r) { if (i || r < 2) { rows[i]++; over--; } } rows.sort((a, b) => a - b);
-  const widest = Math.max(...rows), top = 185, bottom = H - 290, dy = Math.min(230, (bottom - top) / rows.length), dx = Math.min(210, (W - 90) / widest), rad = Math.min(dx * .41, dy * .36, 88);
+  const widest = Math.max(...rows), top = 185, bottom = H - 290, dy = Math.min(230, (bottom - top) / rows.length), dx = Math.min(210, (W - 90) / widest), rad = Math.min(dx * .41, (dy - 46) / 2, 88);
   star(x, W / 2, top - 82, 36, GOLD);
   let i = 0; rows.forEach((c, q) => { for (let k = 0; k < c; k++, i++) {
     const cx = W / 2 + (k - (c - 1) / 2) * dx, cy = top + q * dy + rad * .5, p = L[i]; face(x, d, p.pid, cx, cy, rad, Math.max(5, rad * .07));
-    font(x, Math.min(25, dx * .17), TEXT, 600); text(x, clip(x, p.p.name, dx - 8), cx, cy + rad + 32, p.pid === s.pid ? GOLD : CREAM, 'center');
+    font(x, Math.min(25, dx * .17), TEXT, 600); text(x, clip(x, p.p.name, dx - 8), cx, cy + rad + 30, p.pid === s.pid ? GOLD : CREAM, 'center');
   } });
   font(x, 118); text(x, 'Our family tree', W / 2, H - 178, CREAM, 'center');
   font(x, 34, TEXT, 500); const w = L.filter((p) => p.place === 1).map((p) => p.p.name); fit(x, `Christmas Eve 2026. Champion: ${w.join(' and ')}`, W - M * 2, 34, TEXT, 500); text(x, `Christmas Eve 2026. Champion: ${w.join(' and ')}`, W / 2, H - M + 8, '#FFE9E2', 'center');
@@ -175,7 +176,9 @@ function tree(x, s, d) {
 // Everything this player has. getDraw(key) -> everyone's drawings of that round.
 export async function cardsFor(pid, d, getDraw) {
   const s = story(pid, d); if (!s) return null;
-  const inked = (q) => linesOf(q).filter((l) => !l.rub).length;
+  // Is there anything on the paper? Drawings that were rubbed out, or are only a stray dot, stay out.
+  const tiny = document.createElement('canvas'); tiny.width = tiny.height = 100; const tx = tiny.getContext('2d', { willReadFrequently: true });
+  const inked = (q) => { const L = linesOf(q); if (!L.some((l) => !l.rub)) return false; tx.clearRect(0, 0, 100, 100); sketch(tx, L, 0, 0, 100, CREAM, 1); const px = tx.getImageData(0, 0, 100, 100).data; let n = 0; for (let i = 0; i < px.length; i += 4) if (px[i + 3] > 200 && px[i] < 130) n++; return n > 25; };
   const D = {}; await Promise.all(s.drawn.map(async (r) => { D[r.key] = (await getDraw(r.key, s.elf.some((e) => e.key === r.key) ? '' : pid)) || {}; }));
   s.art = s.drawn.filter((r) => inked(D[r.key][pid])).map((r) => Object.assign({ lines: linesOf(D[r.key][pid]) }, r));
   s.elf.forEach((e) => { e.art = s.rk.filter((r) => inked(D[e.key][r.pid])).map((r) => ({ pid: r.pid, lines: linesOf(D[e.key][r.pid]), at: r.p.at || 0 })).sort((a, b) => a.at - b.at); });
