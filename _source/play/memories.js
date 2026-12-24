@@ -68,9 +68,29 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('button'); if (!b || b.disabled) return;
   if (b.dataset.p) return open(b.dataset.p);
   if (b.id === 'other') return choose();
+  if (b.id === 'stay') return start();
   if (b.id === 'all') return send(files);
   if (b.dataset.one) return send([files[+b.dataset.one]]);
   if ('tall' in b.dataset) { tall = !!b.dataset.tall; document.querySelectorAll('[data-tall]').forEach((q) => q.classList.toggle('on', q === b)); paint(++turn); }
 });
-const slow = setTimeout(() => { const w = document.querySelector('.wait'); if (w && !d) w.textContent = 'Still loading. Check your connection…'; }, 9000);
-load().then(() => { clearTimeout(slow); const p = new URLSearchParams(location.search).get('p') || mine(); if (d.players[p] && d.players[p].name) open(p); else choose(); });
+
+/* ---------- out of Messenger ---------- */
+// Messenger, Facebook and Instagram open links in a browser of their own, where pictures don't save. Hand the page to the real one.
+const UA = navigator.userAgent, inApp = /FBAN|FBAV|FB_IAB|FBIOS|Instagram/.test(UA), android = /Android/.test(UA);
+function outside() {
+  const u = new URL(location.href), p = u.searchParams.get('p') || mine(); if (p) u.searchParams.set('p', p); u.hash = ''; // so their own pictures open there
+  const bare = u.href.replace(/^https?:\/\//, ''), how = u.protocol.slice(0, -1);
+  return android ? `intent://${bare}#Intent;scheme=${how};action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end` : `x-safari-${how}://${bare}`;
+}
+function leave() {
+  const to = outside(), name = android ? 'your browser' : 'Safari';
+  $('app').innerHTML = `<div class="out"><h1>Open this in ${name}</h1><p class="lead">Your pictures won’t save properly inside this app.</p><a class="go" href="${esc(to)}">Open in ${name}</a><p class="lead">Nothing happened? Tap the ••• menu on this screen, then choose to open it in your browser.</p><button id="stay">Stay here</button></div>`;
+  let tried = false; try { tried = !!sessionStorage.getItem('keep-out'); sessionStorage.setItem('keep-out', '1'); } catch { /* try anyway */ }
+  if (!tried) setTimeout(() => { location.href = to; }, 250); // once by itself, then it's their tap
+}
+function start() {
+  $('app').innerHTML = '<p class="wait">Getting your pictures…</p>';
+  const slow = setTimeout(() => { const w = document.querySelector('.wait'); if (w && !d) w.textContent = 'Still loading. Check your connection…'; }, 9000);
+  load().then(() => { clearTimeout(slow); const p = new URLSearchParams(location.search).get('p') || mine(); if (d.players[p] && d.players[p].name) open(p); else choose(); });
+}
+if (inApp) leave(); else start();
