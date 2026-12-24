@@ -5,6 +5,7 @@ export const NAMES = { cat: 'No Two Snowflakes', tap: 'Santa Smash', relay: 'Das
 export const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 // The whole night as a list of steps. Projector and phones build the same list.
 export function buildSteps() {
+  // Games appear on the menu in this order.
   const s = [{ type: 'lobby' }, { type: 'menu', key: 'menu' }, { type: 'board', key: 'b-now', title: 'So far' }];
   const C = G.categories;
   if (C && C.prompts && C.prompts.length) {
@@ -16,18 +17,18 @@ export function buildSteps() {
   s.push({ type: 'intro', key: 'i-tap', title: NAMES.tap, emoji: '🎅', line: 'Whack the Santas on your phone. The more you whack, the faster your avatar runs! Three races: easy, medium, hard.' });
   V.forEach((v, i) => s.push({ type: 'tap', key: `tap${i + 1}`, n: i + 1, of: V.length, level: v }));
   s.push({ type: 'board', key: 'b1', title: `After ${NAMES.tap}` });
-  s.push({ type: 'intro', key: 'i-rel', title: NAMES.relay, emoji: '🛷', line: 'Teams! One sleigh each, and only one of you can move it at a time. When your phone says GO, finish your challenge to pass the baton. Three races: easy, medium, hard.' });
-  const Q = G.relay.levels; Q.forEach((v, i) => s.push({ type: 'relay', key: `relay${i + 1}`, n: i + 1, of: Q.length, level: v }));
-  s.push({ type: 'board', key: 'b4', title: `After ${NAMES.relay}` });
   s.push({ type: 'intro', key: 'i-mlt', title: NAMES.mlt, emoji: '😇', line: 'Tap a name on your phone. If you pick the same person as most people, you get points!' });
   G.mostLikely.prompts.forEach((p, i) => s.push({ type: 'mlt', key: `m${i}`, prompt: p, n: i + 1, of: G.mostLikely.prompts.length }));
   s.push({ type: 'board', key: 'b2', title: 'After Naughty or Nice' });
-  s.push({ type: 'intro', key: 'i-spy', title: NAMES.spy, emoji: '🧝', line: 'Everyone draws the same word, except the undercover elf, who has a different one. Find the elf. If it’s you, don’t get caught!' });
-  for (let i = 0; i < G.spy.rounds; i++) s.push({ type: 'spy', key: `s${i}`, n: i + 1, of: G.spy.rounds });
-  s.push({ type: 'board', key: 'b3', title: `After ${NAMES.spy}` });
   s.push({ type: 'intro', key: 'i-list', title: NAMES.list, emoji: '📜', line: 'Memorize the pictures on the big screen, then tap them in order on your phone. Miss one and you’re out! The list keeps growing until one of you is left.' });
   s.push({ type: 'list', key: 'list', label: 'Lists', n: 1, of: 1 });
   s.push({ type: 'board', key: 'b5', title: `After ${NAMES.list}` });
+  s.push({ type: 'intro', key: 'i-spy', title: NAMES.spy, emoji: '🧝', line: 'Everyone draws the same word, except the undercover elf, who has a different one. Find the elf. If it’s you, don’t get caught!' });
+  for (let i = 0; i < G.spy.rounds; i++) s.push({ type: 'spy', key: `s${i}`, n: i + 1, of: G.spy.rounds });
+  s.push({ type: 'board', key: 'b3', title: `After ${NAMES.spy}` });
+  s.push({ type: 'intro', key: 'i-rel', title: NAMES.relay, emoji: '🛷', line: 'Teams! One sleigh each, and only one of you can move it at a time. When your phone says GO, finish your challenge to pass the baton. Three races: easy, medium, hard.' });
+  const Q = G.relay.levels; Q.forEach((v, i) => s.push({ type: 'relay', key: `relay${i + 1}`, n: i + 1, of: Q.length, level: v }));
+  s.push({ type: 'board', key: 'b4', title: `After ${NAMES.relay}` });
   s.push({ type: 'tap', key: 'tie', tie: true, n: 1, of: 1, level: V[V.length - 1] }); // only when first place is tied
   s.push({ type: 'final', key: 'final' });
   // Each intro starts a game; everything up to its leaderboard belongs to it.

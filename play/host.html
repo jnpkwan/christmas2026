@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#5C1520">
 <title>Game Night · Big Screen</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=343bb1a53f">
+<link rel="stylesheet" href="theme.css?v=f62b01d5cf">
 <style>
 /* The projector. One thing to look at per screen, big enough for the back of the room.
    Color and type live in theme.css. A thin dock at the bottom is for the host. */
@@ -327,9 +327,9 @@ body[data-theme=mlt] .bar-ctl{background:rgba(255,253,248,.72);color:#4B2A25}bod
 .unmask .big{aspect-ratio:1;animation:pop .6s cubic-bezier(.34,1.56,.64,1)}
 .unmask h1{font-size:clamp(34px,min(4.4vw,8vh),90px)}
 .unmask .stamp{display:inline-block;margin-top:.6em}
-.lst{display:flex;flex-direction:column;align-items:center;text-align:center;overflow:visible}.lst .prompt{white-space:nowrap;max-width:none;padding:0;font-size:clamp(34px,min(4.6vw,8vh),94px)}
-.lbox{min-height:min(34vh,19vw);margin-top:3.4vh;width:100%;display:flex;align-items:center;justify-content:center}.cnt{font-weight:800;letter-spacing:-.05em;font-size:min(34vh,20vw);line-height:1;animation:pop .45s var(--spring)}
-.cards{--w:min(32vh,17vw,calc(88vw/var(--c) - 1.4vw));--g:1.3vw;display:flex;flex-wrap:wrap;gap:var(--g);justify-content:center;max-width:calc(var(--c)*var(--w) + (var(--c) - 1)*var(--g) + 2px)}.look .cards:not(.two){--w:min(42vh,22vw,calc(88vw/var(--c) - 1.4vw))}.look .cards.two{--w:min(25vh,15vw,calc(88vw/var(--c) - 1.4vw))}.look .lbox{min-height:42vh}.cards.two{--w:min(19vh,13vw,calc(88vw/var(--c) - 1.4vw))}
+.lst>*{flex:none}.lst{display:flex;flex-direction:column;align-items:center;text-align:center;overflow:visible}.lst .prompt{white-space:nowrap;max-width:none;padding:0;font-size:clamp(34px,min(4.6vw,8vh),94px)}
+.lbox{flex:none;min-height:min(30vh,19vw);margin-top:3vh;width:100%;display:flex;align-items:center;justify-content:center}.cnt{font-weight:800;letter-spacing:-.05em;font-size:min(34vh,20vw);line-height:1;animation:pop .45s var(--spring)}
+.cards{--W:min(90vw,1600px);--g:min(1.3vw,20px);--fit:calc((var(--W) - (var(--c) - 1)*var(--g))/var(--c) - 1px);--w:min(30vh,17vw,var(--fit));display:flex;flex:none;gap:var(--g);justify-content:center}.cards.two{--w:min(17.5vh,13vw,var(--fit));flex-wrap:wrap;width:calc(var(--c)*var(--w) + (var(--c) - 1)*var(--g) + 1px)}.look .cards{--w:min(40vh,22vw,var(--fit))}.look .cards.two{--w:min(24vh,15vw,var(--fit))}.look .lbox{min-height:40vh}
 .pc{flex:none;width:var(--w);height:var(--w);perspective:900px;opacity:0;transform:scale(.4)}.pc.in{opacity:1;transform:none;transition:transform .45s var(--spring),opacity .15s}.pc>div{position:relative;width:100%;height:100%;transform-style:preserve-3d;transform:rotateY(180deg);transition:transform .5s cubic-bezier(.3,1.2,.4,1)}.pc.up>div{transform:none}
 .pc b,.pc span{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center;border-radius:18%;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:var(--shadow)}
 .pc span{background:#FFFDF8}.pc span svg{width:74%;height:74%}.pc b{transform:rotateY(180deg);background:#7C1021;color:#FFD9CF;font-size:calc(var(--w)*.42);letter-spacing:-.04em}
@@ -407,8 +407,8 @@ body[data-theme=mlt] .bar-ctl{background:rgba(255,253,248,.72);color:#4B2A25}bod
   <button id="next" type="button" title="Next (→ or Space)">Next ›</button>
 </div>
 <div id="gate" hidden><div><h1>Game night</h1><p>Sign in as the host to run the big screen.</p><button id="signin" type="button">Sign in with Google</button><p id="gateMsg"></p></div></div>
-<script src="content.js?v=343bb1a53f"></script>
-<script src="config.js?v=343bb1a53f"></script>
-<script src="js/host.js?v=343bb1a53f"></script>
+<script src="content.js?v=f62b01d5cf"></script>
+<script src="config.js?v=f62b01d5cf"></script>
+<script src="js/host.js?v=f62b01d5cf"></script>
 </body>
 </html>
