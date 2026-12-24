@@ -217,3 +217,6 @@ window.GAME = {
   // Only for pretend players. Everyone else takes a selfie.
   avatars: ['🦊', '🐼', '🐸', '🐵', '🦁', '🐯', '🐰', '🐻', '🐨', '🐷', '🐙', '🦄', '🐧', '🦉', '🦖', '🐳', '🦋', '🐝', '🐢', '🐬', '🐮', '🐞', '🐱', '🐶', '🐔', '🦀', '🍣', '🍙', '🍡', '🍓', '🍤', '🎅', '🤶', '🤖', '👻', '🚀']
 };
+
+// Restarted every phone: 25 Dec, 12:47 AM
+window.RESTART = 1;
