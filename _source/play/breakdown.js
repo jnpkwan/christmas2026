@@ -15,7 +15,6 @@ export function breakdown(pid, d) {
       .map((r) => { const s = d.steps[r.n], pts = got(r.key); return { name: s.level ? s.level.name : s.label ? s.label : `Round ${s.n}`, about: s.prompt ? `${s.letter ? `${s.letter}: ` : ''}${s.prompt}` : '', pts, why: live(r.key) ? '' : why(pid, s, pts, d) }; });
     if (rounds.length) games.push({ id: g.id, title: g.title, emoji: g.emoji, rounds, total: rounds.reduce((n, r) => n + r.pts, 0) });
   });
-  if (got('tie')) games.push({ id: 'tie', title: 'Tiebreaker', emoji: '⚡', total: got('tie'), rounds: [{ name: 'Tiebreaker', about: '', pts: got('tie'), why: 'Won the tiebreaker' }] });
   seen.add('tie');
   const rest = Object.keys(d.points).filter((k) => !seen.has(k)).reduce((n, k) => n + got(k), 0);
   if (rest) games.push({ id: 'rest', title: 'Earlier rounds', emoji: '🎲', total: rest, rounds: [{ name: 'Earlier rounds', about: '', pts: rest, why: '' }] });

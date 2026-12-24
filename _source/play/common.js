@@ -29,7 +29,7 @@ export function buildSteps() {
   s.push({ type: 'intro', key: 'i-rel', title: NAMES.relay, emoji: '🛷', line: 'Teams! One sleigh each, and only one of you can move it at a time. When your phone says GO, finish your challenge to pass the baton. Three races: easy, medium, hard.' });
   const Q = G.relay.levels; Q.forEach((v, i) => s.push({ type: 'relay', key: `relay${i + 1}`, n: i + 1, of: Q.length, level: v }));
   s.push({ type: 'board', key: 'b4', title: `After ${NAMES.relay}` });
-  s.push({ type: 'tap', key: 'tie', tie: true, n: 1, of: 1, level: V[V.length - 1] }); // only when first place is tied
+  s.push({ type: 'tap', key: 'tie', tie: true, n: 1, of: 1, level: V[V.length - 1] }); // only when first, second or third place is tied
   s.push({ type: 'final', key: 'final' });
   // Each intro starts a game; everything up to its leaderboard belongs to it.
   let g = null;
@@ -51,19 +51,29 @@ export function holdLeft(s, st, now) {
 // Points: sum each player's points across every round.
 export function totals(points) {
   const tot = {};
-  Object.values(points || {}).forEach((byPid) => Object.entries(byPid || {}).forEach(([pid, v]) => { tot[pid] = (tot[pid] || 0) + (+v || 0); }));
+  // Tiebreakers only decide who's ahead. They never add points.
+  Object.entries(points || {}).filter(([k]) => k !== 'tie').forEach(([, byPid]) => Object.entries(byPid || {}).forEach(([pid, v]) => { tot[pid] = (tot[pid] || 0) + (+v || 0); }));
   return tot;
 }
 // Everyone in order, best first. Equal scores share a place.
 export function ranking(players, points) {
-  const tot = totals(points);
-  const rows = Object.entries(players || {}).filter(([, p]) => p && p.name).map(([pid, p]) => ({ pid, p, score: tot[pid] || 0 }))
-    .sort((a, b) => b.score - a.score || (a.p.at || 0) - (b.p.at || 0));
-  rows.forEach((r, i) => { r.place = i && rows[i - 1].score === r.score ? rows[i - 1].place : i + 1; });
+  const tot = totals(points), tb = (points && points.tie) || {};
+  const rows = Object.entries(players || {}).filter(([, p]) => p && p.name).map(([pid, p]) => ({ pid, p, score: tot[pid] || 0, tb: +tb[pid] || 0 }))
+    .sort((a, b) => b.score - a.score || b.tb - a.tb || (a.p.at || 0) - (b.p.at || 0));
+  rows.forEach((r, i) => { r.place = i && rows[i - 1].score === r.score && rows[i - 1].tb === r.tb ? rows[i - 1].place : i + 1; });
   return rows;
 }
 // Everyone sharing first place, once there are points.
-export const leaders = (players, points) => ranking(players, points).filter((r) => r.place === 1 && r.score);
+// The next tie that a prize depends on: third place first, so the winner stays a surprise. ok = places the host let people share.
+export function openTie(players, points, ok = {}) {
+  const rk = ranking(players, points);
+  for (const place of [3, 2, 1]) { const g = rk.filter((r) => r.score && r.place === place); if (g.length > 1 && !ok[`p${place}`]) return { place, pids: g.map((r) => r.pid) }; }
+  return null;
+}
+// n people sharing a place split what those places are worth.
+export function prize(place, n) { const p = G.prizes.places, sum = p.slice(place - 1, place - 1 + n).reduce((a, b) => a + b, 0); return Math.floor(sum / Math.max(1, n)); }
+export const money = (v) => `${G.prizes.sign}${fmt(v)}`;
+export const NTH = ['', 'first', 'second', 'third'];
 export const themeOf = (s) => (s.tie ? 'tap' : (s.type !== 'board' && s.game) || 'home');
 // Keep the screen on during the game (browsers want a tap first, and drop it when the tab is hidden).
 export function keepAwake() {

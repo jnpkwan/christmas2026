@@ -44,6 +44,9 @@ window.GAME = {
   },
 
   // Whack-a-Santa on the phone, a race on the big screen.
+  // What first, second and third win. People who share a place split the prizes for the places they take up.
+  prizes: { sign: '₱', places: [1500, 1000, 500] },
+
   tapRace: {
     seconds: 30, points: 1000,
     penalty: 2,         // whacks lost for hitting a Santa with no hat

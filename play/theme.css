@@ -20,7 +20,7 @@ html{background:#561120;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{isolation:isolate;color:var(--cream);background-color:var(--dark);font-family:var(--sans);-webkit-font-smoothing:antialiased}
 body::before{content:"";position:fixed;top:0;right:0;bottom:0;left:0;z-index:-2;pointer-events:none;background:radial-gradient(130% 95% at 50% -12%,var(--lift),var(--dark) 72%)}
 /* A player's face: a selfie in a circle, or their emoji. */
-.av{font-style:normal}.ini{display:inline-block;width:1.88em;height:1.88em;margin:0 .1em;border-radius:50%;font:700 .64em/1.88 var(--sans);letter-spacing:0;text-align:center;text-decoration:none;color:#fff;vertical-align:.02em;box-shadow:0 0 0 .08em #FFF8EC}.av img{display:inline-block;margin:0 .07em;width:1.2em;height:1.2em;border-radius:50%;object-fit:cover;vertical-align:-.26em;background:#EBDCCB;box-shadow:0 0 0 .05em #FFF8EC}
+.av{font-style:normal}.ini{display:inline-block;width:1.88em;height:1.88em;margin:0 .1em;border-radius:50%;font:700 .64em/1.88 var(--sans);letter-spacing:0;text-align:center;text-decoration:none;color:#fff;vertical-align:.17em;box-shadow:0 0 0 .08em #FFF8EC}.av img{display:inline-block;margin:0 .07em;width:1.2em;height:1.2em;border-radius:50%;object-fit:cover;vertical-align:-.26em;background:#EBDCCB;box-shadow:0 0 0 .05em #FFF8EC}
 .offline{position:fixed;top:0;left:0;right:0;z-index:20;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;text-align:center;font-weight:700;font-size:18px;color:#2A1714;background:#F6CB77}
 .stale{position:fixed;top:0;right:0;bottom:0;left:0;z-index:30;display:grid;place-items:center;text-align:center;padding:24px;background:#561120;color:#FFF8EC}
 .stale p{margin-top:10px;font-size:22px}

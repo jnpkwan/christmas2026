@@ -6,7 +6,7 @@ import { santa, flyingHat } from './santa.js';
 import { makePanel } from './breakdown.js';
 import { makePad, linesOf, drawingSVG, readPiece, PAGE } from './draw.js';
 import { PICS } from './list.js';
-import { G, esc, buildSteps, holdLeft, elvesOf, introLine, votedFor, ranking, themeOf, teamOf, packLeg, legDone, fmt, keepAwake, watchConnection } from './common.js';
+import { G, esc, buildSteps, holdLeft, prize, money, NTH, elvesOf, introLine, votedFor, ranking, themeOf, teamOf, packLeg, legDone, fmt, keepAwake, watchConnection } from './common.js';
 import { av, tag, watchFaces, saveFace, dropFace, hasFace, shrink, initial } from './faces.js';
 
 const $ = (id) => document.getElementById(id);
@@ -234,13 +234,15 @@ function build(s) {
   else if (drum()) body = waiting('<span class="drum">🥁</span>', 'Watch the big screen');
   else if (s.type === 'final') {
     const r = mine(), w = ranking(players, points)[0], tied = w ? ranking(players, points).filter((q) => q.place === 1).length - 1 : 0;
-    body = r && r.place === 1 && r.score ? waiting('🏆<br>You won!', `${fmt(r.score)} points. Merry Christmas! 🎄`)
+    const share = r ? ranking(players, points).filter((q) => q.place === r.place).length : 1, won = r && r.score && r.place <= 3 ? money(prize(r.place, share)) : '';
+    body = won && r.place > 1 ? waiting(`${['🥈', '🥉'][r.place - 2]}<br>You’re ${NTH[r.place]}!`, `You win ${won}. ${fmt(r.score)} points. Merry Christmas! 🎄`)
+      : r && r.place === 1 && r.score ? waiting('🏆<br>You won!', `You win ${won}. ${fmt(r.score)} points. Merry Christmas! 🎄`)
       : waiting(w && w.score ? `${av(w.p)}<br>${esc(w.p.name)}${tied ? ` and ${tied} more` : ''} won!` : '🎉<br>Game over', r ? `You finished #${r.place} with ${fmt(r.score)} points. Merry Christmas! 🎄` : 'Merry Christmas! 🎄');
     body += mineBtn(r);
   } else if (s.type === 'tap') {
     const v = s.level, out = s.tie && !((st.tied || []).includes(me)), n = v.across * v.across;
     if (out) body = ph === 'done' ? waiting('⚡<br>Tiebreaker over!', 'See who won on the big screen') : waiting('⚡<br>Tiebreaker!', `${(st.tied || []).map((pid) => esc((players[pid] || {}).name || '')).filter(Boolean).join(' vs ')}. Cheer for your favorite!`);
-    else if (ph === 'ready') body = waiting(s.tie ? '⚡<br>You’re tied for first!' : `🎅<br>${esc(v.name)}`, `${s.tie ? 'One last race decides it. ' : ''}${esc(v.rule)}`) .replace('</div><p>', `</div>${v.bare ? `<div class="which"><span>${santa(true)}<b>Whack!</b></span><span class="no">${santa(false)}<b>Don’t!</b></span></div>` : ''}<p>`);
+    else if (ph === 'ready') body = waiting(s.tie ? `⚡<br>You’re tied for ${NTH[st.tp || 1]}!` : `🎅<br>${esc(v.name)}`, `${s.tie ? 'One last race decides it. ' : ''}${esc(v.rule)}`) .replace('</div><p>', `</div>${v.bare ? `<div class="which"><span>${santa(true)}<b>Whack!</b></span><span class="no">${santa(false)}<b>Don’t!</b></span></div>` : ''}<p>`);
     else if (ph === 'go') body = `<div class="whack"><div class="wh"><span id="tapLbl">Get ready…</span><b id="tapN">${taps}</b></div>
       <div class="holes" id="holes" style="--across:${v.across}">${Array.from({ length: n }, (_, i) => `<button class="hole" data-h="${i}" aria-label="Hole ${i + 1}"><span class="santa">${santa(true)}</span></button>`).join('')}</div>${v.bare ? '<p class="hint mid">No hat? Don’t whack!</p>' : ''}</div>`;
     else body = waiting(`${av(myself)}<br>${taps} point${taps === 1 ? '' : 's'} in the race!`, myPts && !s.tie ? `+${fmt(myPts)} to your score. See who won on the big screen` : 'See who won on the big screen');
