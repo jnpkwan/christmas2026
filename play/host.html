@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#5C1520">
 <title>Game Night · Big Screen</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=c67853a735">
+<link rel="stylesheet" href="theme.css?v=ecd0578641">
 <style>
 /* The projector. One thing to look at per screen, big enough for the back of the room.
    Color and type live in theme.css. A thin dock at the bottom is for the host. */
@@ -28,7 +28,7 @@ h1{font-size:clamp(40px,5.4vw,110px)}
 .bar-ctl button,.bar-ctl select{font:600 15px/1 var(--sans);letter-spacing:-.01em;color:#FFF8EC;background:rgba(255,248,236,.12);border:0;border-radius:19px;height:38px;padding:0 16px;cursor:pointer;-webkit-appearance:none;appearance:none}
 .bar-ctl button:hover,.bar-ctl select:hover{background:rgba(255,248,236,.2)}.bar-ctl :focus-visible{outline:3px solid #F6CB77;outline-offset:2px}
 .bar-ctl select{max-width:240px}
-.bar-ctl #next{margin-left:auto;background:#FFF8EC;color:#2A1714;font-weight:700;padding:0 26px;font-size:17px}.bar-ctl #next:hover{background:#fff}
+.bar-ctl #next{margin-left:auto;background:#FFF8EC;color:#2A1714;font-weight:700;padding:0 26px;font-size:17px}.bar-ctl #next:hover{background:#fff}.bar-ctl #next.ask{background:#D8203A!important;color:#fff!important}
 .bar-ctl #where{color:#E9DCCB;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-left:6px}
 .bar-ctl #mode{color:#F6CB77;font-weight:700}
 .bar-ctl .gap{flex:1}
@@ -422,8 +422,8 @@ body[data-theme=mlt] .bar-ctl{background:rgba(255,253,248,.72);color:#4B2A25}bod
   <button id="next" type="button" title="Next (→ or Space)">Next ›</button>
 </div>
 <div id="gate" hidden><div><h1>Game night</h1><p>Sign in as the host to run the big screen.</p><button id="signin" type="button">Sign in with Google</button><p id="gateMsg"></p></div></div>
-<script src="content.js?v=c67853a735"></script>
-<script src="config.js?v=c67853a735"></script>
-<script src="js/host.js?v=c67853a735"></script>
+<script src="content.js?v=ecd0578641"></script>
+<script src="config.js?v=ecd0578641"></script>
+<script src="js/host.js?v=ecd0578641"></script>
 </body>
 </html>

@@ -188,10 +188,27 @@ function drawElves() {
 const words = () => { const w = G.spy.words[st.pair] || ['?', '?']; return st.flip ? { all: w[1], spy: w[0] } : { all: w[0], spy: w[1] }; };
 const newRun = () => 'r' + Date.now().toString(36);
 
+// Undercover Elf moves on by itself when everyone's done, so a Next meant for the old screen can land on the new one
+// and skip the vote. Next does nothing for a moment after each change, and cutting people off takes a second press.
+let nextAsk = null; // { id, at, text } = the question on the Next button
+const askedNext = () => (nextAsk && nextAsk.id === `${st.at}|${st.phase}` && Date.now() - nextAsk.at < 5000 ? nextAsk : null);
+function tooSoon(s, ph, now) {
+  if (s.type !== 'spy' || !['secret', 'draw', 'vote'].includes(ph)) return false;
+  const zoom = document.querySelector('.zoom'); if (zoom) { zoom.remove(); return true; }
+  if (now - st.t0 < 3000) return true;
+  if (ph === 'secret') return false;
+  const n = joined().length, left = n - (ph === 'draw' ? doneCount() : Object.keys(good(s.key)).length);
+  if (left <= 0) return false;
+  const a = askedNext(); if (a) return Date.now() - a.at < 500;
+  nextAsk = { id: `${st.at}|${ph}`, at: Date.now(), text: ph === 'draw' ? `${left} still drawing. Stop them?` : `${left} still voting. Unmask now?` };
+  nextLabel(); setTimeout(nextLabel, 5050); return true;
+}
+function nextLabel() { const a = st && askedNext(), t = a ? a.text : 'Next ›', b = $('next'); if (b.textContent !== t) { b.textContent = t; b.classList.toggle('ask', !!a); } }
 function next() {
   if (!ready()) return;
   if (!st) return open(0);
   const s = cur(), ph = st.phase, now = net.now();
+  if (tooSoon(s, ph, now)) return;
   if (s.type === 'tap' && ph === 'ready') return net.update('state', { phase: 'go', t0: now + 3500, limit: (s.tie ? G.tapRace.tieSeconds : G.tapRace.seconds) * 1000 });
   if (s.type === 'tap' && ph === 'go') return finishTap();
   if (s.type === 'relay' && ph === 'teams') return startRelay();
@@ -355,7 +372,10 @@ setInterval(() => {
   if (s.type === 'spy' && st.phase === 'secret' && (left <= 0 || (n && readyCount() >= n))) startDraw();
   // Phones send lines as they're drawn; the extra moment lets the last one arrive.
   if (s.type === 'spy' && st.phase === 'draw' && (now > st.t0 + st.limit + 1500 || (n && doneCount() >= n))) startVote();
-  if (s.type === 'spy' && st.phase === 'vote' && (left <= 0 || (n && alive >= n))) reveal();
+  // Time's up and nobody voted: something held them up, so they get another 30 seconds instead of the answer.
+  if (s.type === 'spy' && st.phase === 'vote' && left <= 0 && !alive) net.update('state', { limit: st.limit + 30000 });
+  else if (s.type === 'spy' && st.phase === 'vote' && now > st.t0 + 5000 && (left <= 0 || (n && alive >= n))) reveal();
+  nextLabel();
   if (s.type === 'relay' && st.phase === 'go') { tickRelay(); if (now > st.t0 + st.limit) finishRelay(); }
   if (s.type === 'list') tickList(now);
   if (bots) botTick(s, now);
