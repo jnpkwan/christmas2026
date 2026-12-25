@@ -129,3 +129,23 @@ dialog.help{width:min(760px,calc(100vw - 24px))}
 @media(prefers-reduced-motion:no-preference){.in .witness .bird{animation:hop .5s .2s backwards}.talking .bird{animation:nod .35s 2}.spin{animation:spin 14s linear infinite}@keyframes hop{from{transform:translateY(110%)}}@keyframes nod{50%{transform:translateY(-7px)}}@keyframes spin{to{transform:rotate(360deg)}}}
 
 .flight .map{max-height:74vh}
+#note{margin:0;border:0;inset:auto auto 24px 50%;overflow:visible;font-size:1.1em}
+.join{display:flex;gap:20px;align-items:center}.qr{width:clamp(170px,15vw,300px);flex:none;border-radius:var(--r)}
+.join>div{display:grid;gap:4px;overflow-wrap:anywhere;min-width:0}.join b{font:700 30px/1.1 Sign,sans-serif}.join .code{font:700 56px/1.1 Sign,sans-serif;letter-spacing:.12em}
+.joined{display:grid;gap:14px}.folk{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.folk li{background:#fff;border-radius:var(--r);padding:8px 14px;display:flex;gap:10px;align-items:center}
+.offline::after{content:'Phones are reconnecting…';position:fixed;right:16px;bottom:16px;background:var(--go);color:#fff;padding:8px 14px;border-radius:var(--r)}
+.gate.crossed{background:none;color:var(--ink);border-color:var(--line);opacity:1}.gate.crossed b{text-decoration:line-through}.gate.crossed i{background:var(--go);color:#fff}
+@media(min-width:1000px){
+  /* nobody is at the laptop, so everything has to fit */
+  dialog.lineup .cards{gap:8px}.lineup #sheet{padding:18px 24px}.lineup #sheet>div{gap:10px}
+  .lineup .cards article{display:grid;grid-template-columns:36% 1fr;grid-template-rows:auto 1fr auto}
+  .lineup .cards .mug{grid-row:1/4;padding:6px 4px 0}.lineup .cards .bird{width:100%;margin-bottom:-4px}
+  .lineup .cards h3{font-size:22px;padding:8px 8px 2px}.lineup .cards p{padding:0 8px 6px;font-size:14px;line-height:1.25}
+  .lineup .cards button{margin:0 8px 8px;padding:6px;min-height:44px;font-size:15px}.lineup .chip{padding:5px 10px}
+  .lineup .cards .gives{display:none}
+  .end .sheet{gap:12px}.way{gap:5px}.way span{line-height:1.25}
+}
+@media(min-width:1700px){.lineup .cards h3{font-size:28px}.lineup .cards p{font-size:19px}.lineup .cards button{font-size:19px}}
+@media(min-width:1000px){.remote .cards button{display:none}.lineup .remote .cards p{font-size:17px;padding-bottom:10px}}
+@media(min-width:1700px){.lineup .remote .cards p{font-size:22px}}

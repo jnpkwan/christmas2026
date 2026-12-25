@@ -3,6 +3,8 @@ import { WORLD } from './world.js';
 import { BIRDS, TRAITS, PIGEON, bird } from './birds.js';
 import { scene } from './scenes.js';
 import { LAND, BORDERS } from './map.js';
+import { canPair, newCode, put, del, listen, stayAwake } from './net.js';
+import { qrcode } from './qr.js';
 import { sfx, music, setMuted, isMuted } from './sound.js';
 
 /* ---------- settings ---------- */
@@ -93,16 +95,17 @@ const pathOf = pts => pts.map((p, i) => `${i && Math.abs(p[0] - pts[i - 1][0]) <
 
 /* ---------- saved on this device ---------- */
 const KEY = 'last-seen-in-v1';
-const fresh = () => ({ level: 'easy', names: '', off: [], solved: 0, turn: 0, k: null });
+const fresh = () => ({ level: 'easy', names: '', off: [], solved: 0, turn: 0, k: null, room: '', order: [], lead: '', last: {} });
 let G = fresh();
 try { G = { ...G, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* private window: play without saving */ }
 if (G.k && ![...G.k.route, G.k.at].every(id => byId[id])) G.k = null;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(G)); } catch { /* same */ } };
 
 let view = 'title', modal = null, talk = null, picks = {}, busy = false;
+let folk = {}, online = false;          // the phones in the room, straight from the database
 
 const crew = () => G.names.split(',').map(s => s.trim()).filter(Boolean);
-const caller = () => { const c = crew(); return c.length ? c[G.turn % c.length] : ''; };
+const caller = () => { if (team().length) return nameOf(G.lead); const c = crew(); return c.length ? c[G.turn % c.length] : ''; };
 const thief = () => BIRDS.find(b => b.id === G.k.thief);
 const here = () => byId[G.k.at];
 
@@ -117,7 +120,7 @@ function newCase() {
   const route = [start.id, ...shuffle((from.length > STOPS ? from : on).filter(p => p !== start)).slice(0, STOPS - 1).map(p => p.id)];
   let best = 0;
   for (let i = 1; i < route.length; i++) best += hoursTo(byId[route[i - 1]], byId[route[i]]);
-  const total = best + STOPS * 2 * ASK + lv.spare;
+  const total = best + STOPS * 2 * ASK + Math.round(lv.spare * (team().length ? .75 : 1));   // phones earn hours back, so they start with fewer
   G.k = {
     thief: pick(BIRDS).id, loot: start.loot || `${pick(BASIC_LOOT)} ${start.city}`, route, idx: 0, at: start.id,
     left: total, total, traits: shuffle([0, 1, 2, 3]), notes: [], marks: [], warrant: null, legs: route.map(() => []), flown: [start.id], result: null,
@@ -153,7 +156,8 @@ function land() {
   const near = next ? cand.filter(p => p.region === next.region).slice(0, lv.near) : [];
   const far = cand.filter(p => !near.includes(p) && (!next || p.region !== next.region));
   k.board = shuffle([...new Set([...must, ...[...near, ...far, ...cand].map(p => p.id)])].slice(0, Math.max(4, must.length)));
-  k.found = 0;
+  k.found = 0; k.crossed = []; k.stops = (k.stops ?? -1) + 1;
+  k.gad = { nav: '', inf: '', quiz: null };
   talk = null;
 }
 
@@ -182,7 +186,7 @@ function ask(i) {
 }
 
 function fly(id) {
-  if (busy) return;
+  if (busy || G.k.crossed.includes(id)) return;
   const k = G.k, a = here(), b = byId[id], h = hoursTo(a, b);
   busy = true; modal = null; talk = null;
   sfx.jet();
@@ -235,7 +239,7 @@ const top = () => {
   const k = G.k, pct = Math.round(k.left / k.total * 100);
   return `<header class="bar"><strong class="brand">Last Seen In…</strong>
     <div class="clock ${pct < 25 ? 'low' : ''}" role="status"><b>${plural(k.left, 'hour')} left</b><span class="track"><span style="width:${pct}%"></span></span></div>
-    <div class="tools">${btn('sound', isMuted() ? 'Sound off' : 'Sound on', 'quiet')}${btn('quit', 'Leave case', 'quiet')}</div></header>`;
+    <div class="tools">${team().length || G.room ? btn('team', 'Team', 'quiet') : ''}${btn('sound', isMuted() ? 'Sound off' : 'Sound on', 'quiet')}${btn('quit', 'Leave case', 'quiet')}</div></header>`;
 };
 
 const SCREENS = {
@@ -248,8 +252,8 @@ const SCREENS = {
     <section class="setup">
       ${G.k && !G.k.result ? `<div class="resume"><p>You left a case open in ${esc(where(here()))}.</p>${btn('resume', 'Pick up the trail', 'go')}</div>` : ''}
       <fieldset><legend>How hard?</legend>${Object.entries(LEVELS).map(([id, l]) => `<label class="opt"><input type="radio" name="level" value="${id}" ${G.level === id ? 'checked' : ''}><span><b>${l.name}</b>${l.note}</span></label>`).join('')}</fieldset>
-      <label class="field"><b>Who is playing?</b><input id="names" value="${esc(G.names)}" placeholder="Names, with commas between" autocomplete="off"><small>Everyone solves it together. Names take turns making the call.</small></label>
-      <div class="row">${btn('start', 'Take a new case', 'go')}${btn('places', `Countries (${pool().length})`)}${btn('help', 'How to play')}</div>
+      ${G.room ? `<div class="joined">${teamPanel(false)}</div>` : `<label class="field"><b>Who is playing?</b><input id="names" value="${esc(G.names)}" placeholder="Names, with commas between" autocomplete="off"><small>Everyone solves it together. Names take turns making the call.</small></label>`}
+      <div class="row">${btn('start', 'Take a new case', 'go')}${btn('places', `Countries (${pool().length})`)}${btn('help', 'How to play')}${G.room ? '' : btn('phones', 'Add phones')}</div>
       ${G.solved ? `<p class="solved">${plural(G.solved, 'case')} closed on this device</p>` : ''}
     </section></main>`,
 
@@ -268,7 +272,7 @@ const SCREENS = {
         <div class="witness ${talk ? 'talking' : ''}">${bird(PIGEON)}<blockquote aria-live="polite">${talk ? `${talk.lines.map(l => `<p>${esc(l)}</p>`).join('')}<cite>${esc(talk.spot.who)}, ${esc(talk.spot.name.toLowerCase())}</cite>` : `<p>${lastLeg ? 'The trail ends here. Search the city.' : 'Who do you want to talk to?'}</p>`}</blockquote></div>
       </section>
       <section class="desk">
-        <h2>${name ? `${esc(name)}, your call` : lastLeg ? 'Search the city' : 'Ask around'}</h2>
+        <h2>${name ? team().length ? `${esc(name)} leads` : `${esc(name)}, your call` : lastLeg ? 'Search the city' : 'Ask around'}</h2>
         <div class="spots">${k.spots.map((s, i) => btn('ask', `<b>${s.name}</b><span>${s.asked ? 'Asked' : plural(ASK, 'hour')}</span>`, s.asked ? 'spot done' : 'spot', `data-i="${i}" ${s.asked && !s.lines ? 'disabled' : ''}`)).join('')}</div>
         <div class="row">${btn('board', 'Fly somewhere', 'go')}${btn('lineup', k.warrant ? `Warrant: ${esc(BIRDS.find(b => b.id === k.warrant).name)}` : 'Line-up')}</div>
         <div class="notes"><h3>Where next</h3>${leg.length ? `<ul>${leg.map(n => `<li>${esc(n.text)}</li>`).join('')}</ul>` : `<p>${lastLeg ? 'Nowhere. They are in this city.' : 'No clues yet.'}</p>`}
@@ -303,13 +307,13 @@ const MODALS = {
     const marks = list.map((d, i) => { const [x, y] = d.xy, [a, b] = project(d.p.lat, d.p.lon); return `<path class="pin" d="M${a} ${b}L${x} ${y}"/><g class="dot num" data-act="fly" data-id="${d.p.id}"><circle cx="${x}" cy="${y}" r="16"/><text x="${x}" y="${y + 6}">${i + 1}</text></g>`; }).join('');
     const clues = k.notes.filter(n => n.kind === 'place' && n.leg === k.idx);
     return `<div class="board"><h2>Departures</h2>${map({ lines, extra: `<circle class="home" cx="${hx}" cy="${hy}" r="8"/>${marks}` })}
-      <div class="gates">${list.map((d, i) => btn('fly', `<i>${i + 1}</i><b>${esc(d.p.city)}</b><span>${d.p.city === d.p.country ? '' : esc(d.p.country)}</span><em>${plural(hoursTo(from, d.p), 'hour')}</em>`, 'gate', `data-id="${d.p.id}"`)).join('')}</div>
+      <div class="gates">${list.map((d, i) => btn('fly', `<i>${k.crossed.includes(d.p.id) ? '×' : i + 1}</i><b>${esc(d.p.city)}</b><span>${d.p.city === d.p.country ? '' : esc(d.p.country)}</span><em>${plural(hoursTo(from, d.p), 'hour')}</em>`, k.crossed.includes(d.p.id) ? 'gate crossed' : 'gate', `data-id="${d.p.id}" ${k.crossed.includes(d.p.id) ? 'disabled' : ''}`)).join('')}</div>
       ${clues.length ? `<ul class="recap">${clues.map(n => `<li>${esc(n.text)}</li>`).join('')}</ul>` : ''}</div>`;
   },
   lineup: () => {
     const k = G.k, about = k.notes.filter(n => n.kind === 'bird');
     const fits = b => TRAITS.every((t, i) => picks[i] == null || b.t[i] === picks[i]);
-    return `<div class="lineup"><h2>${k.cornered ? 'You have them cornered. Who is it?' : 'The Flyaways'}</h2>
+    return `<div class="lineup ${team().length ? 'remote' : ''}"><h2>${k.cornered ? 'You have them cornered. Who is it?' : 'The Flyaways'}</h2>
       <p>${k.cornered ? 'Name the right bird, or they walk free.' : 'Tap what the witnesses noticed. Then put a name on the warrant. You can change it until you find them.'}</p>
       ${about.length ? `<ul class="recap">${about.map(n => `<li>${esc(n.text)}</li>`).join('')}</ul>` : ''}
       <div class="traits">${TRAITS.map((t, i) => `<div role="group" aria-label="${esc(t.label)}"><b>${esc(t.label)}</b>${t.values.map((v, j) => btn('trait', v, 'chip', `data-t="${i}" data-v="${j}" aria-pressed="${picks[i] === j}"`)).join('')}</div>`).join('')}</div>
@@ -321,14 +325,172 @@ const MODALS = {
     return `<div class="places"><h2>Where can they run?</h2><p>${plural(pool().length, 'country').replace('countrys', 'countries')} on. Tap to take one out or put it back. Bold ones have their own written clues, the rest use basic ones for now.</p>
       ${Object.entries(groups).sort().map(([g, ps]) => `<section><h3>${g}</h3><div class="row">${btn('all', 'All on', 'quiet', `data-g="${g}"`)}${btn('none', 'All off', 'quiet', `data-g="${g}"`)}</div><div class="chips">${ps.map(p => btn('toggle', `${flag(p.id)} ${esc(p.country)}`, `chip ${p.written ? 'own' : ''}`, `data-id="${p.id}" aria-pressed="${!G.off.includes(p.id)}"`)).join('')}</div></section>`).join('')}</div>`;
   },
+  team: () => `<div class="team">${teamPanel(true)}</div>`,
   help: () => `<div class="help"><h2>How to play</h2><ol>
     <li><b>Ask around.</b> Each city has three witnesses. They tell you where the thief went next. Each one costs ${ASK} hours.</li>
     <li><b>Fly.</b> Pick the city that fits the clues. Long flights cost more hours. If nobody there has seen the thief, you took a wrong turn, so fly back.</li>
     <li><b>Work out who it is.</b> Witnesses also notice what the thief wears, carries, eats and does. Three details are enough to name one bird.</li>
     <li><b>Catch them.</b> In the last city, keep searching until you corner the thief, then name the right bird.</li></ol>
-    <p>Play it on the big screen with everyone shouting, or alone on a phone. Keys 1, 2 and 3 pick a witness, F flies, L opens the line-up, M mutes.</p></div>`,
+    <p>Play it on the big screen with everyone shouting, or alone on a phone. Tap <b>Add phones</b> and the lead detective can run it all from theirs, while everyone gets a gadget.</p><p>Keys 1, 2 and 3 pick a witness, F flies, L opens the line-up, M mutes.</p></div>`,
 };
 const continent = p => /Asia/.test(p.region) ? 'Asia' : /Europe/.test(p.region) ? 'Europe' : /Africa/.test(p.region) ? 'Africa' : /America|Caribbean/.test(p.region) ? 'Americas' : 'Oceania';
+
+/* ---------- phones ---------- */
+const team = () => (G.room ? G.order.filter(id => folk[id]) : []);
+const nameOf = id => folk[id]?.name || '';
+let unlisten = null, met = false, sent = '', lastPush = 0, pushTimer = 0;
+
+function openRoom() {
+  if (unlisten) return;
+  stayAwake();
+  met = false;                         // say nothing to the phones until we know who is in the room
+  unlisten = listen(G.room, '', room => {
+    met = true;
+    const before = team().join() + Object.values(folk).map(f => f.name).join();
+    folk = {};
+    for (const [id, p] of Object.entries(room || {})) if (id !== 'h' && p && typeof p.name === 'string' && p.name.trim()) folk[id] = { name: p.name.trim().slice(0, 16), n: +p.n || 0, cmd: p.cmd };
+    G.order = [...G.order.filter(id => folk[id]), ...Object.keys(folk).filter(id => !G.order.includes(id)).sort()];
+    if (!folk[G.lead]) G.lead = G.order[0] || '';
+    const todo = [];
+    for (const id of G.order) {
+      // A phone we have not met may carry an old tap. Only act on taps made after it joined.
+      if (G.last[id] == null) G.last[id] = folk[id].n;
+      else if (folk[id].n > G.last[id]) { G.last[id] = folk[id].n; todo.push([id, folk[id].cmd]); }
+    }
+    save();
+    const now = team().join() + Object.values(folk).map(f => f.name).join();
+    if (now !== before && view !== 'flight') { if (now.length > before.length) sfx.coo(); draw(); }
+    for (const [id, cmd] of todo) try { obey(id, JSON.parse(cmd)); } catch (e) { console.error('Phone tap ignored', e); }
+    share();
+  }, ok => { if (ok !== online) { online = ok; document.body.classList.toggle('offline', !ok); if (ok) { sent = ''; share(); } } });
+}
+function closeRoom() {
+  unlisten?.(); unlisten = null;
+  // The rules only allow clearing a room one entry at a time.
+  for (const x of ['h', ...G.order]) if (G.room) del(G.room, x).catch(() => {});
+  G.room = ''; G.order = []; G.lead = ''; G.last = {}; folk = {}; sent = ''; document.body.classList.remove('offline'); save();
+}
+function kick(id) { del(G.room, id).catch(() => note('Could not remove them. Check the Wi-Fi.')); }
+
+const joinUrl = () => { const u = new URL('phone.html', location.href); if (new URLSearchParams(location.search).get('db')) u.search = location.search; u.searchParams.set('r', G.room); u.hash = ''; return u.href; };
+function qr(text) {
+  const q = qrcode(0, 'M'); q.addData(text); q.make();
+  const n = q.getModuleCount(); let d = '';
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`;
+  return `<svg class="qr" viewBox="-3 -3 ${n + 6} ${n + 6}" role="img" aria-label="QR code to join" shape-rendering="crispEdges"><path d="M-3-3h${n + 6}v${n + 6}h-${n + 6}z" fill="#fff"/><path d="${d}" fill="#0F2A32"/></svg>`;
+}
+const GADGETS = { nav: 'Navigator', inf: 'Informant', pro: 'Profiler', time: 'Timekeeper' };
+/** Who holds what. Up to four people split the gadgets, more than four share them, and it all moves on at every stop. */
+function gadgetsOf(id) {
+  const t = team(), i = t.indexOf(id), all = Object.keys(GADGETS), turn = G.k?.stops || 0;
+  if (i < 0) return [];
+  return t.length <= 4 ? all.filter((_, g) => (g + turn) % t.length === i) : [all[(i + turn) % 4]];
+}
+function teamPanel(full) {
+  const t = team();
+  return `${full ? '<h2>The detectives</h2>' : ''}<div class="join">${qr(joinUrl())}<div><b>Scan to join</b><span>or open ${esc(joinUrl().replace(/^https?:\/\//, '').replace(/\?.*/, ''))} and type</span><strong class="code">${G.room}</strong></div></div>
+    <ul class="folk">${t.map(id => `<li><b>${esc(nameOf(id))}</b>${id === G.lead ? '<span>Lead detective</span>' : full ? btn('makelead', 'Make lead', 'quiet', `data-id="${id}"`) : ''}${full ? btn('kick', 'Remove', 'quiet', `data-id="${id}"`) : ''}</li>`).join('') || '<li>Nobody yet. The first to join is the lead detective.</li>'}</ul>
+    ${full || !t.length ? `<div class="row">${btn('nophones', 'Play without phones')}</div>` : '<p>The lead can start the case from their phone.</p>'}`;
+}
+
+/* The gadgets themselves. Answers stay here on the projector's computer; a phone only gets what its owner may see. */
+const onTrail = () => G.k.at === G.k.route[G.k.idx], atEnd = () => onTrail() && G.k.idx === G.k.route.length - 1;
+function makeQuiz() {
+  const known = ALL.filter(famous), pickFrom = G.level === 'hard' ? ALL : known, right = pick(pickFrom), others = shuffle(pickFrom.filter(p => p.id !== right.id));
+  const same = [...others.filter(p => p.region === right.region), ...others].slice(0, 3), mix = shuffle([right, ...new Set(same)]);
+  const cap = p => WORLD.find(w => w[0] === p.id)[2];
+  const kind = right.city === right.country || cap(right) === right.country ? 0 : Math.floor(Math.random() * 3);
+  return { ok: mix.indexOf(right), said: null, by: '',
+    q: ['Whose flag is this?', `${cap(right)} is the capital of which country?`, `What is the capital of ${right.country}?`][kind], flag: kind ? '' : flag(right.id),
+    a: mix.map(p => (kind === 2 ? cap(p) : p.country)) };
+}
+const BONUS = 4;
+function gadget(id, what, d) {
+  const k = G.k, g = k.gad;
+  if (!gadgetsOf(id).includes(what) || view !== 'city' || k.cornered) return;
+  if (what === 'nav' && !g.nav && !atEnd()) {
+    const good = [k.route[k.idx], k.route[k.idx + 1]], bad = pick(k.board.filter(x => !good.includes(x)));
+    if (!bad) return;
+    k.crossed.push(bad); g.nav = `You crossed out ${where(byId[bad])}. The thief is not there.`;
+    note(`${nameOf(id)} crossed ${byId[bad].city} off the board.`); sfx.stamp();
+  }
+  if (what === 'inf' && !g.inf) {
+    if (!onTrail()) g.inf = 'Coo. No thief ever came through here. Turn around.';
+    else if (atEnd()) g.inf = tipAboutBird();
+    else {
+      const c = cluesFor(byId[k.route[k.idx + 1]]), told = k.spots.map(s => s.clue);
+      g.inf = pick(c.easy.filter(t => !told.includes(t))) || pick([...c.medium, ...c.hard].filter(t => !told.includes(t))) || tipAboutBird();
+    }
+    note(`${nameOf(id)} is listening to a pigeon.`); sfx.coo();
+  }
+  if (what === 'time') {
+    if (!g.quiz) g.quiz = makeQuiz();
+    else if (g.quiz.said == null && g.quiz.a[d.a] != null) {
+      g.quiz.said = +d.a; g.quiz.by = nameOf(id);
+      if (g.quiz.said === g.quiz.ok) { k.left = Math.min(k.total, k.left + BONUS); note(`${nameOf(id)} won back ${BONUS} hours!`); sfx.win(); } else { note(`${nameOf(id)} got the time question wrong.`); sfx.lose(); }
+    }
+  }
+  save(); draw();
+}
+function tipAboutBird() {
+  const heard = G.k.notes.filter(n => n.kind === 'bird').map(n => n.text), t = thief();
+  const left = TRAITS.map((x, i) => x.say[t.t[i]]).filter(say => !say.some(s => heard.includes(s)));
+  return pick(left.length ? pick(left) : pick(TRAITS.map((x, i) => x.say[t.t[i]])));
+}
+
+/** A tap that came in from a phone. Only the lead runs the game; everyone may use their own gadgets. */
+function obey(id, { act, d = {} }) {
+  if (GADGETS[act]) return G.k && gadget(id, act, d);
+  if (act === 'takelead') { G.lead = id; save(); return draw(); }
+  if (id !== G.lead || busy) return;
+  const inCity = view === 'city' && G.k && !G.k.cornered;
+  if (act === 'start' && (view === 'title' || view === 'end')) {
+    if (LEVELS[d.level]) { G.level = d.level; const r = $(`input[name=level][value=${d.level}]`); if (r) r.checked = true; }
+    modal = null; return ACT.start();
+  }
+  if (act === 'resume' && view === 'title' && G.k && !G.k.result) return ACT.resume();
+  if (act === 'go' && view === 'brief') return ACT.go();
+  if (act === 'home' && view !== 'flight') return ACT.quit();
+  if (act === 'makelead' && folk[d.id]) return ACT.makelead(d);
+  if (act === 'sound') return ACT.sound();
+  if (act === 'trait' && modal === 'lineup' && TRAITS[d.t]?.values[d.v]) return ACT.trait(d);
+  if (act === 'arrest' && modal === 'lineup' && BIRDS.some(b => b.id === d.id)) return arrest(d.id);
+  if (!inCity) return;
+  if (act === 'ask' && G.k.spots[d.i]) { modal = null; return ACT.ask(d); }
+  if (act === 'board' || act === 'lineup' || act === 'close') return ACT[act]();
+  if (act === 'fly' && G.k.board.includes(d.id)) return fly(d.id);
+}
+
+/** What the phones need to draw themselves, sent whenever it changes. */
+function snapshot() {
+  const k = G.k, t = team(), s = { view, modal, lead: G.lead, level: G.level, muted: isMuted(), folk: t.map(id => [id, nameOf(id)]), open: !!(k && !k.result), who: {} };
+  if (!k || view === 'title') return s;
+  const p = here();
+  Object.assign(s, { city: p.city, country: p.city === p.country ? '' : p.country, flag: flag(p.id), left: k.left, pct: Math.round(k.left / k.total * 100), cornered: !!k.cornered, atEnd: atEnd(), loot: k.loot,
+    spots: k.spots.map(x => [x.name, x.asked]), warrant: k.warrant, picks, result: k.result, thief: k.result ? k.thief : '',
+    gates: k.board.map(id => [id, byId[id].city, byId[id].city === byId[id].country ? '' : byId[id].country, hoursTo(p, byId[id]), k.crossed.includes(id)]),
+    next: k.notes.filter(n => n.kind === 'place' && n.leg === k.idx).map(n => n.text), about: k.notes.filter(n => n.kind === 'bird').map(n => n.text) });
+  if (view === 'city') for (const id of t) {
+    const mine = gadgetsOf(id), o = {};
+    if (mine.includes('nav')) o.nav = atEnd() ? 'No more flights. The thief is in this city.' : k.gad.nav;
+    if (mine.includes('inf')) o.inf = k.gad.inf;
+    if (mine.includes('pro')) o.pro = [k.thief, k.idx];
+    if (mine.includes('time')) { const q = k.gad.quiz; o.time = q ? { q: q.q, flag: q.flag, a: q.a, said: q.said, by: q.by, ok: q.said == null ? null : q.ok } : 0; }
+    s.who[id] = o;
+  }
+  return s;
+}
+function share() {
+  if (!unlisten || !met || pushTimer) return;
+  pushTimer = setTimeout(() => {
+    pushTimer = 0;
+    if (!unlisten || !met) return;
+    const s = JSON.stringify(snapshot());
+    if (s === sent) return;
+    sent = s; lastPush = Date.now();
+    put(G.room, 'h', s).catch(() => { sent = ''; setTimeout(share, 2000); });
+  }, Math.max(30, 120 - (Date.now() - lastPush)));
+}
 
 /* ---------- drawing and input ---------- */
 let shown = '';
@@ -339,6 +501,7 @@ function draw(data) {
   const key = view + (G.k ? G.k.at + G.k.flown.length : '');
   if (key !== shown) { shown = key; flip(app); scrollTo(0, 0); app.classList.remove('in'); void app.offsetWidth; app.classList.add('in'); }
   if (view === 'flight') animatePlane(data);
+  share();
   if (modal) {
     const y = dlg.open ? $('#sheet').scrollTop : 0;
     dlg.className = modal;
@@ -347,7 +510,20 @@ function draw(data) {
     if (!dlg.open) dlg.showModal();
     $('#sheet').scrollTop = y;
   } else if (dlg.open) dlg.close();
+  fit();
 }
+
+/** On a big screen nobody scrolls, so shrink whatever is too tall until it fits. */
+function fit() {
+  if (innerWidth < 1000) return;
+  const shrink = (els, tooTall) => { for (const e of els) e.style.zoom = ''; for (let z = .96; z >= .68 && tooTall(); z -= .04) for (const e of els) e.style.zoom = z; };
+  const over = e => e.scrollHeight > e.clientHeight + 1, desk = $('.desk'), sheet = $('#sheet');
+  if (desk) shrink([...desk.children], () => over(desk));
+  if (sheet && modal && !['places', 'help'].includes(modal)) shrink([sheet.firstElementChild], () => over(sheet));
+  const cols = document.querySelectorAll('.setup, .hero, .end .sheet, .brief .sheet');
+  if (cols.length) shrink(cols, () => document.documentElement.scrollHeight > innerHeight + 1);
+}
+addEventListener('resize', fit); document.fonts?.ready.then(fit);
 
 function flip(root) {
   if (calm) return;
@@ -384,7 +560,11 @@ const ACT = {
   ask(d) { const s = G.k.spots[d.i]; if (s.asked) { if (s.lines) { talk = { spot: s, lines: s.lines }; draw(); } } else ask(+d.i); },
   board() { modal = 'board'; draw(); }, lineup() { modal = 'lineup'; draw(); },
   places() { readSetup(); modal = 'places'; draw(); }, help() { readSetup(); modal = 'help'; draw(); },
-  close() { modal = null; draw(); },
+  close() { modal = null; draw(); }, team() { modal = 'team'; draw(); },
+  phones() { readSetup(); if (!canPair) return note('Phones can join once the game is on your website.'); G.room ||= newCode(); save(); openRoom(); draw(); },
+  nophones() { closeRoom(); modal = null; draw(); },
+  makelead(d) { G.lead = d.id; save(); draw(); },
+  kick(d) { kick(d.id); },
   fly(d) { fly(d.id); }, arrest(d) { arrest(d.id); },
   trait(d) { picks[d.t] = picks[d.t] === +d.v ? null : +d.v; draw(); },
   toggle(d) { G.off = G.off.includes(d.id) ? G.off.filter(x => x !== d.id) : [...G.off, d.id]; save(); draw(); },
@@ -392,7 +572,7 @@ const ACT = {
   none(d) { G.off = [...new Set([...G.off, ...ALL.filter(p => continent(p) === d.g).map(p => p.id)])]; save(); draw(); },
 };
 function readSetup() { const n = $('#names'); if (n) G.names = n.value; const l = $('input[name=level]:checked'); if (l) G.level = l.value; save(); }
-function note(t) { const n = $('#note'); n.textContent = t; n.classList.add('on'); clearTimeout(note.t); note.t = setTimeout(() => n.classList.remove('on'), 3500); }
+function note(t) { const n = $('#note'); n.textContent = t; try { n.hidePopover(); n.showPopover(); } catch { /* older browser: plain toast */ } n.classList.add('on'); clearTimeout(note.t); note.t = setTimeout(() => n.classList.remove('on'), 3500); }
 
 document.addEventListener('click', e => {
   music.wake();
@@ -420,4 +600,5 @@ $('#modal').addEventListener('cancel', e => { e.preventDefault(); if (!(G.k?.cor
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal' && !(G.k?.cornered && modal === 'lineup')) ACT.close(); });
 
 setInterval(() => { if (view !== 'title' || modal || calm) return; const box = $('.title .flapbox'); if (!box) return; box.outerHTML = flap(pick(ALL.filter(famous)).city.toUpperCase(), 'big'); flip($('.title h1')); }, 4200);
+if (G.room && canPair) openRoom(); else { G.room = ''; G.order = []; G.lead = ''; }
 draw();

@@ -1,0 +1,30 @@
+.phone main{max-width:560px;margin:0 auto;padding:18px 16px 40px;display:grid;gap:18px}
+.phone h2{font-size:32px}
+.phone .top{background:var(--ink);color:#fff;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 12px;display:grid;gap:6px;position:sticky;top:0;z-index:2}
+.phone .top p{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.phone .top b{font:700 26px/1.1 Sign,sans-serif}
+.phone .track{max-width:none;display:block;flex:none}.phone .low .track span{background:#FF7A5C}
+.phone .card{background:#fff;border-radius:var(--r);padding:16px;display:grid;gap:12px}
+.phone .card.tool{background:var(--sun)}
+.phone .card h3{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.phone .card h3 small{font:500 16px Text,sans-serif}
+.phone .wide{width:100%}
+.phone .join-form{display:grid;gap:14px}
+.phone input{width:100%;font:500 20px Text,sans-serif;color:var(--ink);padding:14px;border:2px solid var(--ink);border-radius:var(--r);background:#fff}
+.phone input#code{font:700 40px Sign,sans-serif;letter-spacing:.2em;text-transform:uppercase}
+.phone .pickrow{display:flex;gap:14px;align-items:center;text-align:left;width:100%}
+.phone .pickrow b{font:700 23px/1.1 Sign,sans-serif;display:block}.phone .pickrow span{font-weight:500;font-size:16px}
+.phone .pickrow .hrs{margin-left:auto;white-space:nowrap}
+.phone .pickrow[aria-pressed=true]{background:var(--ink);color:#fff}
+.phone .pickrow .face{width:62px;flex:none;border-radius:4px;background:var(--bg);padding:4px 4px 0;overflow:hidden;color:var(--ink)}
+.phone .pickrow.out{opacity:.4}
+.phone .pickrow:disabled{text-decoration:line-through}
+.phone .confirm{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom,0px));box-shadow:0 0 0 6px var(--paper)}
+.phone .traits>div{gap:6px}.phone .traits b{width:100%}
+.snap{height:210px;overflow:hidden;border-radius:4px;background:#9AA7AB;position:relative}
+.snap .bird{position:absolute;width:210px;left:50%;top:0;margin-left:-105px;filter:grayscale(1) contrast(1.15) blur(var(--b))}
+.phone ul{padding-left:1.1em;display:grid;gap:8px}
+.phone .bigflag{font-size:84px;line-height:1}
+.phone .right{background:#CDEBD6}.phone .wrong{background:#F6CFC6}
+@media(min-width:1000px){.phone .traits{grid-template-columns:1fr}}
+.phone .tool button:disabled{opacity:1}
