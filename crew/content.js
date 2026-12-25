@@ -67,7 +67,7 @@ window.GAME = {
 
   spy: {
     rounds: 10, // stop whenever you like with End game
-    drawSeconds: 60,
+    drawSeconds: 45,
     voteSeconds: 30,   // add more during the game with the +30 s button
     catchPoints: 300,  // for each person who votes for the impostor
     escapePoints: 500, // for an impostor who isn't the top vote
