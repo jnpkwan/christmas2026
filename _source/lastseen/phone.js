@@ -14,7 +14,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(me)); } catc
 const linked = cleanCode(new URLSearchParams(location.search).get('r'));
 if (linked && linked !== me.code) { me.code = linked; me.in = false; }
 
-let s = null, ok = false, wasIn = false, choice = '', level = '', stop = null, joinedAt = 0, last = '';
+let s = null, ok = false, wasIn = false, choice = '', level = '', stop = null, joinedAt = 0, last = '', shown = '', pctWas = 100;
 
 function connect() {
   stop?.(); s = null; wasIn = false; joinedAt = Date.now();
@@ -40,7 +40,7 @@ async function tell(act, d) {
 function note(t) { const n = $('#note'); n.textContent = t; try { n.hidePopover(); n.showPopover(); } catch { /* older browser: plain toast */ } n.classList.add('on'); clearTimeout(note.t); note.t = setTimeout(() => n.classList.remove('on'), 3500); }
 
 const lead = () => s.lead === me.id, leadName = () => s.folk.find(f => f[0] === s.lead)?.[1] || 'The lead';
-const list = (items, none) => (items.length ? `<ul>${items.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : `<p>${none}</p>`);
+const list = (items, none) => (items.length ? `<ul class="clues">${items.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : `<p>${none}</p>`);
 
 function joinScreen() {
   return `<main><h2>Join the detectives</h2><form class="join-form" id="join">
@@ -61,7 +61,7 @@ const GADGET = {
     return `<h3>Timekeeper</h3>${v.flag ? `<div class="bigflag">${v.flag}</div>` : ''}<p><b>${esc(v.q)}</b></p>${v.a.map((a, i) => btn('answer', esc(a), `wide ${v.said == null ? '' : i === v.ok ? 'right' : i === v.said ? 'wrong' : ''}`, `data-a="${i}" ${v.said == null ? '' : 'disabled'}`)).join('')}${v.said == null ? '' : `<p>${v.said === v.ok ? '4 hours won back.' : 'No hours this time.'}</p>`}`;
   },
 };
-const gadgets = () => Object.entries(s.who[me.id] || {}).map(([k, v]) => `<section class="card tool">${GADGET[k](v)}</section>`).join('');
+const gadgets = () => Object.entries(s.who[me.id] || {}).map(([k, v]) => `<section class="card tool t-${k}">${GADGET[k](v)}</section>`).join('');
 
 function controls() {
   if (s.modal === 'board') return `<section class="card"><h3>Where to?</h3>${s.gates.map(([id, city, country, h, x], i) => btn('choose', `<span><b>${i + 1}. ${esc(city)}</b>${esc(country)}</span><span class="hrs">${plural(h, 'hour')}</span>`, 'pickrow', `data-id="${id}" aria-pressed="${choice === id}" ${x ? 'disabled' : ''}`)).join('')}
@@ -108,6 +108,9 @@ function draw() {
   }
   if (html === last) return;
   last = html; app.innerHTML = html;
+  const key = !me.in ? 'join' : s ? s.view + s.modal + s.city : 'wait';
+  if (key !== shown) { shown = key; app.querySelector('main').classList.add('in'); }
+  const bar = app.querySelector('.track span'); if (bar) { bar.style.setProperty('--from', pctWas + '%'); pctWas = s.pct; }
 }
 
 const LOCAL = {

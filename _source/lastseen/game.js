@@ -121,6 +121,7 @@ function newCase() {
   let best = 0;
   for (let i = 1; i < route.length; i++) best += hoursTo(byId[route[i - 1]], byId[route[i]]);
   const total = best + STOPS * 2 * ASK + Math.round(lv.spare * (team().length ? .75 : 1));   // phones earn hours back, so they start with fewer
+  hoursShown = null;
   G.k = {
     thief: pick(BIRDS).id, loot: start.loot || `${pick(BASIC_LOOT)} ${start.city}`, route, idx: 0, at: start.id,
     left: total, total, traits: shuffle([0, 1, 2, 3]), notes: [], marks: [], warrant: null, legs: route.map(() => []), flown: [start.id], result: null,
@@ -214,7 +215,7 @@ function end(result) {
 }
 
 /* ---------- screens ---------- */
-const flap = (text, cls = '') => `<div class="flapbox ${cls}"><div class="flap" style="--n:${[...text].length}" aria-label="${esc(text)}">${[...text].map(c => `<i aria-hidden="true" data-c="${esc(c)}"${c === ' ' ? ' class="gap"' : ''}>${c === ' ' ? '&nbsp;' : esc(c)}</i>`).join('')}</div></div>`;
+const flap = (text, cls = '') => { let i = 0; return `<div class="flapbox ${cls}"><div class="flap" style="--n:${Math.max(4, [...text].length)}" aria-label="${esc(text)}">${text.split(' ').map(w => `<span aria-hidden="true">${[...w].map(c => `<i style="--i:${i++}">${esc(c)}</i>`).join('')}</span>`).join(' ')}</div></div>`; };
 const btn = (act, label, cls = '', extra = '') => `<button type="button" class="${cls}" data-act="${act}" ${extra}>${label}</button>`;
 
 function map({ dots = [], lines = '', extra = '', box = '0 20 1100 490' } = {}) {
@@ -238,16 +239,16 @@ function spread(list) {
 const top = () => {
   const k = G.k, pct = Math.round(k.left / k.total * 100);
   return `<header class="bar"><strong class="brand">Last Seen In…</strong>
-    <div class="clock ${pct < 25 ? 'low' : ''}" role="status"><b>${plural(k.left, 'hour')} left</b><span class="track"><span style="width:${pct}%"></span></span></div>
+    <div class="clock ${pct < 25 ? 'low' : ''}" role="status"><b id="hrs">${plural(k.left, 'hour')} left</b><span class="track"><span style="--from:${Math.round((hoursShown ?? k.left) / k.total * 100)}%;width:${pct}%"></span></span></div>
     <div class="tools">${team().length || G.room ? btn('team', 'Team', 'quiet') : ''}${btn('sound', isMuted() ? 'Sound off' : 'Sound on', 'quiet')}${btn('quit', 'Leave case', 'quiet')}</div></header>`;
 };
 
 const SCREENS = {
   title: () => `<main class="title">
     <section class="hero">
-      <h1><span>Last seen in</span>${flap(pick(PLACES).city.toUpperCase(), 'big')}</h1>
+      <h1><span>Last seen in</span>${flap(pick(PLACES).city, 'big')}</h1>
       <p class="lede">Ten light-fingered birds are loose in the world. Follow the clues from country to country, work out who did it, and catch them before the trail goes cold.</p>
-      <div class="gang" aria-hidden="true">${BIRDS.map(b => `<div style="--bg:${b.bg}">${bird(b)}</div>`).join('')}</div>
+      <div class="gang" aria-hidden="true">${BIRDS.map((b, i) => `<div style="--bg:${b.bg};--i:${i}">${bird(b)}</div>`).join('')}</div>
     </section>
     <section class="setup">
       ${G.k && !G.k.result ? `<div class="resume"><p>You left a case open in ${esc(where(here()))}.</p>${btn('resume', 'Pick up the trail', 'go')}</div>` : ''}
@@ -257,7 +258,7 @@ const SCREENS = {
       ${G.solved ? `<p class="solved">${plural(G.solved, 'case')} closed on this device</p>` : ''}
     </section></main>`,
 
-  brief: () => `<main class="brief"><div class="pic">${scene(byId[G.k.route[0]])}${flap(byId[G.k.route[0]].city.toUpperCase())}</div>
+  brief: () => `<main class="brief"><div class="pic">${scene(byId[G.k.route[0]])}${flap(byId[G.k.route[0]].city)}</div>
     <section class="sheet"><h2>Someone has stolen ${esc(G.k.loot)}.</h2>
       <p>One of the Flyaways was seen leaving in a hurry. You have <b>${plural(G.k.left, 'hour')}</b> before the trail goes cold.</p>
       <p>Question witnesses to learn where the thief went next, and to pick up details about who it is.</p>
@@ -268,7 +269,7 @@ const SCREENS = {
     const leg = k.notes.filter(n => n.kind === 'place' && n.leg === k.idx), about = k.notes.filter(n => n.kind === 'bird');
     return `${top()}<main class="city">
       <section class="stage">${scene(p)}
-        <div class="sign">${flap(p.city.toUpperCase())}<p>${p.city === p.country ? '' : esc(p.country) + ' '}${flag(p.id)}</p></div>
+        <div class="sign">${flap(p.city)}<p>${p.city === p.country ? '' : esc(p.country) + ' '}${flag(p.id)}</p></div>
         <div class="witness ${talk ? 'talking' : ''}">${bird(PIGEON)}<blockquote aria-live="polite">${talk ? `${talk.lines.map(l => `<p>${esc(l)}</p>`).join('')}<cite>${esc(talk.spot.who)}, ${esc(talk.spot.name.toLowerCase())}</cite>` : `<p>${lastLeg ? 'The trail ends here. Search the city.' : 'Who do you want to talk to?'}</p>`}</blockquote></div>
       </section>
       <section class="desk">
@@ -285,7 +286,7 @@ const SCREENS = {
     const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), w = Math.min(1100, Math.max(420, (Math.max(...xs) - Math.min(...xs)) * 1.5, (Math.max(...ys) - Math.min(...ys)) * 3)), hh = w * 490 / 1100;
     const fit = (a, size, lo, hi) => Math.max(lo, Math.min(hi - size, (Math.max(...a) + Math.min(...a)) / 2 - size / 2));
     return `<main class="flight">${map({ box: `${fit(xs, w, 0, 1100)} ${fit(ys, hh, 20, 510)} ${w} ${hh}`, dots: [{ p: from }, { p: to, cls: 'to' }], lines: trail().replace(/<path class="trail"[^>]*>$/, ''), extra: `<path id="line" class="line" d=""/><g id="plane" transform="translate(${x} ${y})"><path d="M20 0Q18-4 8-4L-4-18h-6l5 14h-9l-5-7h-4l3 11-3 11h4l5-7h9l-5 14h6L8 4q10 0 12-4z"/></g>` })}
-      <div class="caption">${flap(to.city.toUpperCase())}<p>${plural(h, 'hour')} in the air</p></div></main>`;
+      <div class="caption">${flap(to.city)}<p>${plural(h, 'hour')} in the air</p></div></main>`;
   },
 
   end: () => {
@@ -493,13 +494,17 @@ function share() {
 }
 
 /* ---------- drawing and input ---------- */
-let shown = '';
+let shown = '', lastSaid = '';
 function draw(data) {
   const app = $('#app'), dlg = $('#modal');
   app.innerHTML = SCREENS[view](data || {});
+  app.classList.remove('in', 'fresh');
+  const said = talk ? G.k.at + talk.spot.name : '';
+  if (said && said !== lastSaid) { void app.offsetWidth; app.classList.add('fresh'); }
+  lastSaid = said;
   document.body.dataset.view = view;
   const key = view + (G.k ? G.k.at + G.k.flown.length : '');
-  if (key !== shown) { shown = key; flip(app); scrollTo(0, 0); app.classList.remove('in'); void app.offsetWidth; app.classList.add('in'); }
+  if (key !== shown) { shown = key; sfx.arrive(); scrollTo(0, 0); void app.offsetWidth; app.classList.add('in'); }
   if (view === 'flight') animatePlane(data);
   share();
   if (modal) {
@@ -510,7 +515,7 @@ function draw(data) {
     if (!dlg.open) dlg.showModal();
     $('#sheet').scrollTop = y;
   } else if (dlg.open) dlg.close();
-  fit();
+  fit(); countHours();
 }
 
 /** On a big screen nobody scrolls, so shrink whatever is too tall until it fits. */
@@ -525,14 +530,19 @@ function fit() {
 }
 addEventListener('resize', fit); document.fonts?.ready.then(fit);
 
-function flip(root) {
-  if (calm) return;
-  const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-  root.querySelectorAll('.flap i:not(.gap)').forEach((el, i) => {
-    const end = el.dataset.c; let n = 4 + i;
-    const t = setInterval(() => { if (!el.isConnected) return clearInterval(t); el.textContent = n-- > 0 ? pick([...A]) : end; if (n < 0) clearInterval(t); }, 45);
-  });
-  sfx.flap(root.querySelectorAll('.flap i').length);
+/** Count the hours down instead of jumping. */
+let hoursShown = null;
+function countHours() {
+  const el = $('#hrs'); if (!el) return;
+  const from = hoursShown ?? G.k.left, to = G.k.left; hoursShown = to;
+  if (calm || from === to) return;
+  const t0 = performance.now(), step = now => {
+    if (!el.isConnected) return;
+    const f = Math.min(1, Math.max(0, now - t0) / 800), v = Math.round(from + (to - from) * (1 - (1 - f) ** 3));
+    el.textContent = `${plural(v, 'hour')} left`;
+    if (f < 1) requestAnimationFrame(step);
+  };
+  el.textContent = `${plural(from, 'hour')} left`; requestAnimationFrame(step);
 }
 
 function animatePlane({ from, to }) {
@@ -599,6 +609,6 @@ document.addEventListener('keydown', e => {
 $('#modal').addEventListener('cancel', e => { e.preventDefault(); if (!(G.k?.cornered && modal === 'lineup')) ACT.close(); });
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal' && !(G.k?.cornered && modal === 'lineup')) ACT.close(); });
 
-setInterval(() => { if (view !== 'title' || modal || calm) return; const box = $('.title .flapbox'); if (!box) return; box.outerHTML = flap(pick(ALL.filter(famous)).city.toUpperCase(), 'big'); flip($('.title h1')); }, 4200);
+setInterval(() => { if (view !== 'title' || modal || calm) return; const box = $('.title .flapbox'); if (!box) return; $('#app').classList.remove('in'); box.outerHTML = flap(pick(ALL.filter(famous)).city, 'big'); $('.title .flap').classList.add('go'); }, 4200);
 if (G.room && canPair) openRoom(); else { G.room = ''; G.order = []; G.lead = ''; }
 draw();

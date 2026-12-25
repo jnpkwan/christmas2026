@@ -64,6 +64,7 @@ function kind(p) {
 }
 const pole = id => R(700, 190, 7, 240, '#22343C') + C(703, 186, 8, '#F7C948') + `<text x="604" y="282" font-size="104">${String.fromCodePoint(...[...id.toUpperCase()].map(c => 0x1F1A5 + c.charCodeAt(0)))}</text>`;
 
+let n = 0;                          // gradient names must be unique on the page
 export function scene(p) {
   let sky, sun, far, ground, draw;
   if (S[p.id]) [sky, sun, far, ground, draw] = S[p.id];
@@ -71,7 +72,14 @@ export function scene(p) {
     [sky, sun, far] = SKIES[(p.id.charCodeAt(0) * 7 + p.id.charCodeAt(1)) % SKIES.length];
     const [g, d] = LANDS[kind(p)]; ground = g; draw = () => d() + pole(p.id);
   }
-  return `<svg class="scene" viewBox="0 0 800 500" preserveAspectRatio="xMidYMax meet" aria-hidden="true">` +
-    R(-600, -2000, 2000, 2600, sky) + C(620, 120, 54, sun) + P('M-600 420V350Q-300 280 0 340T400 330T800 340T1400 330V420z', far) +
-    R(-600, 420, 2000, 200, ground) + draw() + `</svg>`;
+  const u = p.id + n++, cloud = (x, y, k, c) => `<g transform="translate(${x} ${y}) scale(${k})"><g class="cloud ${c}" fill="#fff" opacity=".55"><ellipse cx="0" cy="0" rx="92" ry="17"/><ellipse cx="-24" cy="-15" rx="38" ry="22"/><ellipse cx="22" cy="-20" rx="46" ry="29"/></g></g>`;
+  return `<svg class="scene" viewBox="0 0 800 500" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><defs>
+    <linearGradient id="a${u}" gradientUnits="userSpaceOnUse" x1="0" y1="-320" x2="0" y2="420"><stop offset="0" stop-color="#0B2A4A" stop-opacity=".3"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".62"/></linearGradient>
+    <radialGradient id="s${u}"><stop offset=".28" stop-color="${sun}" stop-opacity=".75"/><stop offset="1" stop-color="${sun}" stop-opacity="0"/></radialGradient>
+    <linearGradient id="g${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".45" stop-color="#000" stop-opacity=".12"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient>
+    <linearGradient id="h${u}" gradientUnits="userSpaceOnUse" x1="0" y1="280" x2="0" y2="420"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".5"/></linearGradient></defs>` +
+    R(-600, -2000, 2000, 2600, sky) + R(-600, -2000, 2000, 2600, `url(#a${u})`) + `<circle class="sun" cx="620" cy="120" r="190" fill="url(#s${u})"/>` + C(620, 120, 54, sun) +
+    cloud(130, 60, 1, 'a') + cloud(430, -90, 1.4, 'b') + cloud(980, 20, 1.2, 'a') + cloud(-160, 150, .8, 'b') +
+    P('M-600 420V350Q-300 280 0 340T400 330T800 340T1400 330V420z', far) + R(-600, 280, 2000, 140, `url(#h${u})`) +
+    R(-600, 420, 2000, 200, ground) + R(-600, 420, 2000, 200, `url(#g${u})`) + draw() + `</svg>`;
 }

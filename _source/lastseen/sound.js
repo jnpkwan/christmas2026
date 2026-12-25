@@ -38,7 +38,7 @@ function tune() {
 }
 const play = f => (...a) => { if (ctx && !muted) f(ctx.currentTime + .01, ...a); };
 export const sfx = {
-  flap: play((t, n) => { for (let i = 0; i < Math.min(n + 4, 18); i++) hiss(t + i * .045, .025, .07, 2400); }),
+  arrive: play(t => { hiss(t, .5, .035, 900, 3200); tone(587, t + .12, .5, { type: 'sine', vol: .06 }); tone(880, t + .2, .7, { type: 'sine', vol: .05 }); }),
   coo: play(t => { tone(330, t, .16, { type: 'sine', to: 420, vol: .16 }); tone(400, t + .18, .3, { type: 'sine', to: 300, vol: .16 }); }),
   jet: play(t => hiss(t, 2.4, .22, 300, 1800)),
   stamp: play(t => { tone(120, t, .16, { vol: .5, to: 50 }); hiss(t, .06, .2, 900); }),

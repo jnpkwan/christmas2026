@@ -71,6 +71,7 @@ export function bird(b, { bag = true, wear = true } = {}) {
   if (!b.round && !b.fan) o.push(`<path d="M${cx - rx + 14} ${by - 8}l-34 26 6 12 44 4z" fill="${b.wing}"/>`);
   o.push(`<path d="M${cx + 10} ${by - 14}Q${hx - (b.neck > 60 ? 34 : 6)} ${(by + hy) / 2} ${hx} ${hy}" fill="none" stroke="${b.body}" stroke-width="${b.neck > 60 ? 22 : 42}" stroke-linecap="round"/>`);
   o.push(`<ellipse cx="${cx}" cy="${by}" rx="${rx}" ry="${ry}" fill="${b.body}"/>`);
+  o.push(`<ellipse cx="${cx + 2}" cy="${by - ry * .3}" rx="${rx * .8}" ry="${ry * .6}" fill="#fff" opacity=".09"/>`);
   if (b.belly) o.push(`<ellipse cx="${cx + 14}" cy="${by + 8}" rx="${rx * .62}" ry="${ry * .74}" fill="${b.belly}"/>`);
   o.push(`<path d="M${cx - rx + 8} ${by - 18}q44-14 52 22q-10 26-44 22q-14-20-8-44z" fill="${b.wing}"/>`);
   o.push(`<circle cx="${hx}" cy="${hy}" r="${hr}" fill="${b.body}"/>`);
@@ -80,7 +81,7 @@ export function bird(b, { bag = true, wear = true } = {}) {
   if (b.face) o.push(`<ellipse cx="${hx + 6}" cy="${hy + 1}" rx="17" ry="19" fill="${b.face}"/>`);
   if (b.collar) o.push(`<path d="M${hx - 26} ${hy + 22}q22 14 44 4" fill="none" stroke="#4E9C83" stroke-width="9" stroke-linecap="round"/>`);
   o.push(BEAKS[b.s](hx, hy, b));
-  const eye = (x, y) => `<circle cx="${x}" cy="${y}" r="7" fill="#fff"/><circle cx="${x + 2}" cy="${y}" r="3.6" fill="#10242B"/>`;
+  const eye = (x, y) => `<g class="lid"><circle cx="${x}" cy="${y}" r="7" fill="#fff"/><circle cx="${x + 2}" cy="${y}" r="3.6" fill="#10242B"/><circle cx="${x + 3.4}" cy="${y - 1.6}" r="1.2" fill="#fff"/></g>`;
   o.push(b.s === 'owl' ? eye(hx - 14, hy - 4) + eye(hx + 14, hy - 4) : eye(hx + 6, hy - 6));
   if (wear && b.t.length) {
     const ny = hy + hr + 4, nx = hx - (b.s === 'owl' ? 0 : b.neck > 60 ? 12 : 4);

@@ -12,8 +12,8 @@ const bundle = (mods, main) => {
   if (js.includes('</script')) throw new Error('The script contains a closing script tag.');
   return js;
 };
-const css = read('style.css').replace('BC700', data('bc700.woff2')).replace('B500', data('b500.woff2')).replace('B700', data('b700.woff2'));
-const icon = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#F7C948"/><circle cx="28" cy="34" r="18" fill="#173B45"/><path d="M42 28l18 7-18 7z" fill="#D23B26"/><circle cx="33" cy="30" r="5" fill="#fff"/><circle cx="34" cy="30" r="2.5" fill="#173B45"/></svg>');
+const css = read('style.css').replace('INTER', data('inter.woff2'));
+const icon = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#58B7F5"/><circle cx="28" cy="34" r="18" fill="#173B45"/><path d="M42 28l18 7-18 7z" fill="#D23B26"/><circle cx="33" cy="30" r="5" fill="#fff"/><circle cx="34" cy="30" r="2.5" fill="#173B45"/></svg>');
 const out = new URL('../lastseen/', import.meta.url);
 fs.mkdirSync(out, { recursive: true });
 const page = (file, shell, style, js) => {
