@@ -5,7 +5,7 @@ import { VERSION, stayFresh, noZoom } from './fresh.js';
 import { makeArena, makeFx, countUp, slam, calm } from './motion.js';
 import { sfx } from './sound.js';
 import { hostAuth } from './auth.js';
-import { G, NAMES, WEDGES, VOWELS, FINALE, buildSteps, readDeck, starters, boardFor, esc, fmt, hide, solves, match, norm, ranking, themeOf, wedgeTag, wheelSVG, keepAwake, watchConnection } from './common.js';
+import { G, NAMES, WEDGES, VOWELS, FINALE, buildSteps, readDeck, starters, boardFor, esc, fmt, hide, solves, match, norm, ranking, themeOf, wedgeTag, wheelSVG, SETTLE, POP, keepAwake, watchConnection } from './common.js';
 import { av, tag, watchFaces, dropFace, initial } from './faces.js';
 
 const $ = (id) => document.getElementById(id), W = G.wheel, F = G.feud;
@@ -244,7 +244,7 @@ let built = '', seenMsg = '', lastSec = -1, lastOops = '';
 function render() {
   if (!user || !ready() || !st) return;
   const s = cur(), key = `${st.run}|${st.key}|${st.at}|${st.cut ? 1 : ''}`;
-  if (key !== built) { built = key; waits.forEach(clearTimeout); waits = []; sfx.stop(); arena.clear(); fx.rain(false); seenMsg = ''; lastMask = ''; lastOpen = null; lastRot = null; lastOops = (st.oops || {}).id || ''; document.body.dataset.theme = themeOf(s); document.body.dataset.type = s.type; build(s); }
+  if (key !== built) { built = key; waits.forEach(clearTimeout); waits = []; sfx.stop(); arena.clear(); fx.rain(false); seenMsg = ''; lastMask = ''; lastOpen = null; lastRot = null; lastOops = (st.oops || {}).id || ''; document.body.dataset.theme = themeOf(s); document.body.dataset.type = s.type; leave(); build(s); }
   live(s);
   $('where').textContent = where(s); if (document.activeElement !== $('jump')) $('jump').value = cur().key;
   $('games').textContent = s.game && s.type !== 'board' ? 'End game' : 'Games';
@@ -256,6 +256,15 @@ function render() {
 }
 const where = (s) => (s.type === 'lobby' ? 'Lobby' : s.type === 'menu' ? 'Pick a game' : s.type === 'final' ? 'Final' : s.type === 'board' ? 'Leaderboard' : s.type === 'teams' ? 'The teams' : s.n ? `${NAMES[s.game]} · ${s.n} of ${s.of}` : NAMES[s.game]);
 const ICON = { wheel: '🍉', feud: '📣' };
+// The old screen moves toward you and out of focus while the new one arrives from behind it.
+function leave() {
+  const el = $('stage'); document.querySelectorAll('.ghost').forEach((g) => g.remove()); if (calm || !el.children.length) return;
+  const g = document.createElement('div'); g.className = 'stage ghost'; g.append(...[...el.children].filter((c) => !c.classList.contains('slam'))); g.querySelectorAll('[id]').forEach((e) => { if (!/^w[a-z0-9]{7}$/.test(e.id)) e.removeAttribute('id'); }); el.before(g);
+  g.animate([{ opacity: 1, transform: 'none', filter: 'blur(0)' }, { opacity: 0, transform: 'scale(1.06)', filter: 'blur(14px)' }], { duration: 380, easing: 'ease-out', fill: 'forwards' }).onfinish = () => g.remove();
+  el.animate([{ opacity: 0, transform: 'scale(.94)', filter: 'blur(14px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 850, delay: 90, easing: SETTLE, fill: 'backwards' });
+}
+const roll = (e, n) => { const from = e._n || 0; if (from === n) return; e._n = n; if (calm) { e.textContent = fmt(n); return; } e.dataset.n = n; e.dataset.from = from; countUp([e], 0, 700); };
+const nudge = (e) => { if (e && !calm) e.animate([0, -14, 12, -9, 6, -3, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 460, easing: 'ease-out' }); };
 function build(s) {
   const el = $('stage');
   if (s.type === 'lobby') {
@@ -308,7 +317,7 @@ function live(s) {
   if (s.type === 'wheel') liveWheel();
   if (s.type === 'feud') liveFeud();
 }
-const talk = (h, cls = '') => { const e = $('talk'); if (!e || e._h === h) return; e._h = h; e.innerHTML = h; e.className = `talk ${cls}`; if (!calm) e.animate([{ transform: 'translateY(.4em)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'ease-out' }); };
+const talk = (h, cls = '') => { const e = $('talk'); if (!e || e._h === h) return; e._h = h; e.innerHTML = h; e.className = `talk ${cls}`; if (!calm) e.animate([{ transform: 'translateY(.5em)', opacity: 0, filter: 'blur(6px)' }, { transform: 'none', opacity: 1, filter: 'blur(0)' }], { duration: 600, easing: SETTLE }); };
 
 // The answer, on round tiles. Words stay whole, and the tiles are as big as the space allows.
 function discs(mask) {
@@ -335,7 +344,7 @@ function liveWheel() {
     const old = lastMask || (st.phase === 'done' && st.was) || ''; discs(st.mask);
     if (old && old.length === st.mask.length && !calm) {
       const flat = st.mask.replace(/ /g, ''), was = old.replace(/ /g, ''), fresh = [...flat].map((c, i) => (was[i] !== c ? i : -1)).filter((i) => i >= 0), gap = st.phase === 'done' ? 45 : 260;
-      fresh.forEach((i, n) => { const e = document.querySelector(`#discs [data-i="${i}"]`); e.animate([{ transform: 'rotateY(90deg) scale(1.25)' }, { transform: 'none' }], { duration: 420, delay: n * gap, easing: 'cubic-bezier(.3,1.5,.5,1)', fill: 'backwards' }); if (st.phase !== 'done') later(n * gap, () => sfx.play('ding')); });
+      fresh.forEach((i, n) => { const e = document.querySelector(`#discs [data-i="${i}"]`); e.animate([{ transform: 'scale(.4)', opacity: 0, filter: 'blur(8px)' }, { transform: 'none', opacity: 1, filter: 'blur(0)' }], { duration: 900, delay: n * gap, easing: POP, fill: 'backwards' }); if (st.phase !== 'done') later(n * gap, () => sfx.play('ding')); });
     }
     lastMask = st.mask;
   }
@@ -350,13 +359,14 @@ function liveWheel() {
   if (fresh) {
     if (st.phase === 'spin' && st.sp === 1) sfx.play('lead');
     if (st.phase === 'letter') sfx.play('open');
-    if (m.k === 'miss' || m.k === 'slow') sfx.play('time'); if (m.k === 'sour') { sfx.play('nope'); slam($('stage'), '🍋', 1100, 'full'); } if (m.k === 'bonk') { sfx.play('bonk'); slam($('stage'), '🥥', 1100, 'full'); }
-    if (m.k === 'solved') { sfx.play('toot'); later(700, () => sfx.play('bells')); fx.shower('🎉'); boom('#discs', 110, 2); }
+    if (m.k === 'miss' || m.k === 'slow') sfx.play('time'); if (m.k === 'sour') { sfx.play('nope'); slam($('stage'), '🍋', 1300); } if (m.k === 'bonk') { sfx.play('bonk'); slam($('stage'), '🥥', 1300); }
+    if (m.k === 'solved') { sfx.play('toot'); later(700, () => sfx.play('bells')); boom('#discs', 120, 2.2); later(350, () => boom('#wheel', 70, 1.8)); }
   }
   const o = st.oops; if (o && o.id !== lastOops) { lastOops = o.id; toast(`${who(o.pid)} guessed “${esc(o.text)}”. Nope!`); sfx.play('nope'); }
   const L = st.turn ? line(joined().filter((p) => p !== st.turn)).slice(0, 3) : [];
+  const up = $('up').querySelector('.now b'), had = up ? up._n || 0 : 0;
   const h = st.phase === 'done' ? `<h3>This puzzle</h3>${X.map(([p, v]) => `<p><span>${who(p)}</span><b>${fmt(v)}</b></p>`).join('') || '<p>Nobody scored</p>'}` : `<div class="now"><span>${st.turn ? who(st.turn) : ''}</span><b>${fmt(got)}</b></div><p class="nx">Next: ${L.map(who).join(', ')}</p>`;
-  if ($('up')._h !== h) { $('up')._h = h; $('up').innerHTML = h; }
+  if ($('up')._h !== h) { const same = $('up')._who === st.turn; $('up')._h = h; $('up')._who = st.turn; $('up').innerHTML = h; const b = $('up').querySelector('.now b'); if (b && got) { b._n = same ? had : 0; roll(b, got); } else if (b) b._n = 0; if (!same && !calm && st.phase !== 'done') $('up').firstChild.animate([{ transform: 'translateY(40%) scale(.92)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 800, easing: SETTLE }); }
 }
 function toast(h) { const e = document.createElement('div'); e.className = 'toast'; e.innerHTML = h; document.body.appendChild(e); setTimeout(() => e.remove(), 3600); }
 function liveFeud() {
@@ -365,7 +375,7 @@ function liveFeud() {
     const e = $(`s${i}`), v = o[`s${i}`], on = e.classList.contains('open');
     if (!v) { if (on) { e.className = 'slot'; e.children[1].innerHTML = e.children[2].textContent = ''; } continue; } if (on) continue;
     const wait = first ? 0 : m.k === 'face' ? 900 + d++ * 700 : st.phase === 'done' ? 500 + d++ * 550 : 350; e.classList.add('open');
-    const go = () => { e.children[1].textContent = v.text; e.children[2].textContent = v.pts; e.classList.toggle('late', !!v.late); fit(e.children[1]); if (first || calm) return; e.animate([{ transform: 'rotateX(-90deg)' }, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.3,1.5,.5,1)' }); sfx.play(v.late ? 'pop' : 'ding'); if (!v.late) boom(`#s${i}`, 26, 1.1); };
+    const go = () => { e.children[1].textContent = v.text; e.children[2].textContent = v.pts; e.classList.toggle('late', !!v.late); fit(e.children[1]); if (first || calm) return; e.animate([{ transform: 'rotateX(-80deg) scale(.96)', opacity: .2 }, { transform: 'none', opacity: 1 }], { duration: 950, easing: POP }); sfx.play(v.late ? 'pop' : 'ding'); if (!v.late) boom(`#s${i}`, 26, 1.1); };
     if (wait) later(wait, go); else go();
   }
   lastOpen = o;
@@ -375,13 +385,13 @@ function liveFeud() {
     const h = `<span class="ic">${TEAMS[t].icon}</span><h3>${TEAMS[t].name}</h3>${p ? `<div class="one"><i>${av(players[p])}</i><b>${nameOf(p)}</b>${st.phase === 'face' && typed(p) ? '<small>Locked in</small>' : ''}</div>` : `<p>${st.phase === 'steal' && t === act ? `${sent} of ${around(L).length} answered` : `${L.length} players`}</p>`}${st.team === t && st.phase !== 'done' ? `<div class="xs">${[0, 1, 2].map((k) => `<u class="${k < st.x ? 'x' : ''}"></u>`).join('')}</div>` : ''}`, e = $(`tm${t}`);
     if (e._h !== h) { e._h = h; e.innerHTML = h; } e.classList.toggle('on', act === t || st.phase === 'face'); e.classList.toggle('won', st.phase === 'done' && st.won === t);
   });
-  if ($('bank').textContent !== String(st.bank)) { $('bank').textContent = st.bank; if (!calm) $('bank').parentNode.animate([{ transform: 'scale(1.3)' }, { transform: 'none' }], 400); }
+  roll($('bank'), st.bank);
   const q = (a) => (a.text ? `“${esc(a.text)}”` : 'nothing'), P = m.pid ? `<b>${who(m.pid)}</b>` : '';
   const T = { face: () => `${m.a.filter((a) => a.pid).map((a) => `<b>${nameOf(a.pid)}</b>: ${q(a)}`).join(' &nbsp; ')}. ${m.team < 0 ? 'Not on the board. Next two!' : m.luck ? `Coin toss: ${TEAMS[m.team].name} plays` : `${TEAMS[m.team].name} plays`}`, hit: () => `${P}: ${q(m)}. It’s up there!`, nope: () => (m.text ? `${P}: ${q(m)}. Not on the board` : `${P} ran out of time`), dup: () => `“${esc(m.text)}” is already up. ${P}, try again`, stole: () => `${TEAMS[m.team].name} steals it with “${esc(m.text)}”!`, kept: () => `${m.text ? `“${esc(m.text)}”. Not on the board. ` : ''}${TEAMS[m.team].name} keeps the points`, won: () => `${TEAMS[m.team].name} takes ${fmt(st.bank)} points each!` };
   if (m.k) talk(T[m.k](), { hit: 'good', stole: 'good', won: 'good', nope: 'bad', kept: 'bad' }[m.k]);
   else talk(st.phase === 'face' ? 'Face-off! Higher answer plays the round' : st.phase === 'steal' ? `${TEAMS[act].name}, type your steal. Most common answer counts` : `<b>${who(st.turn)}</b>, your answer?`);
   if (fresh && !first) {
-    if (m.k === 'nope') { sfx.play('nope'); slam($('stage'), 'MALI!', 1100, 'full words'); } if (m.k === 'kept') sfx.play('nope'); if (m.k === 'stole') { sfx.play('toot'); fx.shower(TEAMS[m.team].icon); }
+    if (m.k === 'nope') { sfx.play('nope'); slam($('stage'), 'Mali!', 1300, 'words'); nudge($('slots')); } if (m.k === 'kept') sfx.play('nope'); if (m.k === 'stole') { sfx.play('toot'); boom(`#tm${m.team}`, 100, 2); }
     if (m.k === 'won') { sfx.play('toot'); boom(`#tm${m.team}`, 90, 2); } if (st.phase === 'steal') sfx.play('go'); if (st.phase === 'face') sfx.play('lead');
   }
 }
@@ -393,7 +403,7 @@ addEventListener('resize', () => { if (!st) return; if (cur().type === 'wheel' &
 setInterval(() => {
   if (!st || !ready() || !user) return;
   const s = cur(), now = net.now(), timed = ['spin', 'letter', 'face', 'play', 'steal'].includes(st.phase), leftMs = st.limit ? Math.max(0, st.t0 + st.limit - now) : 0, sec = Math.ceil(leftMs / 1000);
-  $('timerWrap').hidden = !timed;
+  $('timerWrap').hidden = !timed; $('timerWrap').classList.toggle('hurry', timed && sec <= 5);
   if (timed) { $('timer').textContent = sec; $('ring').style.strokeDashoffset = 100 - 100 * Math.min(1, leftMs / st.limit); if (sec !== lastSec) { if (sec > 0 && sec <= 5) sfx.play('tick'); lastSec = sec; } }
   if (st.ref !== TAB) return;
   if (bots) botTick(now);
@@ -438,6 +448,9 @@ document.addEventListener('click', (e) => {
 });
 $('jump').onchange = (e) => { open(e.target.value); e.target.blur(); };
 document.addEventListener('change', (e) => { if (e.target.id === 'party') { net.set('active', e.target.value); e.target.blur(); } });
+// The dock steps aside when the mouse rests, so the room only sees the game. In the lobby and on the menu it stays.
+let rest = 0; const wake = () => { document.body.classList.remove('idle'); clearTimeout(rest); rest = setTimeout(() => { if (st && ['wheel', 'feud', 'final', 'intro', 'board'].includes(cur().type) && !document.querySelector('.choose')) document.body.classList.add('idle'); else wake(); }, 3500); };
+['mousemove', 'pointerdown', 'keydown'].forEach((n) => document.addEventListener(n, wake)); wake();
 const sound = () => { $('snd').textContent = sfx.muted || !sfx.vol ? '🔇' : sfx.waiting ? '🔈 Click for sound' : '🔊'; $('vol').value = Math.round(sfx.vol * 100); };
 let asleep = true; $('snd').addEventListener('pointerdown', () => { asleep = $('snd').textContent.includes('Click'); }, true);
 $('snd').onclick = () => { if (asleep && !sfx.muted) { asleep = false; setTimeout(() => sfx.play('beep'), 150); } else sfx.set(sfx.vol || .7, !sfx.muted); $('snd').blur(); };

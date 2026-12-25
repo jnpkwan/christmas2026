@@ -102,7 +102,7 @@ export function countUp(els, wait = 0, D = 1500) {
 }
 
 /* ---------- bursts and confetti, on the canvas in front ---------- */
-const COLS = ['#FFC93C', '#FF6B4A', '#3ED6C5', '#FFF6E0', '#FF8FB1', '#8BD450', '#7C8CFF'];
+const COLS = ['#FFFFFF', '#FFD15C', '#FF8A7A', '#8FB8FF', '#C9A2FF', '#7FE3C0'];
 // A snowflake, drawn once and stamped wherever it's needed.
 function flake() {
   const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
@@ -156,7 +156,8 @@ export function snow(c) {
 export function slam(host, text, ms = 560, cls = '') {
   if (!host) return;
   const e = document.createElement('div'); e.className = `slam ${cls}`; e.innerHTML = `<b>${text}</b>`; host.appendChild(e);
-  const b = e.firstChild; if (b.animate && !calm) b.animate([{ transform: 'scale(2.6)', opacity: 0 }, { transform: 'scale(.92)', opacity: 1, offset: .28 }, { transform: 'scale(1)', opacity: 1, offset: .72 }, { transform: 'scale(.6)', opacity: 0 }], { duration: ms, easing: 'ease-out', fill: 'both' });
+  // Comes into focus, holds, and falls back out of focus.
+  const b = e.firstChild; if (b.animate && !calm) b.animate([{ transform: 'scale(.7)', opacity: 0, filter: 'blur(18px)' }, { transform: 'scale(1.04)', opacity: 1, filter: 'blur(0)', offset: .2, easing: 'ease-out' }, { transform: 'scale(1)', opacity: 1, filter: 'blur(0)', offset: .34 }, { transform: 'scale(1)', opacity: 1, filter: 'blur(0)', offset: .76, easing: 'ease-in' }, { transform: 'scale(.9)', opacity: 0, filter: 'blur(14px)' }], { duration: ms, easing: 'ease-out', fill: 'both' });
   setTimeout(() => e.remove(), ms);
 }
 // A title that lands one letter at a time. Words never break in the middle.

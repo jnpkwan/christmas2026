@@ -28,13 +28,13 @@ const send = (v) => { mine = Object.assign({}, mine, v); net.update(`ans/${cur()
 
 /* ---------- screens ---------- */
 const big = (em, h, p = '') => `<div class="wait"><div class="em">${em}</div><h1>${h}</h1>${p ? `<p>${p}</p>` : ''}</div>`;
-let drumT = 0;
+let drumT = 0, round = '', still = ''; // still = redrawing the same screen after a tap, so it shouldn't animate in again
 function render() {
   if (!loaded) return;
   const s = cur(), joined = !!(myself && myself.name), th = joined ? themeOf(s) : 'home';
   if (document.body.dataset.theme !== th) { document.body.dataset.theme = th; document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).getPropertyValue('--bg').trim(); }
   const v = !joined ? join() : view(s), typing = document.activeElement && document.activeElement.tagName === 'INPUT' ? document.activeElement.id : '';
-  if (v.key !== built) { built = v.key; $('app').innerHTML = (joined ? '<header id="head"></header>' : '') + `<main>${v.html}</main>`; if (v.bind) v.bind(); const e = typing && $(typing); if (e) e.focus(); else scrollTo(0, 0); }
+  if (v.key !== built) { const same = v.still && v.still === still; still = v.still || ''; const held = round === cur().key; round = cur().key; built = v.key; $('app').innerHTML = (joined ? '<header id="head"></header>' : '') + `<main class="${same ? 'same' : held ? 'held' : ''}">${v.html}</main>`; if (v.bind) v.bind(); const e = typing && $(typing); if (e) e.focus(); else scrollTo(0, 0); }
   if (joined) head(); if (v.live) v.live();
   const w = drum(); if (w) { clearTimeout(drumT); drumT = setTimeout(render, w + 50); }
 }
@@ -84,20 +84,20 @@ function wheel() {
   if (my && ph === 'spin') return { key: `${base}|spin${st.tk}${mine && mine.spin === st.tk ? 1 : 0}`, html: `${top}<div class="flick" id="flick"><i class="pin"></i><div class="wheel" id="mini">${wheelSVG()}</div></div><button type="button" class="go" id="spin">Your turn. Spin!</button>`, live, bind: bindFlick };
   if (my && ph === 'turning') return { key: `${base}|turn${st.tk}`, html: `${top}${big('<span class="shake">🤞</span>', 'Round it goes…')}`, live };
   if (my && ph === 'letter') return {
-    key: `${base}|letter${st.tk}|${mine && mine.letter && mine.letter.tk === st.tk ? 1 : 0}|${pick}`,
+    still: `letter${st.tk}`, key: `${base}|letter${st.tk}|${mine && mine.letter && mine.letter.tk === st.tk ? 1 : 0}|${pick}`,
     html: `${top}<p class="won">${w.f} <b>${wedgeTag(w)}</b> for each letter. Vowels pay ${G.wheel.vowel}.</p><div class="keys">${[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((l) => `<button type="button" data-l="${l}" class="${VOWELS.includes(l) ? 'v ' : ''}${pick === l ? 'on' : ''}" ${st.used.includes(l) ? 'disabled' : ''}>${l}</button>`).join('')}</div><button type="button" class="go" id="take" ${pick && !(mine && mine.letter && mine.letter.tk === st.tk) ? '' : 'disabled'}>${pick ? `Pick ${pick}` : 'Pick a letter'}</button>`,
     live, bind: () => { document.querySelectorAll('[data-l]').forEach((b) => { b.onclick = () => { pick = b.dataset.l; render(); }; }); $('take').onclick = () => { const l = pick; pick = ''; send({ letter: { tk: st.tk, l } }); }; }
   };
   return { key: `${base}|watch`, html: `${top}<p class="now" id="now"></p>${solveBox}`, live, bind: bindSolve };
 }
-// Flick the wheel, or press the button. Where it lands is decided on the big screen.
+// Flick the wheel (a harder flick spins further), or press the button. Where it lands is decided on the big screen.
 function bindFlick() {
-  const box = $('flick'), w = $('mini'); let from = null, turn = 0, sent = !!(mine && mine.spin === st.tk);
+  const box = $('flick'), w = $('mini'); let from = null, turn = 0, speed = 0, last = 0, sent = !!(mine && mine.spin === st.tk);
   const ang = (e) => { const r = box.getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2) * 180 / Math.PI; };
-  const go = () => { if (sent) return; sent = true; $('spin').disabled = true; if (w.animate) w.animate([{ transform: `rotate(${turn}deg)` }, { transform: `rotate(${turn + 1080}deg)` }], { duration: 2500, easing: 'cubic-bezier(.13,.62,.12,1)' }); if (navigator.vibrate) navigator.vibrate(30); const tk = st.tk; setTimeout(() => { if (st.tk === tk) send({ spin: tk }); }, 250); };
+  const go = () => { if (sent) return; const way = speed < 0 ? -1 : 1, far = way * Math.min(1800, Math.max(720, Math.abs(speed) * 900)); sent = true; $('spin').disabled = true; if (w.animate) w.animate([{ transform: `rotate(${turn}deg)` }, { transform: `rotate(${turn + far}deg)` }], { duration: 2500, easing: 'cubic-bezier(.13,.62,.12,1)' }); if (navigator.vibrate) navigator.vibrate(30); const tk = st.tk; setTimeout(() => { if (st.tk === tk) send({ spin: tk }); }, 250); };
   if (sent) $('spin').disabled = true;
   box.onpointerdown = (e) => { e.preventDefault(); from = ang(e); try { box.setPointerCapture(e.pointerId); } catch { /* fine */ } };
-  box.onpointermove = (e) => { if (from === null || sent) return; let d = ang(e) - from; if (d > 180) d -= 360; if (d < -180) d += 360; from = ang(e); turn += d; w.style.transform = `rotate(${turn}deg)`; };
+  box.onpointermove = (e) => { if (from === null || sent) return; let d = ang(e) - from; if (d > 180) d -= 360; if (d < -180) d += 360; from = ang(e); turn += d; const now = performance.now(); speed = speed * .6 + (d / Math.max(4, now - last)) * .4; last = now; w.style.transform = `rotate(${turn}deg)`; };
   box.onpointerup = box.onpointercancel = () => { if (from !== null && Math.abs(turn) > 12) go(); from = null; };
   $('spin').onclick = go;
 }

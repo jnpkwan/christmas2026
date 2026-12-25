@@ -49,16 +49,17 @@ export function ranking(players, points) {
 /* ---------- Lucky Twelve ---------- */
 // The twelve round fruits. A spin lands on one of them.
 export const WEDGES = [
-  { f: '🍎', v: 300, c: '#E23B3B' }, { f: '🍊', v: 200, c: '#FF9A2E' }, { f: '🥥', bonk: true, c: '#5B3A29', ink: '#fff' }, { f: '🍇', v: 250, c: '#8E5BD0' },
-  { f: '🍈', v: 400, c: '#9BD36A' }, { f: '🍒', v: 300, twice: true, c: '#C2184B' }, { f: '🍐', v: 150, c: '#D9DE58' }, { f: '🍑', v: 350, c: '#FF9E80' },
-  { f: '🍋', sour: true, c: '#FFE14A' }, { f: '🍉', v: 500, c: '#2FA866' }, { f: '🥝', v: 250, c: '#A67C45' }, { f: '🍏', v: 800, c: '#5CC93F' }];
+  { f: '🍎', v: 300, c: '#E5484D' }, { f: '🍊', v: 200, c: '#FFB24D', ink: '#1D1D1F' }, { f: '🥥', bonk: true, c: '#2A2430' }, { f: '🍇', v: 250, c: '#7C5CDB' },
+  { f: '🍈', v: 400, c: '#A9DDA0', ink: '#1D1D1F' }, { f: '🍒', v: 300, twice: true, c: '#C2275F' }, { f: '🍐', v: 150, c: '#D8E27A', ink: '#1D1D1F' }, { f: '🍑', v: 350, c: '#FF9C84', ink: '#1D1D1F' },
+  { f: '🍋', sour: true, c: '#FFDF6B', ink: '#1D1D1F' }, { f: '🍉', v: 500, c: '#1E8F62' }, { f: '🥝', v: 250, c: '#C9A679', ink: '#1D1D1F' }, { f: '🍏', v: 800, c: '#46B85A', ink: '#1D1D1F' }];
 export const wedgeTag = (w) => (w.bonk ? 'BONK' : w.sour ? 'SOUR' : w.twice ? '2×300' : String(w.v));
 export const VOWELS = 'AEIOU';
 export const hide = (text, used = '') => text.toUpperCase().replace(/[A-Z]/g, (c) => (used.includes(c) ? c : '_'));
 // The wheel, drawn once. Wedge 0 starts at the top, under the pointer.
 export function wheelSVG() {
   const P = (r, d) => [Math.sin(d * Math.PI / 180) * r, -Math.cos(d * Math.PI / 180) * r].map((v) => v.toFixed(2)).join(' ');
-  return `<svg viewBox="-104 -104 208 208" aria-hidden="true"><circle r="103" fill="#FFF6E0"/>${WEDGES.map((w, i) => `<path d="M0 0L${P(97, i * 30 - 15)}A97 97 0 0 1 ${P(97, i * 30 + 15)}Z" fill="${w.c}"/>`).join('')}${WEDGES.map((w, i) => `<g transform="rotate(${i * 30})"><text y="-73" font-size="21" text-anchor="middle">${w.f}</text><text y="-54" font-size="${wedgeTag(w).length > 4 ? 10 : 12.5}" class="wv" text-anchor="middle" fill="${w.ink || '#1B1030'}">${wedgeTag(w)}</text></g>`).join('')}${WEDGES.map((w, i) => `<circle r="2.6" cx="${P(100, i * 30 - 15).split(' ')[0]}" cy="${P(100, i * 30 - 15).split(' ')[1]}" fill="#FFC93C"/>`).join('')}<circle r="21" fill="#FFF6E0"/><text y="7.5" font-size="21" text-anchor="middle" class="wv" fill="#1B1030">12</text></svg>`;
+  const id = `w${uid()}`;
+  return `<svg viewBox="-101 -101 202 202" aria-hidden="true"><defs><radialGradient id="${id}" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".62" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></radialGradient></defs>${WEDGES.map((w, i) => `<path d="M0 0L${P(100, i * 30 - 15)}A100 100 0 0 1 ${P(100, i * 30 + 15)}Z" fill="${w.c}" stroke="#fff" stroke-opacity=".34" stroke-width=".7"/>`).join('')}<circle r="100" fill="url(#${id})"/>${WEDGES.map((w, i) => `<g transform="rotate(${i * 30})"><text y="-72" font-size="20" text-anchor="middle">${w.f}</text><text y="-53" font-size="${wedgeTag(w).length > 3 ? 9.5 : 12}" class="wv" text-anchor="middle" fill="${w.ink || '#fff'}">${wedgeTag(w)}</text></g>`).join('')}<circle r="99.2" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.2"/><circle r="22" fill="#fff"/><text y="7" font-size="20" text-anchor="middle" class="wv" fill="#1D1D1F">12</text></svg>`;
 }
 const bare = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/&/g, 'AND').replace(/[^A-Z0-9]/g, '');
 // A typo or two in a long answer is forgiven.
@@ -91,6 +92,11 @@ export function match(text, slots) {
 }
 // The board for one question, best answer first.
 export const boardFor = (q) => readBoard(q.answers).slice(0, G.feud.points.length).map((a, i) => Object.assign(a, { pts: G.feud.points[i] }));
+
+// Springs, for animations started from code. Older browsers can't read linear() and would throw, so they get a plain curve.
+const can = (v, or) => (window.CSS && CSS.supports && CSS.supports('transition-timing-function', v) ? v : or);
+export const SETTLE = can('linear(0,.034,.114,.22,.334,.446,.55,.642,.722,.789,.843,.887,.921,.947,.967,.981,.991,.998,1.002,1.004,1.006,1.006,1.006,1.006,1.005,1.004,1.004,1.003,1)', 'cubic-bezier(.22,1,.36,1)');
+export const POP = can('linear(0,.049,.167,.319,.479,.629,.76,.867,.947,1.004,1.041,1.06,1.068,1.066,1.059,1.049,1.039,1.028,1.019,1.011,1.005,1.001,.998,.996,.995,.995,.996,.996,1)', 'cubic-bezier(.3,1.4,.5,1)');
 
 /* ---------- little helpers for every page ---------- */
 // Keep the screen on during the game (browsers want a tap first, and drop it when the tab is hidden).
