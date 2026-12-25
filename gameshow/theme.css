@@ -1,0 +1,24 @@
+/* Shared by the projector, the phones and the edit page.
+   Everything here is round: polka dots, coins, fruit. Bricolage Grotesque for the big words, the system face for the rest. */
+@font-face{font-family:"Show";src:url("../fonts/bricolage.woff2") format("woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:"Game Inter";src:url("../fonts/inter.woff2") format("woff2");font-weight:100 900;font-display:swap}
+:root{--display:"Show",-apple-system,"Game Inter",sans-serif;--sans:-apple-system,BlinkMacSystemFont,"Game Inter",Roboto,"Segoe UI",Arial,sans-serif;
+  --ink:#1B1030;--cream:#FFF6E0;--gold:#FFC93C;--mango:#FFC93C;--melon:#2FC98B;--bad:#E23B3B;--spring:cubic-bezier(.3,1.45,.5,1)}
+body,[data-theme=home]{--bg:#17245C;--dot:#22327A;--soft:#C9D2FF}
+[data-theme=wheel]{--bg:#5A1650;--dot:#701F64;--soft:#FFD0EE}
+[data-theme=feud]{--bg:#D9431E;--dot:#E65630;--soft:#FFE6D6}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{background:#17245C;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{color:var(--cream);background:var(--bg) radial-gradient(circle,var(--dot) 30%,transparent 31%) 0 0/4.6em 4.6em;font-family:var(--sans);-webkit-font-smoothing:antialiased;transition:background-color .5s}
+h1,h2,h3{font-family:var(--display);font-weight:800;letter-spacing:-.025em;line-height:1.02}
+button,input,textarea,select{font:inherit;color:inherit;border:0;-webkit-appearance:none;appearance:none}button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.av{font-style:normal}.ini{display:inline-block;width:1.88em;height:1.88em;margin:0 .1em;border-radius:50%;font:700 .64em/1.88 var(--sans);text-align:center;text-decoration:none;color:#fff;vertical-align:.17em;box-shadow:0 0 0 .08em var(--cream)}
+.av img{display:inline-block;margin:0 .07em;width:1.2em;height:1.2em;border-radius:50%;object-fit:cover;vertical-align:-.26em;box-shadow:0 0 0 .05em var(--cream)}
+.wheel svg{display:block;width:100%;height:100%}.wheel .wv{font-family:var(--display);font-weight:800;letter-spacing:-.03em}
+.pin{position:absolute;z-index:2;top:-3%;left:50%;width:9%;height:12%;margin-left:-4.5%;background:var(--gold);clip-path:polygon(50% 100%,0 18%,22% 0,78% 0,100% 18%);transform-origin:50% 10%}
+.offline{position:fixed;top:0;left:0;right:0;z-index:40;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;text-align:center;font-weight:700;font-size:18px;color:var(--ink);background:var(--gold)}
+.stale{position:fixed;inset:0;z-index:50;display:grid;place-items:center;text-align:center;padding:24px;background:#17245C}.stale p{margin:12px 0 22px;font-size:20px}.stale button{font-weight:700;font-size:20px;color:var(--ink);background:var(--gold);border-radius:40px;padding:18px 32px}
+#gate{position:fixed;inset:0;z-index:30;display:grid;place-items:center;text-align:center;padding:24px;background:#17245C}#gate h1{font-size:44px}#gate p{font-size:18px;margin-top:14px;color:var(--soft)}#gate button{margin-top:24px;padding:18px 32px;border-radius:40px;background:var(--gold);color:var(--ink);font-weight:700;font-size:19px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

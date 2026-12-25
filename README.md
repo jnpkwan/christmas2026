@@ -40,3 +40,14 @@
 - Words, prompts, points, timings and the number of rounds are in `crew/content.js`. The code is in `_source/crew/`.
 - After any change, run `cd _source && npm install && node build-crew.mjs`. It never touches the family game in `play/`, and the family build never touches this one.
 - It uses the same Firebase project and host account, with its own data: `g/crew`, `g/ans/crew` and `g/draw/crew-*`. `crew/host.html?newgame` clears only the crew's data. The family's `play/host.html?newgame` clears everything, the crew's included.
+
+## Game shows
+`gameshow/` works for any party, any time of year. Projector: `gameshow/host.html`. Phones: `gameshow/`. Editing: `gameshow/edit.html`.
+
+- **Lucky Twelve:** spin the fruit wheel, pick a letter, get paid. Anyone can type the whole answer at any time; a wrong guess sits out two turns.
+- **Sabi-Sabi:** two teams find the top answers. Face-off, three misses, then the other team steals with its most common answer. If a good answer gets refused, press **That counts** and pick its number.
+- Every party (its puzzles, questions, answers, team names and title) is saved in the database and changed on the edit page. Pick which one plays there, or on the game picker. `gameshow/decks.js` only holds the two starter parties, copied in the first time the host signs in.
+- **New game**, in the lobby, clears names, photos and scores. It keeps the saved parties.
+- `gameshow/host.html?demo` is a rehearsal: it stays in that one browser and can add pretend players.
+- Timings and points are in `gameshow/content.js`. After any change to the code, run `cd _source && npm install && node build-gameshow.mjs`.
+- Same Firebase project and host account as the other games, with its own data: `g/show`, `g/ans/show` and `g/draw/show-*`. The family game's `play/host.html?newgame` clears everything in the database, the saved parties included, so don't use it once you've written your own.

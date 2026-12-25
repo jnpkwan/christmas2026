@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game Night · Big Screen</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="theme.css?v=41395e91c9">
+<style>
+/* The projector. One thing to look at per screen, big enough for the back of the room. The dock at the bottom is for the host. */
+html,body{height:100%;overflow:hidden}
+body{--u:min(1vw,1.72vh);font-size:calc(var(--u)*1.7);line-height:1.3}
+h1{font-size:calc(var(--u)*6)}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:8}
+#stage{position:absolute;inset:0 0 56px;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);padding:calc(var(--u)*3) calc(var(--u)*4)}#stage>div:not(.slam){min-width:0;min-height:0}
+.eyebrow{font-size:calc(var(--u)*1.6);color:var(--soft);font-weight:500}.eyebrow b{color:var(--cream);margin-right:.5em}
+.lede{font-size:calc(var(--u)*2.5);color:var(--soft);max-width:22em;text-wrap:balance}
+.dock{position:fixed;left:0;right:0;bottom:0;height:56px;display:flex;align-items:center;gap:8px;padding:0 14px;background:#100B22;font-size:15px;z-index:9}
+.dock button,.dock select{font:600 15px/1 var(--sans);background:rgba(255,246,224,.14);border-radius:19px;height:38px;padding:0 16px;white-space:nowrap;color:var(--cream)}.dock option,.row option{color:#111}
+.dock select{max-width:220px}.dock #where{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#C9C2DA;flex:1}.dock #mode{color:var(--gold);font-weight:700}.dock #vol{width:80px;-webkit-appearance:auto;appearance:auto;accent-color:var(--gold)}.dock #next{background:var(--gold);color:var(--ink);font-weight:700;padding:0 26px;font-size:17px}.dock #next.ask{background:var(--bad);color:#fff}
+#timerWrap{position:absolute;top:calc(var(--u)*2);right:calc(var(--u)*2.4);width:calc(var(--u)*7);height:calc(var(--u)*7);display:grid;place-items:center;z-index:4;background:#100B22;border-radius:50%}#timerWrap svg{position:absolute;inset:0;transform:rotate(-90deg)}#timerWrap circle{fill:none;stroke-width:9;stroke:rgba(255,246,224,.15)}#timerWrap #ring{stroke:var(--gold);stroke-dasharray:100;transition:stroke-dashoffset .25s linear}#timer{position:relative;font:800 calc(var(--u)*3.2)/1 var(--display);font-variant-numeric:tabular-nums}
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}.row button,.row .btn,.row select{padding:.65em 1.3em;border-radius:2em;background:rgba(255,246,224,.16);font-weight:600;color:var(--cream);text-decoration:none;font-size:calc(var(--u)*1.5)}.row label{font-size:calc(var(--u)*1.5)}
+/* lobby */
+.lobby{display:grid;grid-template-columns:auto 1fr;gap:calc(var(--u)*5);align-items:center}.join h1{margin:.1em 0 .4em}.qr{width:calc(var(--u)*30);aspect-ratio:1;background:#fff;border-radius:calc(var(--u)*2);padding:calc(var(--u)*1.2)}.qr svg{display:block;width:100%}.url{margin-top:.8em;font-weight:600}
+.crowd{height:100%;display:flex;flex-direction:column}#joinCount{font:800 calc(var(--u)*3)/1.1 var(--display);text-align:center}.arena{position:relative;flex:1;--fit:1}.float{position:absolute;left:0;top:0;cursor:pointer;font-size:calc(var(--u)*2.3*var(--fit))}.pop{animation:in .5s var(--spring)}@keyframes in{from{transform:scale(0)}}.pill{display:flex;align-items:center;gap:.4em;padding:.4em .95em .4em .5em;border-radius:2em;background:var(--cream);color:var(--ink);white-space:nowrap}.pill i{font-style:normal;font-size:1.2em}
+/* menu, intros, teams */
+.menu,.teams,.final{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*3.4)}
+.picker{display:flex;gap:calc(var(--u)*4)}.game{width:calc(var(--u)*29);aspect-ratio:1;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.35em;padding:3em;background:var(--bg) radial-gradient(circle,var(--dot) 30%,transparent 31%) 0 0/3em 3em;transition:transform .25s var(--spring)}.game:hover{transform:scale(1.04)}.game span{font-size:calc(var(--u)*8);line-height:1.1}.game b{font:800 calc(var(--u)*3.6)/1 var(--display);letter-spacing:-.03em}.game small{font-size:calc(var(--u)*1.5);color:var(--soft)}
+.intro{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:calc(var(--u)*5)}.intro h1{font-size:calc(var(--u)*9);margin-bottom:.25em}.art .wheel{width:calc(var(--u)*41);margin-left:auto}.slow{animation:sp 40s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.says{display:flex;align-items:flex-start;justify-content:flex-end}.says span{width:calc(var(--u)*21);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-size:calc(var(--u)*11);background:var(--mango);animation:in .6s var(--spring)}.says .t1{background:var(--melon);margin-left:calc(var(--u)*-3);margin-top:calc(var(--u)*7)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*3);width:100%}.tcard{border-radius:calc(var(--u)*3.4);padding:calc(var(--u)*2.4);color:var(--ink)}.t0.tcard,.tm.t0.on,.tm.t0.won{background:var(--mango)}.t1.tcard,.tm.t1.on,.tm.t1.won{background:var(--melon)}.tcard h2{font-size:calc(var(--u)*3.6);margin-bottom:.5em}.tcard small{opacity:.65}.tcard div{display:flex;flex-wrap:wrap;gap:.5em;min-height:7em;align-content:flex-start}.tcard button{padding:.4em .9em .4em .5em;border-radius:2em;background:rgba(255,255,255,.55);font-weight:600}
+/* Lucky Twelve */
+.wof{display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:calc(var(--u)*3.5)}.left{display:flex;flex-direction:column;min-width:0;min-height:0;gap:calc(var(--u)*1.2)}#hint{font-size:calc(var(--u)*3.4)}
+.discs{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center}.discs div{display:flex;gap:var(--z)}.discs span{display:flex}.discs i{width:var(--z);height:var(--z);padding:calc(var(--z)*.045);background-clip:content-box!important;border-radius:50%;display:grid;place-items:center;font:800 calc(var(--z)*.62)/1 var(--display);color:var(--ink)}.discs .on{background:radial-gradient(circle,var(--cream) 0 65%,transparent 66%)}.discs .on,.discs .off{padding:0;border:calc(var(--z)*.045) solid transparent;background:var(--cream) padding-box!important}.discs .off{background:rgba(255,246,224,.24) padding-box!important}.discs .mark{width:auto;color:var(--cream)}
+.talk{font-size:calc(var(--u)*2.5);font-weight:500;min-height:1.4em;line-height:1.35}.talk strong{font:800 1.3em/1 var(--display)}.talk.good{color:var(--gold)}
+.used{min-height:3.25em;align-content:flex-start;display:flex;flex-wrap:wrap;gap:.35em;font:700 calc(var(--u)*1.55)/1 var(--sans)}.used i{font-style:normal;width:1.45em;height:1.45em;border-radius:50%;display:grid;place-items:center;background:rgba(255,246,224,.18)}.used .x{opacity:.25}.used u{width:.6em}
+.right{display:flex;flex-direction:column;justify-content:center;gap:calc(var(--u)*2);min-width:0}.wheelbox{position:relative;width:min(100%,calc(var(--u)*34));margin:calc(var(--u)*2) auto 0;aspect-ratio:1;transition:transform .5s var(--spring);transform-origin:50% 45%}.wheelbox.hot{transform:scale(1.1)}
+.up{min-height:calc(var(--u)*8)}.up .now{display:flex;justify-content:space-between;align-items:center;gap:1em;padding:.45em 1.1em .45em .6em;border-radius:3em;background:var(--gold);color:var(--ink);font-weight:700;font-size:calc(var(--u)*2.3)}.up .now span,.nx,.up p span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nx{margin-top:.6em;color:var(--soft);text-align:center}.up h3{font-size:calc(var(--u)*2.2);margin-bottom:.3em}.up p:not(.nx){display:flex;justify-content:space-between;font-weight:600;font-size:calc(var(--u)*1.9)}
+.toast{position:fixed;left:50%;top:calc(var(--u)*2);transform:translateX(-50%);z-index:10;padding:.6em 1.3em;border-radius:2em;background:var(--cream);color:var(--ink);font-weight:600;font-size:calc(var(--u)*2);animation:drop .4s var(--spring);max-width:70vw}@keyframes drop{from{transform:translate(-50%,-200%)}}
+.slam{position:absolute;inset:0;display:grid;place-items:center;z-index:7;pointer-events:none}.slam b{font:800 calc(var(--u)*24)/1 var(--display)}.slam.words b{display:grid;place-items:center;width:calc(var(--u)*34);height:calc(var(--u)*34);border-radius:50%;background:var(--ink);color:var(--gold);font-size:calc(var(--u)*10);letter-spacing:-.04em;rotate:-8deg}
+/* Sabi-Sabi */
+.ff{display:flex;flex-direction:column;gap:calc(var(--u)*1.1);margin:calc(var(--u)*-1.2) 0 calc(var(--u)*-1.6)}.ff .eyebrow{margin-bottom:calc(var(--u)*-.5)}.ff .q{font-size:calc(var(--u)*3.9);max-width:21em;text-wrap:balance;min-height:2.04em}
+.field{flex:1;min-height:0;display:grid;grid-template-columns:calc(var(--u)*17) minmax(0,1fr) calc(var(--u)*17);gap:calc(var(--u)*2.4);align-items:stretch}
+.slots{display:grid;min-height:0;grid-auto-rows:minmax(0,calc(var(--u)*5.6));gap:calc(var(--u)*.7);align-content:center}.slot{display:flex;align-items:center;gap:.7em;padding:0 .5em;border-radius:5em;background:rgba(27,16,48,.35);font-size:calc(var(--u)*2.45);min-width:0;min-height:0}.slot i{flex:none;width:1.5em;height:1.5em;border-radius:50%;display:grid;place-items:center;background:rgba(255,246,224,.2);font:800 .92em/1 var(--display)}.slot b{flex:1;min-width:0;font:800 1em/1.15 var(--display);white-space:nowrap;overflow:hidden}.slot em{font:800 1em/1 var(--display);margin-right:.5em}.slot.open{background:var(--cream);color:var(--ink)}.slot.open i{background:var(--gold)}.slot.late{background:rgba(255,246,224,.55)}
+.tm{min-height:0;border-radius:calc(var(--u)*3);padding:calc(var(--u)*.8) calc(var(--u)*1);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:.3em;background:rgba(27,16,48,.22);transition:background .3s;min-width:0}.tm.on,.tm.won{color:var(--ink)}.tm .ic{font-size:calc(var(--u)*4.4);line-height:1.1}.tm h3{font-size:calc(var(--u)*2.4);overflow-wrap:anywhere}.one i{display:block;font-size:calc(var(--u)*4.6);line-height:1.35}.one b{font-size:calc(var(--u)*2)}.one small{display:block}.xs{display:flex;gap:.45em}.xs u{width:1.25em;height:1.25em;border-radius:50%;border:.17em solid currentColor}.xs .x{background:var(--ink)}
+.foot{display:flex;align-items:center;gap:2em}.foot .talk{flex:1;min-width:0;max-height:2.7em;overflow:hidden}.bank{flex:none;width:calc(var(--u)*7.6);height:calc(var(--u)*7.6);border-radius:50%;display:grid;place-items:center;background:var(--gold);color:var(--ink);box-shadow:inset 0 0 0 calc(var(--u)*.45) #E9A80F}.bank b{font:800 calc(var(--u)*2.6)/1 var(--display)}
+.choose{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(16,11,34,.8);text-align:center}.choose>div{background:var(--cream);color:var(--ink);border-radius:36px;padding:40px 48px}.choose h2{font-size:36px;margin-bottom:26px}.choose .row{margin-bottom:22px}.choose .row button{width:78px;height:78px;padding:0;border-radius:50%;background:var(--gold);color:var(--ink);font:800 34px/1 var(--display)}.choose button{background:none;font-weight:600;font-size:18px}
+/* scores */
+.board{display:flex;flex-direction:column;justify-content:center;gap:calc(var(--u)*1.2)}.bars{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(5,auto);grid-auto-flow:column;gap:calc(var(--u)*1.5) calc(var(--u)*5);margin-top:calc(var(--u)*1.5)}.bar{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;align-items:center;gap:.3em .8em;font-size:calc(var(--u)*2.3);font-weight:600;animation:rise .5s calc(var(--i)*60ms) var(--spring) backwards}@keyframes rise{from{transform:translateY(40px);opacity:0}}.pl{width:1.8em;height:1.8em;border-radius:50%;display:grid;place-items:center;background:rgba(255,246,224,.18);font:800 .85em/1 var(--display)}.bar:nth-child(1) .pl{background:var(--gold);color:var(--ink)}.bn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar>u{grid-column:2/4;height:.32em;border-radius:1em;background:rgba(255,246,224,.15);overflow:hidden}.bar>u i{display:block;height:100%;border-radius:1em;background:var(--gold)}
+.final{justify-content:space-between;gap:1em}.final h1{text-align:center;padding-top:.2em}.pods{display:flex;align-items:flex-end;gap:calc(var(--u)*1.6)}.pod{width:calc(var(--u)*25);display:flex;flex-direction:column;align-items:center}.wn.many{flex-wrap:wrap;gap:.4em}.wn.many span{font-size:calc(var(--u)*1.7)}.wn.many i{font-size:calc(var(--u)*4)}.wn{display:flex;justify-content:center;gap:1em;margin-bottom:1em;opacity:0;transform:translateY(60%) scale(.5);transition:.5s var(--spring)}.on .wn{opacity:1;transform:none}.wn span{font:800 calc(var(--u)*2.6)/1.1 var(--display);text-align:center}.wn i{display:block;font-size:calc(var(--u)*8);line-height:1.35}.step{width:100%;border-radius:calc(var(--u)*3) calc(var(--u)*3) 0 0;background:var(--cream);color:var(--ink);display:flex;flex-direction:column;align-items:center;padding-top:.5em;font:800 calc(var(--u)*4)/1.1 var(--display)}.step small{font-size:.55em;visibility:hidden}.on .step small{visibility:visible}.p1 .step{height:calc(var(--u)*19);background:var(--gold)}.p2 .step{height:calc(var(--u)*13)}.p3 .step{height:calc(var(--u)*10);background:#FF9E80}
+</style>
+</head>
+<body data-theme="home">
+<canvas id="fx"></canvas>
+<div id="timerWrap" hidden><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle id="ring" cx="50" cy="50" r="44" pathLength="100"/></svg><span id="timer"></span></div>
+<div id="stage"></div>
+<div class="dock">
+  <button id="back" type="button" title="Back (←)">‹</button>
+  <button id="games" type="button" title="Pick a game (g)">Games</button>
+  <select id="jump" aria-label="Jump to"></select>
+  <span id="where"></span>
+  <span id="mode"></span>
+  <button id="snd" type="button" title="Sound on or off (m)">🔊</button>
+  <input id="vol" type="range" min="0" max="100" step="5" aria-label="Volume">
+  <button id="bots" type="button">Add pretend players</button>
+  <button id="reset" type="button" hidden>New game</button>
+  <button id="counts" type="button" hidden title="The last answer should have counted">That counts</button>
+  <button id="skip" type="button" hidden title="Go to the next player">Skip player</button>
+  <button id="more" type="button" hidden>+30 s</button>
+  <button id="next" type="button" title="Next (→ or Space)">Next ›</button>
+</div>
+<div id="gate"><div><h1>Game Night</h1><p>Sign in as the host to run the big screen.</p><button id="signin" type="button">Sign in with Google</button><p id="gateMsg"></p></div></div>
+<script src="content.js?v=41395e91c9"></script>
+<script src="decks.js?v=41395e91c9"></script>
+<script src="config.js?v=41395e91c9"></script>
+<script src="js/host.js?v=41395e91c9"></script>
+</body>
+</html>

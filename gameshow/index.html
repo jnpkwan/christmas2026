@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17245C">
+<title>Game Night</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="theme.css?v=41395e91c9">
+<style>
+/* The phones. One thing to do per screen, in big plain letters. */
+body{font-size:18px;line-height:1.35;min-height:100vh;min-height:100dvh;overflow-x:hidden}
+#app{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;max-width:560px;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 18px 6px;font-weight:600}
+header button{background:none;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:8px 0}header b{white-space:nowrap;font-variant-numeric:tabular-nums}
+main{flex:1;display:flex;flex-direction:column;gap:16px;padding:10px 18px calc(20px + env(safe-area-inset-bottom))}
+h1{font-size:clamp(32px,10vw,46px)}h1.q{font-size:clamp(27px,8vw,38px);line-height:1.08;text-wrap:balance}
+.wait{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;overflow-wrap:anywhere}.wait .em{font-size:104px;line-height:1.2;animation:land .5s var(--spring)}.wait p{font-size:20px;color:var(--soft);max-width:17em}
+@keyframes land{from{transform:scale(.4);opacity:0}}
+.shake{display:inline-block;animation:sh .16s linear infinite alternate}@keyframes sh{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+.hint{font-weight:600;font-size:19px;color:var(--soft);text-align:center}
+.go{display:block;width:100%;min-height:66px;padding:12px 22px;border-radius:33px;background:var(--gold);color:var(--ink);font-weight:700;font-size:22px}.go:disabled{opacity:.45}
+.ghost{align-self:center;padding:12px 22px;border-radius:26px;background:rgba(255,246,224,.16);font-weight:600}
+input{width:100%;font-size:22px;font-weight:600;color:var(--ink);background:#fff;border-radius:30px;padding:16px 24px}input::placeholder{color:#716781;font-weight:500;opacity:1}input:disabled{opacity:.6}
+.away{position:fixed;left:-99px;width:1px;height:1px;opacity:0;padding:0}
+.join{margin:auto 0;display:flex;flex-direction:column;gap:18px;text-align:center}.join p:empty{display:none}.join .ghost{margin-top:-4px}
+.shot{width:min(230px,58vw);aspect-ratio:1;border-radius:50%;object-fit:cover;margin:0 auto;box-shadow:0 0 0 7px var(--cream)}
+/* Lucky Twelve */
+.mask{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 16px;--m:clamp(19px,6.4vw,30px)}.mask span{display:flex;gap:3px}.mask i{width:var(--m);height:var(--m);border-radius:50%;display:grid;place-items:center;font:800 calc(var(--m)*.66)/1 var(--display);background:var(--cream);color:var(--ink)}.mask .off{background:rgba(255,246,224,.28)}
+.now{text-align:center;font-size:21px;font-weight:600;margin:auto 0}.solve{display:flex;flex-direction:column;gap:10px}.solve input{font-size:18px;padding:17px 22px}.solve button{min-height:58px;border-radius:30px;background:var(--gold);color:var(--ink);font-weight:700;font-size:20px}.solve button:disabled{opacity:.45}.solve p{text-align:center;color:var(--soft);min-height:1.35em}
+.flick{position:relative;width:min(100%,46vh,340px);aspect-ratio:1;margin:auto;touch-action:none;cursor:grab}.flick .wheel{width:100%;height:100%}
+.won{text-wrap:balance;text-align:center;font-size:19px}.won b{font:800 1.4em/1 var(--display)}
+.keys{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;width:min(100%,calc((100dvh - 330px)*1.15));min-width:min(100%,270px);margin:auto}.keys button{aspect-ratio:1;border-radius:50%;background:var(--cream);color:var(--ink);font:800 23px/1 var(--display);padding:0}.keys .v{background:#FFB9DD}.keys button:disabled{opacity:.2}.keys .on{background:var(--gold);box-shadow:0 0 0 4px #fff}
+/* Sabi-Sabi */
+#say{display:flex;flex-direction:column;gap:14px}
+.myteam{flex:1;display:flex;flex-direction:column;gap:18px;border-radius:34px;padding:24px 18px;color:var(--ink);text-align:center}.myteam.t0{background:var(--mango)}.myteam.t1{background:var(--melon)}.myteam .hint,.myteam .wait p{color:var(--ink)}.myteam.tundefined{color:var(--cream)}
+@media(max-height:600px){.wait .em{font-size:72px}main{gap:10px}.keys button{font-size:19px}.go{min-height:54px}}
+</style>
+</head>
+<body data-theme="home">
+<div id="app"></div>
+<script src="content.js?v=41395e91c9"></script>
+<script src="config.js?v=41395e91c9"></script>
+<script src="js/phone.js?v=41395e91c9"></script>
+</body>
+</html>
