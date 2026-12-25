@@ -54,14 +54,14 @@ window.GAME = {
     points: 300, // for picking the same person as most people
     prompts: [
       { t: 'Sino’ng malamang na mag-text ng “on the way na” pero naliligo pa lang?', b: 'Kinsa’y mo-text og “padulong na” pero naligo pa diay?' },
-      { t: 'Sino’ng malamang na “tumikim lang” pero ubos na ang ulam?', b: 'Kinsa’y “motilaw lang” pero hurot na ang sud-an?' },
-      { t: 'Sino’ng pinaka-kalmado kahit punuan at sunod-sunod ang order?', b: 'Kinsa’y pinaka-kalmado bisan puno ug sunod-sunod ang order?' },
+      { t: 'Sino’ng malamang na “titikim lang” ng sabaw pero ubos ang isang bowl?', b: 'Kinsa’y “motilaw lang” sa sabaw pero mahurot ang usa ka bowl?' },
+      { t: 'Sino’ng pinakamalakas humigop ng sabaw?', b: 'Kinsa’y pinakakusog mohigop og sabaw?' },
       { t: 'Sino’ng malamang na kumanta sa kusina na parang may concert?', b: 'Kinsa’y mokanta sa kusina nga murag naay concert?' },
       { t: 'Sino’ng unang tutulong kapag tambak na ang hugasin?', b: 'Kinsa’y unang motabang kung daghan na kaayo’g hugasan?' },
-      { t: 'Sino’ng laging hinahanap ng mga suki?', b: 'Kinsa’y permi pangitaon sa mga suki?' },
-      { t: 'Sino’ng malamang na makalimot ng order kahit kakasabi lang?', b: 'Kinsa’y malimot sa order bisan bag-o pa lang giingon?' },
+      { t: 'Sino’ng kayang umubos ng limang siopao sa isang upuan?', b: 'Kinsa’y makahurot og lima ka siopao sa usa ka lingkuran?' },
+      { t: 'Sino’ng malamang na mag-serve ng mami na walang noodles?', b: 'Kinsa’y mo-serve og mami nga walay noodles?' },
       { t: 'Sino’ng malamang na manlibre sa buong crew pagka-sweldo?', b: 'Kinsa’y manlibre sa tibuok crew inig sweldo?' },
-      { t: 'Sino’ng malamang na magkaroon ng sariling restaurant balang araw?', b: 'Kinsa’y makabaton og kaugalingong restaurant puhon?' },
+      { t: 'Sino’ng malamang na magkaroon ng sariling noodle house balang araw?', b: 'Kinsa’y makabaton og kaugalingong noodle house puhon?' },
       { t: 'Sino’ng kayang magpatawa sa ’yo kahit pagod na pagod ka na?', b: 'Kinsa’y makapakatawa nimo bisan kapoy na kaayo ka?' }
     ]
   },
@@ -73,21 +73,22 @@ window.GAME = {
     catchPoints: 300,  // for each person who votes for the impostor
     escapePoints: 500, // for an impostor who isn't the top vote
     twoElvesFrom: 6,   // players needed before the host can pick 2 impostors
+    mustPlay: ['Siopao'], // the first word of a pair that has to come up; it lands in one of the first 4 rounds
     // Two things that look alike when drawn. Everyone gets one, the impostor gets the other. Picked at random, no repeats.
     words: [
       ['Kawali', 'Ping-pong paddle'],
       ['Kaldero', 'Drum'],
       ['Sandok', 'Microphone'],
       ['Tinidor', 'Suklay'],
-      ['Kutsilyo', 'Lagari'],
-      ['Chef hat', 'Cupcake'],
-      ['Pizza', 'Pakwan'],
-      ['Burger', 'UFO'],
+      ['Chopsticks', 'Drumsticks'],
+      ['Siomai', 'Cupcake'],
+      ['Mami', 'Halo-halo'],
+      ['Noodles', 'Kulot na buhok'],
       ['Siopao', 'Sibuyas'],
       ['Sunny side up', 'Sombrero'],
-      ['Barbecue', 'Fishball sa stick'],
-      ['Ketchup', 'Kandila'],
-      ['Lechon', 'Aso'],
+      ['Dumpling', 'Half moon'],
+      ['Teapot', 'Regadera'],
+      ['Pancit', 'Pugad ng ibon'],
       ['Parol', 'Starfish'],
       ['Christmas tree', 'Bulkang Mayon']
     ]

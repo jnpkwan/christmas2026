@@ -77,7 +77,9 @@ function pickSpy(k) {
   const past = Object.entries(meta).filter(([q, v]) => q !== k && v && v.spy).map(([, v]) => v);
   const all = around().map(([pid]) => pid), left = all.filter((pid) => !past.some((v) => elvesOf(v).includes(pid)));
   const ws = G.spy.words.map((_, i) => i), wl = ws.filter((i) => !past.some((v) => v.pair === i));
-  const spy = pickOne(left.length ? left : all) || null, m = { spy, pair: pickOne(wl.length ? wl : ws), flip: Math.random() < .5 ? 1 : 0 };
+  // The pairs marked mustPlay come up in one of the first four rounds; which one is chance.
+  const must = wl.filter((i) => (G.spy.mustPlay || []).includes(G.spy.words[i][0])), now = must.length && Math.random() * Math.max(1, 4 - past.length) < 1;
+  const spy = pickOne(left.length ? left : all) || null, m = { spy, pair: pickOne(now ? must : wl.length ? wl : ws), flip: Math.random() < .5 ? 1 : 0 };
   if (howMany() === 2) { const rest = left.filter((pid) => pid !== spy); m.spy2 = pickOne(rest.length ? rest : all.filter((pid) => pid !== spy)); }
   return m;
 }
