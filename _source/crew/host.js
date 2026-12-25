@@ -335,7 +335,7 @@ function build(s) {
   document.body.dataset.theme = themeOf(s);
   if (s.type === 'lobby') {
     el.innerHTML = `<div class="lobby">
-      <div class="join"><h1>Kunin ang phone!<span class="bis" lang="ceb">Kuhaa ang inyong phone!</span></h1>
+      <div class="join"><p class="eyebrow"><b>${esc(G.place.name)}</b></p><h1>Kunin ang phone!<span class="bis" lang="ceb">Kuhaa ang inyong phone!</span></h1>
         <div class="qr" id="qr"></div><p class="url" id="url"></p>
         ${net.live ? '' : '<p class="demo-note">Demo mode: buksan ang link na ’to sa ibang tab para sumali.</p>'}</div>
       <div class="crowd"><p class="count-all" id="joinCount"></p><div class="arena" id="arena"></div></div></div>`;

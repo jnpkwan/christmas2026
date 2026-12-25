@@ -113,18 +113,21 @@ document.addEventListener('click', (e) => { if (e.target.closest && e.target.clo
 // The phone's own camera, through a plain photo picker: that works in old Androids and inside Messenger too.
 // The picker lives outside the page being redrawn, so somebody else joining can't lose my photo.
 const CAM = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 4 7.4 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.4L15 4z"/><circle cx="12" cy="12.8" r="4.3" fill="var(--hot)"/><circle cx="12" cy="12.8" r="2.3" fill="currentColor"/></svg>';
-let noCam = false, camT = 0; // the camera was tried and no photo came back: now there's a way in without one
+let noCam = false, camT = 0; // the camera was tried and no photo came back: now they can pick a photo from the phone instead. Nobody joins without one
 let shot = '', camNote = ''; // the photo I just took, and what went wrong if it didn't work
 const cam = document.createElement('input'); cam.type = 'file'; cam.accept = 'image/*'; cam.setAttribute('capture', 'user'); cam.id = 'cam'; cam.tabIndex = -1; cam.setAttribute('aria-hidden', 'true'); document.body.appendChild(cam);
-cam.onchange = async () => {
-  const f = cam.files && cam.files[0]; if (!f) return;
+// The same picker without the camera: the photo gallery.
+const pick = document.createElement('input'); pick.type = 'file'; pick.accept = 'image/*'; pick.id = 'pick'; pick.tabIndex = -1; pick.style.display = 'none'; pick.setAttribute('aria-hidden', 'true'); document.body.appendChild(pick);
+cam.onchange = pick.onchange = async (e) => {
+  const f = e.target.files && e.target.files[0]; if (!f) return; clearTimeout(camT);
   camNote = 'Inihahanda ang photo…'; render();
   try { shot = await shrink(f); camNote = ''; } catch { shot = ''; camNote = 'Hindi gumana ang photo.'; noCam = true; }
-  cam.value = ''; render();
+  cam.value = pick.value = ''; render();
 };
 document.addEventListener('click', (e) => {
   const t = e.target.closest ? e.target : null; if (!t) return;
   if (t.closest('[data-cam]')) { cam.click(); clearTimeout(camT); camT = setTimeout(giveUp, 5000); }
+  if (t.closest('[data-pick]')) pick.click();
 });
 function giveUp() { if (!noCam) { noCam = true; render(); } }
 cam.addEventListener('cancel', () => giveUp());
@@ -150,12 +153,11 @@ function buildJoin() {
     if (shot) { buildPhoto(); return; }
     el.innerHTML = `<div class="pad mid join"><h1>Hi ${esc(joinName)}!</h1><p class="say">${bi({ t: 'Lalabas ang mukha mo sa big screen. Smile!', b: 'Mogawas imong nawong sa big screen. Smile!' })}</p>
       <button class="cam" data-cam>${CAM}Mag-selfie</button>${camNote ? `<p class="hint">${camNote}</p>` : ''}
-      <button class="back" id="jb">‹ Palitan ang name</button>${noCam ? '<button class="plain" id="nocam">Ayaw gumana ng camera? Sumali nang walang photo</button>' : ''}</div>`;
+      <button class="back" id="jb">‹ Palitan ang name</button>${noCam ? `<button class="back" data-pick>Pumili ng photo sa phone</button><p class="hint">${bi({ t: 'Kailangan ng photo para sumali. Ayaw pa rin? Buksan ang link sa Chrome o Safari.', b: 'Kinahanglan og photo para makaapil. Dili gihapon? Ablihi ang link sa Chrome o Safari.' })}</p>` : ''}</div>`;
     $('jb').onclick = () => { joinName = null; camNote = ''; render(); };
-    if ($('nocam')) $('nocam').onclick = () => { if (holder(joinName)) { joinName = null; render(); } else { camNote = ''; join(joinName); } };
     return;
   }
-  el.innerHTML = `<div class="pad mid"><h1>Ano’ng name mo?<span class="bis" lang="ceb">Unsa’y ngalan nimo?</span></h1>
+  el.innerHTML = `<div class="pad mid"><p class="place">${esc(G.place.name)}</p><h1>Ano’ng name mo?<span class="bis" lang="ceb">Unsa’y ngalan nimo?</span></h1>
     <form id="nameForm" class="write"><input id="nameIn" maxlength="24" placeholder="Name mo" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" value="${esc(lastName())}"><button id="nameGo">Next</button><p class="hint" id="nameMsg"></p></form></div>`;
   const inp = $('nameIn'), go = $('nameGo'), msg = $('nameMsg');
   let armed = '';

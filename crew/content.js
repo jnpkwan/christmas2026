@@ -1,12 +1,15 @@
 // Crew game content. Edit freely: prompts, words, timings, number of rounds.
 // t = Taglish, b = Bisaya. Both show on screen, the Taglish first.
 window.GAME = {
+  // The restaurant. Shows on the welcome screen, the lobby and the phones. sign = the short name over the door in the welcome picture.
+  place: { name: 'Bayfront Noodle House', sign: 'BAYFRONT' },
+
   // true: votes and drawings show on the big screen the moment they're sent. false: they wait for the reveal.
   showLive: false,
 
   // The screen that greets everyone before the lobby. One line shows at a time.
   welcome: {
-    title: 'Crew Christmas',
+    title: 'Bayfront Noodle House',
     hello: 'Maligayang Pasko! Malipayong Pasko!',
     seconds: 9, // how long each line stays
     lines: [
