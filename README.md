@@ -33,3 +33,10 @@
 
 ## Keepsakes
 `play/memories.html` makes Instagram pictures for every player (selfie and score, drawings, “most likely” titles, best answers, everyone together). Each phone draws its own from what’s saved in the game’s database, so the page only works until that’s cleared. The pictures are never uploaded.
+
+## Crew game night
+`crew/` is a separate game for the restaurant crew: Whack-a-Santa, Most Likely To and Impostor Elf, 10 rounds each, in Taglish with Bisaya underneath. Projector: `crew/host.html`. Phones: `crew/`.
+
+- Words, prompts, points, timings and the number of rounds are in `crew/content.js`. The code is in `_source/crew/`.
+- After any change, run `cd _source && npm install && node build-crew.mjs`. It never touches the family game in `play/`, and the family build never touches this one.
+- It uses the same Firebase project and host account, with its own data: `g/crew`, `g/ans/crew` and `g/draw/crew-*`. `crew/host.html?newgame` clears only the crew's data. The family's `play/host.html?newgame` clears everything, the crew's included.

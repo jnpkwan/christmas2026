@@ -1,0 +1,27 @@
+/* Shared by the projector and the phones.
+   TYPE: the system face on Apple devices (San Francisco), and Inter everywhere else, so every phone gets the same clear letters.
+   COLOR: the family outfit palette. One solid color per game, lit softly from above. Cream is for actions, gold only for winning. */
+@font-face{font-family:"Game Inter";src:url("../fonts/inter.woff2") format("woff2");font-weight:100 900;font-display:swap}
+:root{--sans:-apple-system,BlinkMacSystemFont,"Game Inter",Roboto,"Segoe UI",Arial,sans-serif;--display:var(--sans);--ink:#2A1714;--gold:#F6CB77;
+  --spring:cubic-bezier(.3,1.35,.45,1);--shadow:0 1px 2px rgba(20,6,4,.16),0 10px 30px rgba(20,6,4,.2)}
+body,.t-home{--dark:#561120;--lift:#842233;--card:rgba(255,248,236,.13);--line:rgba(255,248,236,.2);--tint:rgba(255,248,236,.12);--dim:rgba(255,248,236,.42);
+  --cream:#FFF8EC;--soft:#F6E3D8;--muted:#EACFC4;--sand:#FFE2AE;--rose:#FFC6BA;--hot:#FFF8EC;--hotInk:#561120;--barfill:#F6CB77;
+  --p1:#FFF8EC;--i1:#2A1714;--p2:#D79A55;--i2:#2A1714;--p3:#2B5C47;--i3:#fff;--p4:#EBD5AE;--i4:#2A1714}
+body[data-theme=cat],.t-cat{--dark:#8A3F0E;--lift:#B25C1C;--soft:#FFEEDB;--muted:#FFE3C6;--sand:#FFE8C4;--rose:#FFDACF;--hotInk:#7A350A;--barfill:#FFF8EC;
+  --p2:#561120;--i2:#fff}
+body[data-theme=tap],.t-tap{--dark:#163B2C;--lift:#2C664D;--soft:#E2EFE4;--muted:#CDE2D3;--sand:#FFE2AE;--hotInk:#163B2C;--p3:#7E1D2E}
+body[data-theme=rel],.t-rel{--dark:#3D4B17;--lift:#667A2C;--soft:#F1F3DE;--muted:#E6EBC9;--sand:#FFEDBE;--hotInk:#3D4B17}
+body[data-theme=mlt],.t-mlt{--dark:#EFE4D2;--lift:#FFFCF5;--card:#fff;--line:rgba(86,17,32,.16);--tint:rgba(86,17,32,.09);--dim:rgba(86,17,32,.38);
+  --cream:#561120;--soft:#5C3A35;--muted:#6E4B44;--sand:#7E3F12;--rose:#94283A;--hot:#6B1628;--hotInk:#fff;--barfill:#6B1628;
+  --p1:#6B1628;--i1:#fff;--p2:#1F5240;--i2:#fff;--p3:#9A4A12;--i3:#fff;--p4:#4B3733;--i4:#fff}
+body[data-theme=spy],.t-spy{--dark:#24221F;--lift:#4A4640;--soft:#ECE6DB;--muted:#D8D0C2;--hotInk:#24221F;--p2:#7E1D2E;--i2:#fff;--p3:#D79A55;--i3:#2A1714;--p4:#66792B;--i4:#fff}
+body[data-theme=list],.t-list{--dark:#A11A2E;--lift:#D33A4D;--soft:#FFE9E2;--muted:#FFD9CF;--sand:#FFE2AE;--rose:#FFD9D0;--dim:rgba(255,248,236,.5);--hotInk:#8A1226;--p2:#163B2C;--i2:#fff}
+html{background:#561120;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{isolation:isolate;color:var(--cream);background-color:var(--dark);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;top:0;right:0;bottom:0;left:0;z-index:-2;pointer-events:none;background:radial-gradient(130% 95% at 50% -12%,var(--lift),var(--dark) 72%)}
+/* A player's face: a selfie in a circle, or their emoji. */
+.av{font-style:normal}.ini{display:inline-block;width:1.88em;height:1.88em;margin:0 .1em;border-radius:50%;font:700 .64em/1.88 var(--sans);letter-spacing:0;text-align:center;text-decoration:none;color:#fff;vertical-align:.17em;box-shadow:0 0 0 .08em #FFF8EC}.av img{display:inline-block;margin:0 .07em;width:1.2em;height:1.2em;border-radius:50%;object-fit:cover;vertical-align:-.26em;background:#EBDCCB;box-shadow:0 0 0 .05em #FFF8EC}
+.offline{position:fixed;top:0;left:0;right:0;z-index:20;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;text-align:center;font-weight:700;font-size:18px;color:#2A1714;background:#F6CB77}
+.stale{position:fixed;top:0;right:0;bottom:0;left:0;z-index:30;display:grid;place-items:center;text-align:center;padding:24px;background:#561120;color:#FFF8EC}
+.stale p{margin-top:10px;font-size:22px}
+.stale button{margin-top:22px;font:700 22px/1 var(--sans);color:#561120;background:#FFF8EC;border:0;border-radius:40px;padding:20px 34px;cursor:pointer}

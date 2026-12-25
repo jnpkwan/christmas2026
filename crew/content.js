@@ -1,0 +1,95 @@
+// Crew game content. Edit freely: prompts, words, timings, number of rounds.
+// t = Taglish, b = Bisaya. Both show on screen, the Taglish first.
+window.GAME = {
+  // true: votes and drawings show on the big screen the moment they're sent. false: they wait for the reveal.
+  showLive: false,
+
+  // The screen that greets everyone before the lobby. One line shows at a time.
+  welcome: {
+    title: 'Crew Christmas',
+    hello: 'Maligayang Pasko! Malipayong Pasko!',
+    seconds: 9, // how long each line stays
+    lines: [
+      'Mag-charge na ng phone. Kakailanganin mo ’yan.',
+      'Tatlong games. Isang champion.',
+      'Walang order ngayon. Laro lang!',
+      'May impostor sa crew. Naa’y impostor diri!',
+      'Service crew, kitchen, kaha: sino’ng pinakamagaling?',
+      'I-stretch ang daliri. Paspas kaayo si Santa.',
+      'Kaon sa, unya dula. Kain muna, saka laro.'
+    ]
+  },
+
+  // The line under each game's name.
+  intros: {
+    tap: { t: 'Hampasin si Santa sa phone mo! Mas marami, mas mabilis ang takbo mo sa big screen.', b: 'Hapaka si Santa sa imong phone! Mas daghan, mas paspas ka.' },
+    mlt: { t: 'Pumili ng pangalan sa phone. Kapag pareho kayo ng karamihan, may points ka!', b: 'Pili og ngalan sa phone. Kung pareho mo sa kadaghanan, naa kay points!' },
+    spy: { t: 'Pareho ang word ng lahat, maliban sa impostor. Mag-drawing, tapos hulihin siya!', b: 'Pareho og word ang tanan, gawas sa impostor. Drawing, unya dakpa siya!' },
+    spy2: { t: 'Pareho ang word ng lahat, maliban sa dalawang impostor. Mag-drawing, tapos hulihin sila!', b: 'Pareho og word ang tanan, gawas sa duha ka impostor. Drawing, unya dakpa sila!' }
+  },
+
+  // Whack-a-Santa on the phone, a race on the big screen.
+  tapRace: {
+    // One entry per round: 0 = Easy, 1 = Medium, 2 = Hard. Add or remove entries to change the number of rounds.
+    rounds: [0, 0, 0, 1, 1, 1, 2, 2, 2, 2],
+    seconds: 30,
+    points: 300,        // for the winner of each round; everyone else gets a share by Santas whacked
+    penalty: 2,         // whacks lost for hitting a Santa with no hat
+    tieSeconds: 20,     // the tiebreaker, on the last round's level
+    // hats = Santas worth whacking that are up at once, bare = Santas with no hat, upMs = how long a Santa stays
+    levels: [
+      { name: 'Easy', across: 3, hats: 2, bare: 0, upMs: 1100, rule: { t: 'Hampasin lahat ng Santa!', b: 'Hapaka tanang Santa!' } },
+      { name: 'Medium', across: 3, hats: 2, bare: 1, upMs: 1100, rule: { t: 'Yung may sumbrero lang. Walang sumbrero? Bawas 2!', b: 'Kadto lang naay kalo. Walay kalo? Kuhaan og 2!' } },
+      // fakes = when a Santa pops up in a hat and then whips it off, as a share of the race. Everyone gets the same ones.
+      { name: 'Hard', across: 4, hats: 2, bare: 2, upMs: 700, fakes: [.5, .58, .66, .73, .79, .85, .9, .95], rule: { t: 'Walang sumbrero? Bawas 2! Ingat, may nagtatanggal ng sumbrero.', b: 'Walay kalo? Kuhaan og 2! Bantay, naay motangtang sa kalo.' } }
+    ]
+  },
+
+  mostLikely: {
+    rounds: 10, // plays this many prompts, from the top
+    seconds: 30,
+    points: 300, // for picking the same person as most people
+    prompts: [
+      { t: 'Sino’ng malamang na mag-text ng “on the way na” pero naliligo pa lang?', b: 'Kinsa’y mo-text og “padulong na” pero naligo pa diay?' },
+      { t: 'Sino’ng malamang na “tumikim lang” pero ubos na ang ulam?', b: 'Kinsa’y “motilaw lang” pero hurot na ang sud-an?' },
+      { t: 'Sino’ng pinaka-kalmado kahit punuan at sunod-sunod ang order?', b: 'Kinsa’y pinaka-kalmado bisan puno ug sunod-sunod ang order?' },
+      { t: 'Sino’ng malamang na kumanta sa kusina na parang may concert?', b: 'Kinsa’y mokanta sa kusina nga murag naay concert?' },
+      { t: 'Sino’ng unang tutulong kapag tambak na ang hugasin?', b: 'Kinsa’y unang motabang kung daghan na kaayo’g hugasan?' },
+      { t: 'Sino’ng laging hinahanap ng mga suki?', b: 'Kinsa’y permi pangitaon sa mga suki?' },
+      { t: 'Sino’ng malamang na makalimot ng order kahit kakasabi lang?', b: 'Kinsa’y malimot sa order bisan bag-o pa lang giingon?' },
+      { t: 'Sino’ng malamang na manlibre sa buong crew pagka-sweldo?', b: 'Kinsa’y manlibre sa tibuok crew inig sweldo?' },
+      { t: 'Sino’ng malamang na magkaroon ng sariling restaurant balang araw?', b: 'Kinsa’y makabaton og kaugalingong restaurant puhon?' },
+      { t: 'Sino’ng kayang magpatawa sa ’yo kahit pagod na pagod ka na?', b: 'Kinsa’y makapakatawa nimo bisan kapoy na kaayo ka?' }
+    ]
+  },
+
+  spy: {
+    rounds: 10, // stop whenever you like with End game
+    drawSeconds: 60,
+    voteSeconds: 60,   // add more during the game with the +30 s button
+    catchPoints: 300,  // for each person who votes for the impostor
+    escapePoints: 500, // for an impostor who isn't the top vote
+    twoElvesFrom: 6,   // players needed before the host can pick 2 impostors
+    // Two things that look alike when drawn. Everyone gets one, the impostor gets the other. Picked at random, no repeats.
+    words: [
+      ['Kawali', 'Ping-pong paddle'],
+      ['Kaldero', 'Drum'],
+      ['Sandok', 'Microphone'],
+      ['Tinidor', 'Suklay'],
+      ['Kutsilyo', 'Lagari'],
+      ['Chef hat', 'Cupcake'],
+      ['Pizza', 'Pakwan'],
+      ['Burger', 'UFO'],
+      ['Siopao', 'Sibuyas'],
+      ['Sunny side up', 'Sombrero'],
+      ['Barbecue', 'Fishball sa stick'],
+      ['Ketchup', 'Kandila'],
+      ['Lechon', 'Aso'],
+      ['Parol', 'Starfish'],
+      ['Christmas tree', 'Bulkang Mayon']
+    ]
+  },
+
+  // Only for pretend players. Everyone else takes a selfie.
+  avatars: ['🦊', '🐼', '🐸', '🐵', '🦁', '🐯', '🐰', '🐻', '🐨', '🐷', '🐙', '🦄', '🐧', '🦉', '🦖', '🐳', '🦋', '🐝', '🐢', '🐬']
+};
