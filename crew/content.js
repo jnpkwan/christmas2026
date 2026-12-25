@@ -31,9 +31,9 @@ window.GAME = {
   // Whack-a-Santa on the phone, a race on the big screen.
   tapRace: {
     // One entry per round: 0 = Easy, 1 = Medium, 2 = Hard. Add or remove entries to change the number of rounds.
-    rounds: [0, 0, 0, 1, 1, 1, 2, 2, 2, 2],
+    rounds: [0, 1, 2],
     seconds: 30,
-    points: 300,        // for the winner of each round; everyone else gets a share by Santas whacked
+    points: 1000,       // for the winner of each round; everyone else gets a share by Santas whacked
     penalty: 2,         // whacks lost for hitting a Santa with no hat
     tieSeconds: 20,     // the tiebreaker, on the last round's level
     // hats = Santas worth whacking that are up at once, bare = Santas with no hat, upMs = how long a Santa stays
