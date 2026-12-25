@@ -13,7 +13,7 @@ export function stayFresh(busy) {
     const n = tries(latest);
     if (n < 3) { tries(latest, n + 1); reload(); return; }
     // Reloading didn't help (a stubborn cache): stop the game on this page and say so.
-    if (!box) { box = document.createElement('div'); box.className = 'stale'; box.innerHTML = '<div><h1>Luma na ang page na ’to</h1><p>I-tap para sa bagong version.</p><button type="button">Refresh</button></div>'; box.querySelector('button').onclick = reload; document.body.appendChild(box); }
+    if (!box) { box = document.createElement('div'); box.className = 'stale'; box.innerHTML = '<div><h1>Karaan na ni nga page</h1><p>I-tap para sa bag-ong version.</p><button type="button">Refresh</button></div>'; box.querySelector('button').onclick = reload; document.body.appendChild(box); }
   };
   const ask = async () => {
     try { const r = await fetch(`${page}version.json?x=${Date.now()}`, { cache: 'no-store' }); if (r.ok) { const j = await r.json(); if (j && j.v) latest = j.v; } } catch { /* offline: ask again later */ }

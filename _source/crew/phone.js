@@ -4,7 +4,7 @@ import { VERSION, stayFresh, noZoom } from './fresh.js';
 import { santa, flyingHat } from './santa.js';
 import { makePanel } from './breakdown.js';
 import { makePad, linesOf, drawingSVG, readPiece, PAGE } from './draw.js';
-import { G, esc, bi, buildSteps, holdLeft, NTH, elvesOf, drewIn, introLine, votedFor, ranking, themeOf, fmt, keepAwake, watchConnection } from './common.js';
+import { G, esc, bi, duo, buildSteps, holdLeft, NTH, elvesOf, drewIn, introLine, votedFor, ranking, themeOf, fmt, keepAwake, watchConnection } from './common.js';
 import { av, tag, watchFaces, saveFace, dropFace, hasFace, shrink, initial } from './faces.js';
 
 const $ = (id) => document.getElementById(id);
@@ -103,7 +103,7 @@ const playing = () => !!(st && (['ready', 'go', 'open', 'draw', 'vote'].includes
 let extra = { ans: {}, meta: {}, tap: {} }, extraOffs = [];
 const panel = makePanel(() => ({ steps, st, players, points, ans: extra.ans, meta: extra.meta, taps: extra.tap }), false, () => { extraOffs.forEach((f) => f && f()); extraOffs = []; });
 function openPanel() {
-  if (playing()) { const e = $('myPts'); if (e && !e.dataset.wait) { e.dataset.wait = 1; e.innerHTML = '<i>Pagkatapos ng round</i>'; setTimeout(() => { delete e.dataset.wait; e.innerHTML = standing(); }, 1500); } return; }
+  if (playing()) { const e = $('myPts'); if (e && !e.dataset.wait) { e.dataset.wait = 1; e.innerHTML = '<i>Human sa round</i>'; setTimeout(() => { delete e.dataset.wait; e.innerHTML = standing(); }, 1500); } return; }
   if (panel.on) return;
   extraOffs = Object.keys(extra).map((k) => net.on(k, (v) => { extra[k] = v || {}; panel.draw(); })); panel.open(me);
 }
@@ -120,8 +120,8 @@ const cam = document.createElement('input'); cam.type = 'file'; cam.accept = 'im
 const pick = document.createElement('input'); pick.type = 'file'; pick.accept = 'image/*'; pick.id = 'pick'; pick.tabIndex = -1; pick.style.display = 'none'; pick.setAttribute('aria-hidden', 'true'); document.body.appendChild(pick);
 cam.onchange = pick.onchange = async (e) => {
   const f = e.target.files && e.target.files[0]; if (!f) return; clearTimeout(camT);
-  camNote = 'Inihahanda ang photo…'; render();
-  try { shot = await shrink(f); camNote = ''; } catch { shot = ''; camNote = 'Hindi gumana ang photo.'; noCam = true; }
+  camNote = 'Giandam ang photo…'; render();
+  try { shot = await shrink(f); camNote = ''; } catch { shot = ''; camNote = 'Wala mogana ang photo.'; noCam = true; }
   cam.value = pick.value = ''; render();
 };
 document.addEventListener('click', (e) => {
@@ -132,8 +132,8 @@ document.addEventListener('click', (e) => {
 function giveUp() { if (!noCam) { noCam = true; render(); } }
 cam.addEventListener('cancel', () => giveUp());
 function buildPhoto() {
-  $('app').innerHTML = `<div class="pad mid photo">${shot ? `<img class="shot" src="${shot}" alt="Your selfie">` : ''}<h1>${shot ? 'Ang ganda ng kuha!' : camNote}</h1>
-    <div class="pick2">${shot ? '<button class="cam" id="useShot">Gamitin ’to</button>' : ''}<button class="back" data-cam>${shot ? 'Isa pa' : 'Subukan ulit'}</button><button class="back" id="noShot">${myself && myself.name ? 'Cancel' : 'Bumalik'}</button></div></div>`;
+  $('app').innerHTML = `<div class="pad mid photo">${shot ? `<img class="shot" src="${shot}" alt="Your selfie">` : ''}<h1>${shot ? duo('Nindota sa photo!', 'Ang ganda ng kuha!') : camNote}</h1>
+    <div class="pick2">${shot ? '<button class="cam" id="useShot">Gamita ni</button>' : ''}<button class="back" data-cam>${shot ? 'Usa pa' : 'Try again'}</button><button class="back" id="noShot">${myself && myself.name ? 'Cancel' : 'Balik'}</button></div></div>`;
   if (shot) $('useShot').onclick = () => {
     const d = shot; shot = ''; camNote = '';
     // Join first. The photo follows on its own, so a slow upload never holds anybody up.
@@ -145,7 +145,7 @@ function buildPhoto() {
   };
   $('noShot').onclick = () => { shot = ''; camNote = ''; render(); };
 }
-const faceBtn = () => `<div class="faces"><button class="back" data-cam>${hasFace(me) ? 'Palitan ang selfie' : 'Mag-selfie'}</button></div>`;
+const faceBtn = () => `<div class="faces"><button class="back" data-cam>${hasFace(me) ? 'Ilisi ang selfie' : 'Mag-selfie'}</button></div>`;
 
 function buildJoin() {
   const el = $('app');
@@ -153,21 +153,21 @@ function buildJoin() {
     if (shot) { buildPhoto(); return; }
     el.innerHTML = `<div class="pad mid join"><h1>Hi ${esc(joinName)}!</h1><p class="say">${bi({ t: 'Lalabas ang mukha mo sa big screen. Smile!', b: 'Mogawas imong nawong sa big screen. Smile!' })}</p>
       <button class="cam" data-cam>${CAM}Mag-selfie</button>${camNote ? `<p class="hint">${camNote}</p>` : ''}
-      <button class="back" id="jb">‹ Palitan ang name</button>${noCam ? `<button class="back" data-pick>Pumili ng photo sa phone</button><p class="hint">${bi({ t: 'Kailangan ng photo para sumali. Ayaw pa rin? Buksan ang link sa Chrome o Safari.', b: 'Kinahanglan og photo para makaapil. Dili gihapon? Ablihi ang link sa Chrome o Safari.' })}</p>` : ''}</div>`;
+      <button class="back" id="jb">‹ Ilisi ang name</button>${noCam ? `<button class="back" data-pick>Pili og photo sa phone</button><p class="hint">${bi({ t: 'Kailangan ng photo para sumali. Ayaw pa rin? Buksan ang link sa Chrome o Safari.', b: 'Kinahanglan og photo para makaapil. Dili gihapon? Ablihi ang link sa Chrome o Safari.' })}</p>` : ''}</div>`;
     $('jb').onclick = () => { joinName = null; camNote = ''; render(); };
     return;
   }
-  el.innerHTML = `<div class="pad mid"><p class="place">${esc(G.place.name)}</p><h1>Ano’ng name mo?<span class="bis" lang="ceb">Unsa’y ngalan nimo?</span></h1>
-    <form id="nameForm" class="write"><input id="nameIn" maxlength="24" placeholder="Name mo" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" value="${esc(lastName())}"><button id="nameGo">Next</button><p class="hint" id="nameMsg"></p></form></div>`;
+  el.innerHTML = `<div class="pad mid"><p class="place">${esc(G.place.name)}</p><h1>${duo('Unsa’y ngalan nimo?', 'Ano’ng name mo?')}</h1>
+    <form id="nameForm" class="write"><input id="nameIn" maxlength="24" placeholder="Imong name" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" value="${esc(lastName())}"><button id="nameGo">Next</button><p class="hint" id="nameMsg"></p></form></div>`;
   const inp = $('nameIn'), go = $('nameGo'), msg = $('nameMsg');
   let armed = '';
   inp.oninput = () => { armed = ''; go.textContent = 'Next'; msg.textContent = ''; };
   $('nameForm').onsubmit = (e) => {
     e.preventDefault();
-    const name = inp.value.trim().replace(/\s+/g, ' '); if (!name) { msg.textContent = 'I-type muna ang name mo.'; return; }
+    const name = inp.value.trim().replace(/\s+/g, ' '); if (!name) { msg.textContent = 'I-type sa ang imong name.'; return; }
     const pid = holder(name);
     if (pid && !forced && armed === name) { try { localStorage.setItem('crewgame-me', pid); location.reload(); return; } catch { /* no storage: ask for another name below */ } }
-    if (pid) { armed = name; go.textContent = `Oo, ako si ${name}`; msg.textContent = `May ${name} na sa game. Kung ikaw ’yon, i-tap ang button para ituloy ang points mo. Kung hindi, magdagdag ng initial.`; return; }
+    if (pid) { armed = name; go.textContent = `Oo, ako si ${name}`; msg.textContent = `Naa na’y ${name} sa game. Kung ikaw na, i-tap ang button para padayon ang imong points. Kung dili, dugangi og initial.`; return; }
     try { localStorage.setItem('crewgame-name', name); } catch { /* only used to fill the box in next time */ }
     inp.blur(); joinName = name; render();
   };
@@ -182,9 +182,9 @@ function join(name) {
   joinName = null;
 }
 
-const mineBtn = (r) => (r && r.score ? '<button class="how" data-mine>Tingnan kung saan galing ang points ko</button>' : '');
+const mineBtn = (r) => (r && r.score ? '<button class="how" data-mine>Tan-awa asa gikan ang akong points</button>' : '');
 // A picture on the first line gets drawn big.
-function waiting(big, small) { return `<div class="wait"><div class="big">${big.replace(/^(<span class="av"[^>]*>.*?<\/span>|[^\w<&]{1,9})<br>/, '<span class="em">$1</span>')}</div><p>${small || 'Tingin sa big screen'}</p></div>`; }
+function waiting(big, small) { return `<div class="wait"><div class="big">${big.replace(/^(<span class="av"[^>]*>.*?<\/span>|[^\w<&]{1,9})<br>/, '<span class="em">$1</span>')}</div><p>${small || duo('Tan-aw sa big screen')}</p></div>`; }
 
 // How much screen is really visible. Browser bars, Display Zoom and page zoom all eat into it, and 100vh ignores the bars.
 const root = document.documentElement, vv = window.visualViewport;
@@ -225,7 +225,7 @@ function fitPics() {
     for (let s = big; s > big * .8; s -= 2) { const f = ((H - top - $('cast').offsetHeight - rem) / row(s)) % 1; if (f > .2 && f < .8) { size = s; break; } }
   }
   box.style.setProperty('--cols', cols); box.style.setProperty('--s', `${Math.floor(size)}px`);
-  const more = $('more'); if (more) more.textContent = scroll ? ` I-scroll para makita lahat (${n}).` : '';
+  const more = $('more'); if (more) more.textContent = scroll ? ` I-scroll para makita tanan (${n}).` : '';
 }
 const refit = () => { room(); fitPics(); fit(); requestAnimationFrame(fit); };
 if (vv) vv.addEventListener('resize', () => { refit(); if (document.querySelector('.pad.mid') && $('app').offsetHeight <= H + 2) scrollTo(0, 0); });
@@ -235,53 +235,53 @@ addEventListener('resize', refit);
 function build(s) {
   const el = $('app'), ph = st ? st.phase : 'show', k = ansKey();
   let body = '';
-  if (!st || s.type === 'lobby') body = waiting(`${av(myself)}<br>Pasok ka na, ${esc(myself.name)}!`, 'Magsisimula na maya-maya. Tingin sa big screen') + faceBtn();
+  if (!st || s.type === 'lobby') body = waiting(`${av(myself)}<br>Apil na ka, ${esc(myself.name)}!`, duo('Hapit na magsugod. Tan-aw sa big screen', 'Magsisimula na maya-maya. Tingin sa big screen')) + faceBtn();
   else if (s.type === 'menu') { const r = mine(); body = waiting('🎮<br>Next game na!', r && r.score ? `#${r.place} ka, ${fmt(r.score)} points` : undefined) + mineBtn(r); }
   else if (s.type === 'intro') body = waiting(`${s.emoji}<br>${esc(s.title)}`, bi(introLine(s, st)));
-  else if (s.type === 'board') { const r = mine(); body = waiting(r ? `📊<br>#${r.place} ka!` : '📊', r ? `${fmt(r.score)} points. Tingnan ang ranking sa big screen` : 'Tingnan ang ranking sa big screen') + mineBtn(r); }
-  else if (drum()) body = waiting('<span class="drum">🥁</span>', 'Tingin sa big screen');
+  else if (s.type === 'board') { const r = mine(); body = waiting(r ? `📊<br>#${r.place} ka!` : '📊', r ? `${fmt(r.score)} points. ${duo('Tan-awa ang ranking sa big screen', 'Tingnan ang ranking sa big screen')}` : duo('Tan-awa ang ranking sa big screen', 'Tingnan ang ranking sa big screen')) + mineBtn(r); }
+  else if (drum()) body = waiting('<span class="drum">🥁</span>');
   else if (s.type === 'final') {
     const r = mine(), w = ranking(players, points)[0], tied = w ? ranking(players, points).filter((q) => q.place === 1).length - 1 : 0;
     const share = r ? ranking(players, points).filter((q) => q.place === r.place).length : 1, won = r && r.score && r.place <= 3;
-    body = won && r.place > 1 ? waiting(`${['🥈', '🥉'][r.place - 2]}<br>${NTH[r.place]} place ka${share > 1 ? ', tabla' : ''}!`, `${fmt(r.score)} points. Maligayang Pasko! Malipayong Pasko! 🎄`)
-      : r && r.place === 1 && r.score ? waiting('🏆<br>Ikaw ang champion!', `${fmt(r.score)} points. Maligayang Pasko! Malipayong Pasko! 🎄`)
-      : waiting(w && w.score ? `${av(w.p)}<br>Panalo si ${esc(w.p.name)}${tied ? ` at ${tied} pa` : ''}!` : '🎉<br>Tapos na!', r ? `#${r.place} ka, ${fmt(r.score)} points. Maligayang Pasko! Malipayong Pasko! 🎄` : 'Maligayang Pasko! Malipayong Pasko! 🎄');
+    body = won && r.place > 1 ? waiting(`${['🥈', '🥉'][r.place - 2]}<br>${NTH[r.place]} place ka${share > 1 ? ', tabla' : ''}!`, `${fmt(r.score)} points. Malipayong Pasko! Maligayang Pasko! 🎄`)
+      : r && r.place === 1 && r.score ? waiting('🏆<br>Ikaw ang champion!', `${fmt(r.score)} points. Malipayong Pasko! Maligayang Pasko! 🎄`)
+      : waiting(w && w.score ? `${av(w.p)}<br>Daog si ${esc(w.p.name)}${tied ? ` ug ${tied} pa` : ''}!` : '🎉<br>Human na!', r ? `#${r.place} ka, ${fmt(r.score)} points. Malipayong Pasko! Maligayang Pasko! 🎄` : 'Malipayong Pasko! Maligayang Pasko! 🎄');
     body += mineBtn(r);
   } else if (s.type === 'tap') {
     const v = s.level, out = s.tie && !((st.tied || []).includes(me)), n = v.across * v.across;
-    if (out) body = ph === 'done' ? waiting('⚡<br>Tapos na ang tiebreaker!', 'Tingnan sa big screen kung sino ang nanalo') : waiting('⚡<br>Tiebreaker!', `${(st.tied || []).map((pid) => esc((players[pid] || {}).name || '')).filter(Boolean).join(' vs ')}. I-cheer ang bet mo!`);
-    else if (ph === 'ready') body = waiting(s.tie ? `⚡<br>Tabla ka sa ${NTH[st.tp || 1]}!` : `🎅<br>Round ${s.n}: ${esc(v.name)}`, bi(v.rule)) .replace('</div><p>', `</div>${v.bare ? `<div class="which"><span>${santa(true)}<b>Hampas!</b></span><span class="no">${santa(false)}<b>Huwag!</b></span></div>` : ''}<p>`);
+    if (out) body = ph === 'done' ? waiting('⚡<br>Human na ang tiebreaker!', duo('Tan-awa sa big screen kung kinsa’y nakadaog', 'Tingnan sa big screen kung sino ang nanalo')) : waiting('⚡<br>Tiebreaker!', `${(st.tied || []).map((pid) => esc((players[pid] || {}).name || '')).filter(Boolean).join(' vs ')}. I-cheer ang imong bet!`);
+    else if (ph === 'ready') body = waiting(s.tie ? `⚡<br>Tabla ka sa ${NTH[st.tp || 1]}!` : `🎅<br>Round ${s.n}: ${esc(v.name)}`, bi(v.rule)) .replace('</div><p>', `</div>${v.bare ? `<div class="which"><span>${santa(true)}<b>Hapak!</b></span><span class="no">${santa(false)}<b>Ayaw!</b></span></div>` : ''}<p>`);
     else if (ph === 'go') body = `<div class="whack"><div class="wh"><span id="tapLbl">Ready na…</span><b id="tapN">${taps}</b></div>
-      <div class="holes" id="holes" style="--across:${v.across}">${Array.from({ length: n }, (_, i) => `<button class="hole" data-h="${i}" aria-label="Hole ${i + 1}"><span class="santa">${santa(true)}</span></button>`).join('')}</div>${v.bare ? '<p class="hint mid">Walang sumbrero? Huwag hampasin!</p>' : ''}</div>`;
-    else body = waiting(`${av(myself)}<br>${taps} ang score mo sa race!`, roundPts() && !s.tie ? `+${fmt(roundPts())} points. Tingnan sa big screen kung sino ang nanalo` : 'Tingnan sa big screen kung sino ang nanalo');
+      <div class="holes" id="holes" style="--across:${v.across}">${Array.from({ length: n }, (_, i) => `<button class="hole" data-h="${i}" aria-label="Hole ${i + 1}"><span class="santa">${santa(true)}</span></button>`).join('')}</div>${v.bare ? '<p class="hint mid">Walay kalo? Ayaw hapaka!</p>' : ''}</div>`;
+    else body = waiting(`${av(myself)}<br>${taps} ang imong score sa race!`, roundPts() && !s.tie ? `+${fmt(roundPts())} points. ${duo('Tan-awa sa big screen kung kinsa’y nakadaog', duo('Tan-awa sa big screen kung kinsa’y nakadaog', 'Tingnan sa big screen kung sino ang nanalo'))}` : duo('Tan-awa sa big screen kung kinsa’y nakadaog', 'Tingnan sa big screen kung sino ang nanalo'));
   } else if (s.type === 'mlt') {
     if (pickedSpy && !players[pickedSpy]) pickedSpy = null; // they left
     if (ph === 'open' && !myAns) body = `<div class="vote"><p class="qtext">${bi(s.prompt)}</p>
       <div class="grid names">${roster().map(([pid, p]) => `<button class="nm-btn voteme${pickedSpy === pid ? ' on' : ''}" data-p="${esc(pid)}"><i>${av(p)}</i><span style="--len:${Math.max(...p.name.split(/\s+/).map((w) => w.length))}">${esc(p.name)}</span></button>`).join('')}</div>
       <button class="cast" id="cast"${pickedSpy ? '' : ' disabled'}>${castLabel()}</button></div>`;
-    else if (ph === 'open') body = waiting(`${av(players[myAns.c])}<br>Binoto mo si ${esc(votedFor(myAns, players))}`);
-    else { const p = (points[s.key] || {})[me]; body = waiting(p ? `🎉<br>+${p}<br><small>Pareho kayo ng karamihan!</small>` : myAns ? '😅<br>Hindi ngayon!' : '🗳️<br>Hindi ka bumoto', 'Tingnan ang resulta sa big screen'); }
+    else if (ph === 'open') body = waiting(`${av(players[myAns.c])}<br>Giboto nimo si ${esc(votedFor(myAns, players))}`);
+    else { const p = (points[s.key] || {})[me]; body = waiting(p ? `🎉<br>+${p}<br><small>Pareho mo sa kadaghanan!</small>` : myAns ? '😅<br>Dili karon!' : '🗳️<br>Wala ka moboto', duo('Tan-awa ang resulta sa big screen', 'Tingnan ang resulta sa big screen')); }
   } else if (s.type === 'spy') {
     const elves = elvesOf(st), two = elves.length === 2, spy = elves.includes(me), w = G.spy.words[st.pair] || ['?', '?'], word = w[(spy ? 1 : 0) ^ (st.flip ? 1 : 0)];
     // Both roles look alike, so a glance from the next seat gives nothing away.
-    const role = spy ? '🧝 IKAW ang IMPOSTOR' : '🎨 HINDI ikaw ang impostor';
+    const role = spy ? '🧝 IKAW ang IMPOSTOR' : '🎨 DILI ikaw ang impostor';
     const tip = two ? (spy ? { t: 'May isa ka pang kasamang impostor. Huwag pahuli!', b: 'Naa kay usa ka kauban nga impostor. Ayaw padakop!' } : { t: 'Dalawa ang iba ang word. Hanapin sila!', b: 'Duha ang lahi og word. Pangitaa sila!' }) : spy ? { t: 'Iba ang word ng lahat. Makibagay, huwag pahuli!', b: 'Lahi ang word sa tanan. Ayaw padakop!' } : { t: 'May isang iba ang word. Hanapin siya!', b: 'Naay usa nga lahi og word. Pangitaa siya!' };
     if (ph === 'draw' && !drawn()) body = `<div class="sketch"><div class="word"><em>${role}</em><b>${esc(word)}</b>
         <small>${bi(tip)}</small></div>
       <div class="card" id="pad"></div>
-      <div class="tools"><span class="modes"><button id="ink" class="on" aria-pressed="true">Draw</button><button id="rub" aria-pressed="false">Bura</button></span><button id="undo">Undo</button><button id="wipe">Clear</button></div>
-      <button id="done" class="cast">Tapos na</button></div>`;
-    else if (ph === 'draw') body = waiting('🎨<br>Ayos!', 'Tingin sa big screen');
+      <div class="tools"><span class="modes"><button id="ink" class="on" aria-pressed="true">Draw</button><button id="rub" aria-pressed="false">Erase</button></span><button id="undo">Undo</button><button id="wipe">Clear</button></div>
+      <button id="done" class="cast">Human na</button></div>`;
+    else if (ph === 'draw') body = waiting('🎨<br>Nice!');
     else if (ph === 'vote' && !myAns) {
       const list = artists().filter(([pid]) => pid !== me);
-      body = `<div class="vote elf"><p class="qtext">${two ? 'Sino ang isa sa mga impostor?' : 'Sino ang impostor?'}</p><p class="hint">${spy ? 'Ikaw ’yon! Iba ang iboto mo.' : `Ang word mo: “${esc(word)}”.`}<b id="more"></b></p>
+      body = `<div class="vote elf"><p class="qtext">${two ? duo('Kinsa’y usa sa mga impostor?', 'Sino ang isa sa mga impostor?') : duo('Kinsa ang impostor?', 'Sino ang impostor?')}</p><p class="hint">${spy ? 'Ikaw man! Lain ang iboto.' : `Imong word: “${esc(word)}”.`}<b id="more"></b></p>
         <div class="grid all">${list.map(([pid, p]) => `<button class="pic${pickedSpy === pid ? ' on' : ''}" data-p="${esc(pid)}"><span class="card" data-d="${esc(pid)}"></span><span class="who">${av(p)} ${esc(p.name)}</span></button>`).join('')}</div>
         <button class="cast" id="cast"${pickedSpy ? '' : ' disabled'}>${castLabel()}</button></div>`;
-    } else if (ph === 'vote') body = waiting(`${av(players[myAns.c])}<br>Binoto mo si ${esc((players[myAns.c] || {}).name || '')}`, 'Malapit nang mabuking ang impostor');
+    } else if (ph === 'vote') body = waiting(`${av(players[myAns.c])}<br>Giboto nimo si ${esc((players[myAns.c] || {}).name || '')}`, duo('Hapit na mabuking ang impostor', 'Malapit nang mabuking ang impostor'));
     else {
       const p = (points[k] || {})[me], sp = players[st.spy] || {};
-      body = spy ? waiting(p ? `😎<br>+${fmt(p)}<br><small>Nakalusot ka!</small>` : '🚨<br>Huli ka!', 'Tingnan ang mga boto sa big screen')
-        : waiting(p ? `🎯<br>+${fmt(p)}<br><small>Nahuli mo ang impostor!</small>` : myAns ? '😅<br>Hindi siya ang impostor!' : '🗳️<br>Hindi ka bumoto', two ? `Sila ang impostor: ${elves.map((e) => `${av(players[e] || {})} ${esc((players[e] || {}).name || '')}`).join(' at ')}` : `Si ${av(sp)} ${esc(sp.name || '')} ang impostor`);
+      body = spy ? waiting(p ? `😎<br>+${fmt(p)}<br><small>Nakalusot ka!</small>` : '🚨<br>Dakop ka!', duo('Tan-awa ang mga boto sa big screen', 'Tingnan ang mga boto sa big screen'))
+        : waiting(p ? `🎯<br>+${fmt(p)}<br><small>Nadakpan nimo ang impostor!</small>` : myAns ? '😅<br>Dili siya ang impostor!' : '🗳️<br>Wala ka moboto', two ? `Sila ang impostor: ${elves.map((e) => `${av(players[e] || {})} ${esc((players[e] || {}).name || '')}`).join(' ug ')}` : `Si ${av(sp)} ${esc(sp.name || '')} ang impostor`);
     }
   }
   el.innerHTML = header() + `<main class="body">${body}</main>`;
@@ -295,7 +295,7 @@ function build(s) {
   }));
   if ($('cast')) $('cast').onclick = () => { if (pickedSpy && players[pickedSpy]) answer(pickedSpy, players[pickedSpy].name); };
 }
-const castLabel = () => (pickedSpy && players[pickedSpy] ? `Iboto si ${players[pickedSpy].name}` : cur().type === 'mlt' ? 'Mag-tap ng pangalan' : 'Mag-tap ng drawing');
+const castLabel = () => (pickedSpy && players[pickedSpy] ? `Iboto si ${players[pickedSpy].name}` : cur().type === 'mlt' ? 'Tap og ngalan' : 'Tap og drawing');
 // Everyone who has joined, A to Z.
 const artists = () => drewIn(roster(), draws, elvesOf(st)); // whose drawings are up for the vote
 const roster = () => Object.entries(players).filter(([, p]) => p && p.name).sort((a, b) => a[1].name.localeCompare(b[1].name));
@@ -415,7 +415,7 @@ function bindPad() {
   const calm = () => { clearTimeout(sure); sure = 0; wipe.textContent = 'Clear'; wipe.classList.remove('sure'); };
   press('wipe', () => {
     if (id !== null || !B.lines.length) return;
-    if (!sure) { wipe.textContent = 'Sigurado?'; wipe.classList.add('sure'); sure = setTimeout(calm, 3000); return; }
+    if (!sure) { wipe.textContent = 'Sure ka?'; wipe.classList.add('sure'); sure = setTimeout(calm, 3000); return; }
     calm(); B.load([]); pieceNo = Math.max(pieceNo, ...pieces.map(([k]) => +k.slice(1) + 1)); pieces = []; waitingPts = []; mode(false);
     net.update(`draw/${cur().key}/${me}`, { d: '', s: null });
   });
@@ -425,7 +425,7 @@ function bindPad() {
     pieces = pieces.filter(([k, n]) => { if (n === l.n) gone[`s/${k}`] = null; return n !== l.n; });
     if (Object.keys(gone).length) net.update(`draw/${cur().key}/${me}`, gone);
   });
-  press('done', () => { if (!B.inked) { $('done').textContent = 'Mag-drawing muna!'; return; } flush(); net.update(`draw/${cur().key}/${me}`, { d: '', done: true }); });
+  press('done', () => { if (!B.inked) { $('done').textContent = 'Drawing sa!'; return; } flush(); net.update(`draw/${cur().key}/${me}`, { d: '', done: true }); });
 }
 // Send the new bit of my line. It starts where the last bit ended up, so nothing is sent twice.
 let pieceNo = 0;
@@ -445,13 +445,13 @@ document.addEventListener('click', (e) => {
   if (e.target.closest && e.target.closest('.me .nm') && confirmLeave()) { net.remove(`players/${me}`); dropFace(net, me); joinName = null; }
 });
 let leaveArmed = 0;
-function confirmLeave() { if (Date.now() - leaveArmed < 2500) return true; leaveArmed = Date.now(); const n = document.querySelector('.me .nm'); if (n) { const o = n.innerHTML; n.textContent = 'I-tap ulit para umalis'; setTimeout(() => { if (n.isConnected) n.innerHTML = o; }, 2500); } return false; }
+function confirmLeave() { if (Date.now() - leaveArmed < 2500) return true; leaveArmed = Date.now(); const n = document.querySelector('.me .nm'); if (n) { const o = n.innerHTML; n.textContent = 'I-tap usab para mohawa'; setTimeout(() => { if (n.isConnected) n.innerHTML = o; }, 2500); } return false; }
 
 /* ---------- data (subscribed last, so everything above is ready) ---------- */
 keepAwake(); watchConnection(net); noZoom();
 stayFresh(() => !!st && cur().type === 'tap' && st.phase === 'go');
 // The projector is on another version for more than a moment: say so instead of playing half a game.
-const old = document.createElement('div'); old.className = 'offline'; old.hidden = true; old.textContent = 'Luma na ang big screen. I-refresh para makapaglaro.'; document.body.appendChild(old);
+const old = document.createElement('div'); old.className = 'offline'; old.hidden = true; old.textContent = 'Karaan na ang big screen. I-refresh para makadula.'; document.body.appendChild(old);
 let oldSince = 0;
 setInterval(() => { const off = !!st && st.v !== VERSION; if (!off) oldSince = 0; else oldSince = oldSince || Date.now(); old.hidden = !(off && Date.now() - oldSince > 20000); }, 1000);
 net.on('state', (v) => { st = v; watchKeys(); render(); });

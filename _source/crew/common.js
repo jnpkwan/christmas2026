@@ -4,21 +4,22 @@ export const G = window.GAME;
 export const NAMES = { tap: 'Whack-a-Santa', mlt: 'Most Likely To', spy: 'Impostor Elf' };
 export const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 // Everything people read comes in Taglish (t) and Bisaya (b). The Taglish goes first, the Bisaya sits under it.
-export const bi = (x) => `${esc(x.t)}<span class="bis" lang="ceb">${esc(x.b)}</span>`;
+export const duo = (b, t) => `${b}<span class="sub" lang="tl">${t}</span>`; // Bisaya first, the Tagalog smaller under it. Both are HTML.
+export const bi = (x) => duo(esc(x.b), esc(x.t));
 // The whole night as a list of steps. Projector and phones build the same list.
 export function buildSteps() {
   // Games appear on the menu in this order.
-  const s = [{ type: 'lobby' }, { type: 'menu', key: 'menu' }, { type: 'board', key: 'b-now', title: 'Score sa ngayon' }];
+  const s = [{ type: 'lobby' }, { type: 'menu', key: 'menu' }, { type: 'board', key: 'b-now', title: 'Score karon' }];
   const T = G.tapRace, V = T.rounds.map((n) => T.levels[n]), M = G.mostLikely.prompts.slice(0, G.mostLikely.rounds);
   s.push({ type: 'intro', key: 'i-tap', title: NAMES.tap, emoji: '🎅', line: G.intros.tap });
   V.forEach((v, i) => s.push({ type: 'tap', key: `tap${i + 1}`, n: i + 1, of: V.length, level: v }));
-  s.push({ type: 'board', key: 'b1', title: `Pagkatapos ng ${NAMES.tap}` });
+  s.push({ type: 'board', key: 'b1', title: `Human sa ${NAMES.tap}` });
   s.push({ type: 'intro', key: 'i-mlt', title: NAMES.mlt, emoji: '👉', line: G.intros.mlt });
   M.forEach((p, i) => s.push({ type: 'mlt', key: `m${i}`, prompt: p, n: i + 1, of: M.length }));
-  s.push({ type: 'board', key: 'b2', title: `Pagkatapos ng ${NAMES.mlt}` });
+  s.push({ type: 'board', key: 'b2', title: `Human sa ${NAMES.mlt}` });
   s.push({ type: 'intro', key: 'i-spy', title: NAMES.spy, emoji: '🧝', line: G.intros.spy });
   for (let i = 0; i < G.spy.rounds; i++) s.push({ type: 'spy', key: `s${i}`, n: i + 1, of: G.spy.rounds });
-  s.push({ type: 'board', key: 'b3', title: `Pagkatapos ng ${NAMES.spy}` });
+  s.push({ type: 'board', key: 'b3', title: `Human sa ${NAMES.spy}` });
   s.push({ type: 'tap', key: 'tie', tie: true, n: 1, of: 1, level: V[V.length - 1] }); // only when first, second or third place is tied
   s.push({ type: 'final', key: 'final' });
   // Each intro starts a game; everything up to its leaderboard belongs to it.
@@ -79,7 +80,7 @@ export function keepAwake() {
 // A banner when the connection has been gone for a few seconds.
 export function watchConnection(net) {
   const el = document.createElement('div');
-  el.className = 'offline'; el.hidden = true; el.setAttribute('role', 'status'); el.textContent = 'Walang signal. I-check ang Wi-Fi…';
+  el.className = 'offline'; el.hidden = true; el.setAttribute('role', 'status'); el.textContent = 'Walay signal. I-check ang Wi-Fi…';
   document.body.appendChild(el);
   let t = 0;
   net.onConn((ok) => { clearTimeout(t); if (ok) el.hidden = true; else t = setTimeout(() => { el.hidden = false; }, 4000); });

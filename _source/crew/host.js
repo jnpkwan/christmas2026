@@ -9,7 +9,7 @@ import { santa, flyingHat } from './santa.js';
 import { sfx } from './sound.js';
 import { linesOf, drawingSVG } from './draw.js';
 import { makePanel } from './breakdown.js';
-import { G, NAMES, SUSPENSE, holdLeft, esc, bi, buildSteps, gamesOf, elvesOf, drewIn, introLine, ranking, openTie, NTH, themeOf, fmt, voteGroups, votedFor, keepAwake, watchConnection } from './common.js';
+import { G, NAMES, SUSPENSE, holdLeft, esc, bi, duo, buildSteps, gamesOf, elvesOf, drewIn, introLine, ranking, openTie, NTH, themeOf, fmt, voteGroups, votedFor, keepAwake, watchConnection } from './common.js';
 import { av, tag, watchFaces, hasFace, dropFace } from './faces.js';
 
 const $ = (id) => document.getElementById(id);
@@ -93,7 +93,7 @@ function setElves(n) {
 const elfPicker = (label) => `<div class="elves">${label ? `<span>${label}</span>` : ''}<div class="levels"><button type="button" data-elves="1">1 impostor</button><button type="button" data-elves="2">2 impostors</button></div><small></small></div>`;
 function drawElves() {
   const box = document.querySelector('.elves'); if (!box) return;
-  const n = howMany(), ok = canTwo(), note = ok ? '' : `Kailangan ng ${G.spy.twoElvesFrom} players para sa 2 impostors`;
+  const n = howMany(), ok = canTwo(), note = ok ? '' : `Kinahanglan og ${G.spy.twoElvesFrom} ka players para sa 2 ka impostor`;
   box.querySelectorAll('[data-elves]').forEach((b) => { const on = +b.dataset.elves === n; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.disabled = b.dataset.elves === '2' && !ok; });
   const small = box.querySelector('small'), lede = document.querySelector('.intro .lede'); if (small.textContent !== note) small.textContent = note;
   if (lede) { const t = bi(introLine(cur(), { elves: n })); if (lede._h !== t) { lede._h = t; lede.innerHTML = t; } }
@@ -337,16 +337,16 @@ function build(s) {
   document.body.dataset.theme = themeOf(s);
   if (s.type === 'lobby') {
     el.innerHTML = `<div class="lobby">
-      <div class="join"><p class="eyebrow"><b>${esc(G.place.name)}</b></p><h1>Kunin ang phone!<span class="bis" lang="ceb">Kuhaa ang inyong phone!</span></h1>
+      <div class="join"><p class="eyebrow"><b>${esc(G.place.name)}</b></p><h1>${duo('Kuhaa ang inyong phone!', 'Kunin ang phone!')}</h1>
         <div class="qr" id="qr"></div><p class="url" id="url"></p>
-        ${net.live ? '' : '<p class="demo-note">Demo mode: buksan ang link na ’to sa ibang tab para sumali.</p>'}</div>
+        ${net.live ? '' : '<p class="demo-note">Demo mode: ablihi ni nga link sa laing tab para moapil.</p>'}</div>
       <div class="crowd"><p class="count-all" id="joinCount"></p><div class="arena" id="arena"></div></div></div>`;
     const url = new URL('./', location.href).href;
     $('url').textContent = url.replace(/^https?:\/\//, '');
     QRCode.toString(url, { type: 'svg', margin: 1, color: { dark: '#0A0B1E', light: '#FFFFFF' } }).then((svg) => { if ($('qr')) $('qr').innerHTML = svg; });
   } else if (s.type === 'menu') {
     armedGame = '';
-    el.innerHTML = `<div class="menu"><h1>Ano’ng next?</h1><div class="picker" id="picker"></div>
+    el.innerHTML = `<div class="menu"><h1>Unsa’y next?</h1><div class="picker" id="picker"></div>
       <div class="menu-row"><button type="button" data-go="board">Leaderboard</button><button type="button" data-go="final">Crown the winner</button></div></div>`;
     drawMenu();
   } else if (s.type === 'intro') {
@@ -356,11 +356,11 @@ function build(s) {
     // One centered poster: the Santas to look for, the rule, the levels.
     const rs = racers(), bare = s.level.bare, hole = (hat, i, word) => `<figure style="--n:${i}"><div class="pit"><span>${santa(hat)}</span></div>${word ? `<figcaption class="${hat ? 'yes' : 'no'}">${word}</figcaption>` : ''}</figure>`;
     // Hard only: this one comes up in a hat, then whips it off.
-    const trick = `<figure class="trick"><div class="tw"><div class="pit"><span><i>${santa(false)}</i><i class="on">${santa(true)}</i></span></div>${flyingHat}</div><figcaption><b class="yes">Hampas!</b><b class="no">Huli na!</b></figcaption></figure>`;
-    el.innerHTML = `<div class="poster"><div class="pits">${s.tie ? rs.slice(0, 5).map(([, p]) => `<figure class="duel"><i>${av(p)}</i><figcaption>${esc(p.name)}</figcaption></figure>`).join('<em>vs</em>') : bare ? hole(true, 0, 'Hampas!') + hole(false, 1, 'Huwag!') + (s.level.fakes ? trick : '') : [0, 1, 2].map((i) => hole(true, i)).join('')}</div>
-      <h1>${s.tie ? 'Tiebreaker!' : `Round ${s.n}: ${esc(s.level.name)}`}</h1><p class="lede">${s.tie ? `Tabla sa ${NTH[st.tp || 1]}! Isang race na lang.` : bi(s.level.rule)}</p>
-      <div class="levels${s.tie ? '' : ' nums'}">${s.tie ? `<button type="button" data-share>🤝 Hati na lang sa ${NTH[st.tp || 1]}</button>` : steps.map((x, i) => (x.type === 'tap' && !x.tie ? `<button type="button" data-level="${i}" class="${x === s ? 'on' : ''}">${played(x.key) && x !== s ? '✓' : x.n}</button>` : '')).join('')}</div>
-      <p class="hint">${rs.length ? 'Press Next para magsimula' : 'Wala pang sumasali'}</p></div>`;
+    const trick = `<figure class="trick"><div class="tw"><div class="pit"><span><i>${santa(false)}</i><i class="on">${santa(true)}</i></span></div>${flyingHat}</div><figcaption><b class="yes">Hapak!</b><b class="no">Ulahi na!</b></figcaption></figure>`;
+    el.innerHTML = `<div class="poster"><div class="pits">${s.tie ? rs.slice(0, 5).map(([, p]) => `<figure class="duel"><i>${av(p)}</i><figcaption>${esc(p.name)}</figcaption></figure>`).join('<em>vs</em>') : bare ? hole(true, 0, 'Hapak!') + hole(false, 1, 'Ayaw!') + (s.level.fakes ? trick : '') : [0, 1, 2].map((i) => hole(true, i)).join('')}</div>
+      <h1>${s.tie ? 'Tiebreaker!' : `Round ${s.n}: ${esc(s.level.name)}`}</h1><p class="lede">${s.tie ? `Tabla sa ${NTH[st.tp || 1]}! Usa na lang ka race.` : bi(s.level.rule)}</p>
+      <div class="levels${s.tie ? '' : ' nums'}">${s.tie ? `<button type="button" data-share>🤝 Tunga na lang sa ${NTH[st.tp || 1]}</button>` : steps.map((x, i) => (x.type === 'tap' && !x.tie ? `<button type="button" data-level="${i}" class="${x === s ? 'on' : ''}">${played(x.key) && x !== s ? '✓' : x.n}</button>` : '')).join('')}</div>
+      <p class="hint">${rs.length ? 'Press Next para magsugod' : 'Wala pay niapil'}</p></div>`;
   } else if (s.type === 'tap') {
     const rs = racers();
     const cols = rs.length > 12 ? 2 : 1;
@@ -368,7 +368,7 @@ function build(s) {
       <div class="lanes" style="--rows:${Math.ceil(rs.length / cols) || 1};--cols:${cols}">${rs.map(([pid, p]) => `<div class="lane" id="lane-${esc(pid)}"><span class="ln">${esc(p.name)}</span><div class="track"><div class="run"><span class="racer" id="r-${esc(pid)}"><i>${av(p)}</i></span></div></div><span class="lt" id="lt-${esc(pid)}"></span></div>`).join('')}</div></div>`;
     if (ph === 'done') showRaceResult(justDone);
   } else if (s.type === 'mlt') {
-    el.innerHTML = ph === 'open' ? `<div class="q live"><p class="eyebrow"><b>${NAMES.mlt}</b> Round ${s.n} of ${s.of} <span class="tally"><b id="inCount">0</b> bumoto na</span></p><h1 class="prompt">${bi(s.prompt)}</h1><div class="arena" id="arena"></div></div>`
+    el.innerHTML = ph === 'open' ? `<div class="q live"><p class="eyebrow"><b>${NAMES.mlt}</b> Round ${s.n} of ${s.of} <span class="tally"><b id="inCount">0</b> na ang niboto</span></p><h1 class="prompt">${bi(s.prompt)}</h1><div class="arena" id="arena"></div></div>`
       : `<div class="q live"><p class="eyebrow"><b>${NAMES.mlt}</b> Round ${s.n} of ${s.of}</p><h1 class="prompt">${bi(s.prompt)}</h1><div class="piles" id="piles"></div></div>`;
     if (ph === 'reveal') {
       if (hold) $('piles').classList.add('hold');
@@ -380,11 +380,11 @@ function build(s) {
     const two = elvesOf(st).length === 2;
     const head = `<p class="eyebrow"><b>${NAMES.spy}</b> Round ${s.n} of ${s.of}</p>`;
     if (ph === 'draw') {
-      el.innerHTML = `<div class="q live"><p class="eyebrow"><b>${NAMES.spy}</b> Round ${s.n} of ${s.of} <span class="tally"><b id="inCount">0</b> tapos na</span></p><h1 class="prompt">I-drawing ang word sa phone mo!</h1>
+      el.innerHTML = `<div class="q live"><p class="eyebrow"><b>${NAMES.spy}</b> Round ${s.n} of ${s.of} <span class="tally"><b id="inCount">0</b> na ang nahuman</span></p><h1 class="prompt">${duo('I-drawing ang word sa imong phone!', 'I-drawing ang word sa phone mo!')}</h1>
         <p class="lede">${bi(two ? { t: 'Dalawa sa inyo ang iba ang word. Bawal sumilip! 🤫', b: 'Duha sa inyo ang lahi og word. Ayaw’g lili!' } : { t: 'Isa sa inyo ang iba ang word. Bawal sumilip! 🤫', b: 'Usa sa inyo ang lahi og word. Ayaw’g lili!' })}</p><div class="arena" id="arena"></div></div>`;
       countIn();
     } else if (ph === 'vote') {
-      el.innerHTML = `<div class="q live"><p class="eyebrow"><b>${NAMES.spy}</b> Round ${s.n} of ${s.of} <span class="tally"><b id="inCount">0</b> bumoto na</span></p><h2 class="prompt sm spyq">${two ? 'Sino ang mga impostor?' : 'Sino ang impostor?'} <small${two ? ' class="below"' : ''}>${two ? 'Dalawa sila. ' : ''}I-click ang drawing para lumaki</small></h2><div class="gallery" id="gallery"></div></div>`;
+      el.innerHTML = `<div class="q live"><p class="eyebrow"><b>${NAMES.spy}</b> Round ${s.n} of ${s.of} <span class="tally"><b id="inCount">0</b> na ang niboto</span></p><h2 class="prompt sm spyq">${two ? 'Kinsa ang mga impostor?' : 'Kinsa ang impostor?'} <small${two ? ' class="below"' : ''}>${two ? 'Duha sila. ' : ''}I-click ang drawing para modako</small></h2><div class="gallery" id="gallery"></div></div>`;
       gallery();
       flyFrom([...document.querySelectorAll('.gallery figure')], (e) => came[e.dataset.p]);
     } else {
@@ -392,12 +392,12 @@ function build(s) {
       const rows = Object.entries(t).filter(([pid]) => players[pid]).sort((a, b) => b[1] - a[1]).slice(0, 4)
         .map(([pid, v]) => ({ label: `${av(players[pid])} ${esc(players[pid].name)}${elves.includes(pid) ? ' 🧝' : ''}`, v, valText: `${v} boto`, color: elves.includes(pid) ? 'var(--barfill)' : 'var(--dim)' }));
       const again = s.n < s.of ? elfPicker('Next round') : '', bars = `<div class="bars" id="bars">${rows.length ? barsHTML(rows, rows[0].v) : ''}</div>${again}`;
-      el.innerHTML = two ? `<div class="unmask two"><div class="pair">${elves.map((e) => `<figure><div class="card big draws">${drawingSVG(linesOf((draws[s.key] || {})[e]))}</div><figcaption>${players[e] ? av(players[e]) : ''} ${esc((players[e] || {}).name || 'Umalis na')}</figcaption><p class="stamp">${spyCaught(t, e) ? 'Huli ka!' : 'Nakalusot!'}</p></figure>`).join('')}</div>
+      el.innerHTML = two ? `<div class="unmask two"><div class="pair">${elves.map((e) => `<figure><div class="card big draws">${drawingSVG(linesOf((draws[s.key] || {})[e]))}</div><figcaption>${players[e] ? av(players[e]) : ''} ${esc((players[e] || {}).name || 'Nihawa na')}</figcaption><p class="stamp">${spyCaught(t, e) ? 'Dakop ka!' : 'Nakalusot!'}</p></figure>`).join('')}</div>
         <div>${head}<h1>Sila ang mga impostor!</h1>
-        <p class="lede">Word ng lahat: <b>${esc(w.all)}</b>. Word ng mga impostor: <b>${esc(w.spy)}</b>.</p>${bars}</div></div>` : `<div class="unmask"><div class="card big draws">${drawingSVG(linesOf((draws[s.key] || {})[st.spy]))}</div>
-        <div>${head}<h1>${sp ? `Si ${av(sp)} ${esc(sp.name)}` : 'Umalis na'} ang impostor!</h1>
-        <p class="stamp">${caught ? 'Huli ka!' : 'Nakalusot!'}</p>
-        <p class="lede">Word ng lahat: <b>${esc(w.all)}</b>. Word ng impostor: <b>${esc(w.spy)}</b>.</p>${bars}</div></div>`;
+        <p class="lede">Word sa tanan: <b>${esc(w.all)}</b>. Word sa mga impostor: <b>${esc(w.spy)}</b>.</p>${bars}</div></div>` : `<div class="unmask"><div class="card big draws">${drawingSVG(linesOf((draws[s.key] || {})[st.spy]))}</div>
+        <div>${head}<h1>${sp ? `Si ${av(sp)} ${esc(sp.name)}` : 'Nihawa na'} ang impostor!</h1>
+        <p class="stamp">${caught ? 'Dakop ka!' : 'Nakalusot!'}</p>
+        <p class="lede">Word sa tanan: <b>${esc(w.all)}</b>. Word sa impostor: <b>${esc(w.spy)}</b>.</p>${bars}</div></div>`;
       const show = () => { race(); later(1250, () => { document.querySelectorAll('.unmask .big').forEach((e, i) => boom(`.unmask figure:nth-child(${i + 1}) .big, .unmask > .big`, 70, 2)); sfx.play(caught ? 'caught' : 'away'); }); };
       if (hold) unmask(el.firstChild, hold, show); else show();
     }
@@ -431,7 +431,7 @@ function suspense(ms, then) { sfx.roll(ms); later(ms, then); }
 // Everyone's a suspect: the faces spin, slow down, and stop on the elf.
 function unmask(box, ms, then) {
   const L = joined().sort(() => Math.random() - .5), g = document.createElement('div'); if (!L.length) return then();
-  box.classList.add('hold'); g.className = 'guess'; g.innerHTML = `<h2>${elvesOf(st).length === 2 ? 'Ang mga impostor ay sina…' : 'Ang impostor ay si…'}</h2><div><i></i><b></b></div>`; box.appendChild(g);
+  box.classList.add('hold'); g.className = 'guess'; g.innerHTML = `<h2>${elvesOf(st).length === 2 ? 'Ang mga impostor kay sila si…' : 'Ang impostor kay si…'}</h2><div><i></i><b></b></div>`; box.appendChild(g);
   const i = g.querySelector('i'), b = g.querySelector('b'), t0 = performance.now(); let n = 0;
   const spin = () => {
     const [, p] = L[n++ % L.length], k = (performance.now() - t0) / ms; i.innerHTML = av(p); b.textContent = p.name;
@@ -449,7 +449,7 @@ function buildPodium(box, rk, play, loud) {
   const names = (L) => L.slice(0, 3).map((r) => esc(r.p.name)).join(' & ') + (L.length > 3 ? ` + ${L.length - 3}` : '');
   const pod = (i) => { const L = G3[i]; return `<div class="pod p${i + 1}"><div class="figs n${Math.min(3, L.length)}">${L.slice(0, 3).map((r) => `<div class="fig" data-who="${esc(r.pid)}">${i ? '' : CROWN}<span class="hd">${av(r.p)}</span>${suit(i)}</div>`).join('')}</div>
     <div class="blk"><em>${['1st', '2nd', '3rd'][i]}</em><strong>${L.length ? fmt(L[0].score) : '&nbsp;'}</strong><b class="${L.length > 1 ? 'many' : ''}">${names(L) || '&nbsp;'}</b><span>${L.length ? 'points' : '&nbsp;'}</span></div></div>`; };
-  box.innerHTML = `<div class="podium"><h2>${any ? '' : 'Wala pang score!'}</h2><div class="steps">${[1, 0, 2].map(pod).join('')}</div><div class="floor"></div></div>`;
+  box.innerHTML = `<div class="podium"><h2>${any ? '' : 'Wala pay score!'}</h2><div class="steps">${[1, 0, 2].map(pod).join('')}</div><div class="floor"></div></div>`;
   const h = box.querySelector('h2'), say = (t) => { h.textContent = t; if (!calm) h.animate([{ transform: 'scale(1.3)', opacity: 0 }, { transform: 'none', opacity: 1 }], 350); }, champ = G3[0].length > 1 ? 'Sila ang champions!' : any ? `Champion si ${G3[0][0].p.name}!` : '';
   const up = (i, fall) => { const e = box.querySelector(`.p${i}`); e.classList.add('on'); if (fall && !calm) e.querySelectorAll('.fig').forEach((f, n) => f.animate([{ transform: 'translateY(-90vh)', easing: 'cubic-bezier(.5,0,.9,.6)' }, { transform: 'none', offset: .55, easing: 'ease-out' }, { transform: 'translateY(-9%)', offset: .74, easing: 'ease-in' }, { transform: 'none' }], { duration: 850, delay: n * 110, fill: 'backwards' })); };
   buildPodium.list = () => {
@@ -457,7 +457,7 @@ function buildPodium(box, rk, play, loud) {
   };
   if (!play) { [1, 2, 3].forEach((i) => up(i)); podium = 2; if (any) { h.textContent = champ; fx.rain(true); if (loud) sfx.play('fanfare'); later(300, () => boom('.p1 .figs', 90, 2)); } return; }
   podium = 1;
-  const at = [[3, '3rd place…', 300, 1500], [2, '2nd place…', 2800, 4000], [1, G3[0].length > 1 ? 'At ang mga nanalo ay sina…' : 'At ang nanalo ay si…', 5300, SUSPENSE.final]];
+  const at = [[3, '3rd place…', 300, 1500], [2, '2nd place…', 2800, 4000], [1, G3[0].length > 1 ? 'Ug ang mga nakadaog kay sila si…' : 'Ug ang nakadaog kay si…', 5300, SUSPENSE.final]];
   at.forEach(([i, t, a, b]) => { if (!G3[i - 1].length) return; later(a, () => { say(t); sfx.roll(b - a); }); later(b, () => { up(i, true); if (i > 1) { later(470, () => { sfx.play('hit'); boom(`.p${i} .figs`, 30, 1.2); }); return; } podium = 2; say(champ); sfx.play('fanfare'); fx.rain(true); [450, 1100, 1800].forEach((w) => later(w, () => boom('.p1 .figs', 90, 2))); }); });
 }
 // Next, once the winner is out: everyone's scores.
@@ -523,8 +523,8 @@ function live(s) {
   if (s.type === 'lobby' && $('joinCount')) {
     const list = joined();
     const fresh = guests && list.filter(([pid]) => !guests.has(pid)).pop(); guests = new Set(list.map(([pid]) => pid));
-    if (fresh) { hello = { text: ` · 👋 Andito na si ${fresh[1].name}!`, until: performance.now() + 2200 }; sfx.play('sparkle'); later(2250, schedule); if (!calm) $('joinCount').animate([{ transform: 'scale(1.18)' }, { transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.34,1.56,.64,1)' }); }
-    $('joinCount').textContent = list.length ? `${list.length} na ang sumali${performance.now() < hello.until ? hello.text : ''}` : 'Hinihintay ang unang player…';
+    if (fresh) { hello = { text: ` · 👋 Naa na si ${fresh[1].name}!`, until: performance.now() + 2200 }; sfx.play('sparkle'); later(2250, schedule); if (!calm) $('joinCount').animate([{ transform: 'scale(1.18)' }, { transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.34,1.56,.64,1)' }); }
+    $('joinCount').textContent = list.length ? `${list.length} na ang niapil${performance.now() < hello.until ? hello.text : ''}` : 'Naghulat sa unang player…';
     arena.set($('arena'), list.map(([pid, p]) => ({ id: pid, cls: 'pill', html: out === pid ? `<i>✕</i><b>Tap again to remove ${esc(p.name)}${hasFace(pid) ? ' <u data-noface>Only the photo</u>' : ''}</b>` : `<i>${av(p)}</i><b>${esc(p.name)}</b>` })));
   }
   if (s.type === 'menu') { const sig = games.map(progress).join(); if (sig !== menuSig) { menuSig = sig; drawMenu(); } }
@@ -555,7 +555,7 @@ function drawPiles(from) {
   const s = cur(), box = $('piles'); if (!box) return;
   pileSig = voteSig(s); const gs = voteGroups(good(s.key), players);
   box.innerHTML = gs.length ? gs.map((g, i) => `<div class="pile${g.top ? ' top' : ''}" style="--i:${i};--r:${Math.min(gs.length - 1 - i, 8)}"><div class="ph">${g.top ? '<u>👑</u>' : ''}<i>${g.who ? av(players[g.who]) : '👋'}</i><b>${esc(g.name)}</b><em>${g.items.length}</em></div>
-    <div class="ws">${g.items.map((it) => `<span data-w="${esc(it.pid)}">💛</span>`).join('')}</div></div>`).join('') : '<p class="lede">Walang bumoto!</p>';
+    <div class="ws">${g.items.map((it) => `<span data-w="${esc(it.pid)}">💛</span>`).join('')}</div></div>`).join('') : '<p class="lede">Walay niboto!</p>';
   fitPiles();
   if (from) flyFrom([...box.querySelectorAll('[data-w]')], (e) => from[e.dataset.w]);
 }
@@ -573,7 +573,7 @@ function barsHTML(rows, maxV) {
 function boardBars(before) {
   const rk = ranking(players, points).slice(0, 10), max = Math.max(1, ...rk.map((r) => r.score));
   $('bars').innerHTML = barsHTML(rk.map((r) => ({ label: `<span class="rk">${(r.score && ['🥇', '🥈', '🥉'][r.place - 1]) || `${r.place}.`}</span> ${av(r.p)} ${esc(r.p.name)}`, v: r.score, count: true, pid: r.pid })), max);
-  if (rk.some((r) => r.score)) $('bars').insertAdjacentHTML('afterend', '<p class="hint bd-hint">I-click ang pangalan para makita kung saan galing ang points</p>');
+  if (rk.some((r) => r.score)) $('bars').insertAdjacentHTML('afterend', '<p class="hint bd-hint">I-click ang ngalan para makita asa gikan ang points</p>');
   boardBefore = points; if (!before || !climb(rk, before)) race();
 }
 /* ---------- one player's points, shown to the room ---------- */
@@ -596,9 +596,9 @@ function tickRace(now) {
   count(toGo);
   if (c && was !== c.textContent && (toGo > 0 || +c.textContent <= 5)) c.animate([{ transform: 'scale(2)' }, { transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.34,1.56,.64,1)' });
   document.body.classList.toggle('racing', toGo <= 0 && now < st.t0 + st.limit);
-  if (toGo < -1500 && rs[1] && rs[0].n > rs[1].n) newLeader(rs[0].pid, `${av(rs[0].p)} ${esc(rs[0].p.name)} na ang nauuna!`);
+  if (toGo < -1500 && rs[1] && rs[0].n > rs[1].n) newLeader(rs[0].pid, `${av(rs[0].p)} ${esc(rs[0].p.name)} na ang nag-una!`);
   if (toGo <= 0) kickSnow(rs.slice(0, 6).map((r) => [r.n, $(`r-${r.pid}`)]));
-  const say = toGo > 0 ? 'Ready na…' : now >= st.t0 + st.limit ? 'Time’s up!' : shouting() ? shout.text : rs[0] && rs[0].n ? `${av(rs[0].p)} ${esc(rs[0].p.name)} ang nangunguna` : 'Hampasin si Santa!';
+  const say = toGo > 0 ? 'Ready na…' : now >= st.t0 + st.limit ? 'Time’s up!' : shouting() ? shout.text : rs[0] && rs[0].n ? `${av(rs[0].p)} ${esc(rs[0].p.name)} ang nag-una` : 'Hapaka si Santa!';
   if (m && m._h !== say) { m._h = say; m.innerHTML = say; }
 }
 // Snow behind whoever moved since the last look.
@@ -608,7 +608,7 @@ function showRaceResult(live) {
   const rs = raceStandings(); placeRacers(rs);
   // Close enough to need the camera.
   if (live && !calm && rs[1] && rs[1].n && rs[0].n - rs[1].n <= Math.max(1, rs[0].n * .05)) {
-    $('raceMsg').textContent = '📸 Dikit na dikit!'; slam($('stage'), '📸 Dikit na dikit!', 1500, 'full words'); sfx.roll(1500); later(1500, () => showRaceResult()); later(1510, () => sfx.play('bells')); return;
+    $('raceMsg').textContent = '📸 Dikit kaayo!'; slam($('stage'), '📸 Dikit kaayo!', 1500, 'full words'); sfx.roll(1500); later(1500, () => showRaceResult()); later(1510, () => sfx.play('bells')); return;
   }
   if (live) sfx.play(rs[0] && rs[0].n ? 'bells' : 'time');
   // People with the same count share a place.
@@ -618,9 +618,9 @@ function showRaceResult(live) {
   const w = rs.filter((r) => r.n && r.n === marks[0]);
   if (cur().tie) {
     const p = st.tp || 1, at = (r) => p + rs.filter((q) => q.n > r.n).length, level = rs.filter((r) => at(r) <= 3 && rs.filter((q) => q.n === r.n).length > 1), one = w.length === 1;
-    $('raceMsg').innerHTML = `${one ? `${av(w[0].p)} <b>${esc(w[0].p.name)}</b> ${p === 1 ? 'ang panalo' : `ang ${NTH[p]}`}!` : ''}${level.length ? `${one ? ' ' : ''}Tabla pa rin${one ? ` sa ${NTH[Math.min(...level.map(at))]}` : ''}! Press Next para ulitin.` : ''}`; return;
+    $('raceMsg').innerHTML = `${one ? `${av(w[0].p)} <b>${esc(w[0].p.name)}</b> ${p === 1 ? 'ang nakadaog' : `ang ${NTH[p]}`}!` : ''}${level.length ? `${one ? ' ' : ''}Tabla gihapon${one ? ` sa ${NTH[Math.min(...level.map(at))]}` : ''}! Press Next para usbon.` : ''}`; return;
   }
-  $('raceMsg').innerHTML = w.length ? `Panalo: ${w.slice(0, 2).map((r) => `${av(r.p)} <b>${esc(r.p.name)}</b>`).join(' & ')}${w.length > 2 ? ` + ${w.length - 2}` : ''}!` : 'Walang nakahampas kay Santa!';
+  $('raceMsg').innerHTML = w.length ? `Daog: ${w.slice(0, 2).map((r) => `${av(r.p)} <b>${esc(r.p.name)}</b>`).join(' & ')}${w.length > 2 ? ` + ${w.length - 2}` : ''}!` : 'Walay nakahapak ni Santa!';
 }
 
 // A burst from the middle of something on screen.

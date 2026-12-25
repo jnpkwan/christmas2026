@@ -1,5 +1,5 @@
 // Crew game content. Edit freely: prompts, words, timings, number of rounds.
-// t = Taglish, b = Bisaya. Both show on screen, the Taglish first.
+// b = Bisaya, t = Tagalog. Both show on screen, the Bisaya first and bigger.
 window.GAME = {
   // The restaurant. Shows on the welcome screen, the lobby and the phones. sign = the short name over the door in the welcome picture.
   place: { name: 'Bayfront Noodle House', sign: 'BAYFRONT' },
@@ -10,22 +10,22 @@ window.GAME = {
   // The screen that greets everyone before the lobby. One line shows at a time.
   welcome: {
     title: 'Bayfront Noodle House',
-    hello: 'Maligayang Pasko! Malipayong Pasko!',
+    hello: 'Malipayong Pasko! Maligayang Pasko!',
     seconds: 9, // how long each line stays
     lines: [
-      'Mag-charge na ng phone. Kakailanganin mo ’yan.',
-      'Tatlong games. Isang champion.',
-      'Walang order ngayon. Laro lang!',
-      'May impostor sa crew. Naa’y impostor diri!',
-      'Service crew, kitchen, kaha: sino’ng pinakamagaling?',
-      'I-stretch ang daliri. Paspas kaayo si Santa.',
-      'Kaon sa, unya dula. Kain muna, saka laro.'
+      'I-charge na ang phone. Kinahanglan na nimo unya.',
+      'Tulo ka games. Usa ra ka champion.',
+      'Walay order karon. Dula lang ta!',
+      'Naa’y impostor sa crew. May impostor dito!',
+      'Service crew, kitchen, cashier: kinsa’y best?',
+      'I-stretch ang tudlo. Paspas kaayo si Santa.',
+      'Kaon sa ta, unya dula. Kain muna, saka laro.'
     ]
   },
 
   // The line under each game's name.
   intros: {
-    tap: { t: 'Hampasin si Santa sa phone mo! Mas marami, mas mabilis ang takbo mo sa big screen.', b: 'Hapaka si Santa sa imong phone! Mas daghan, mas paspas ka.' },
+    tap: { t: 'Hampasin si Santa sa phone mo! Mas marami, mas mabilis ang takbo mo sa big screen.', b: 'Hapaka si Santa sa imong phone! Mas daghan, mas paspas ka sa big screen.' },
     mlt: { t: 'Pumili ng pangalan sa phone. Kapag pareho kayo ng karamihan, may points ka!', b: 'Pili og ngalan sa phone. Kung pareho mo sa kadaghanan, naa kay points!' },
     spy: { t: 'Pareho ang word ng lahat, maliban sa impostor. Mag-drawing, tapos hulihin siya!', b: 'Pareho og word ang tanan, gawas sa impostor. Drawing, unya dakpa siya!' },
     spy2: { t: 'Pareho ang word ng lahat, maliban sa dalawang impostor. Mag-drawing, tapos hulihin sila!', b: 'Pareho og word ang tanan, gawas sa duha ka impostor. Drawing, unya dakpa sila!' }
@@ -53,7 +53,7 @@ window.GAME = {
     seconds: 30,
     points: 300, // for picking the same person as most people
     prompts: [
-      { t: 'Sino’ng malamang na mag-text ng “on the way na” pero naliligo pa lang?', b: 'Kinsa’y mo-text og “padulong na” pero naligo pa diay?' },
+      { t: 'Sino’ng malamang na mag-text ng “on the way na” pero naliligo pa lang?', b: 'Kinsa’y mo-text og “on the way na” pero naligo pa diay?' },
       { t: 'Sino’ng malamang na “titikim lang” ng sabaw pero ubos ang isang bowl?', b: 'Kinsa’y “motilaw lang” sa sabaw pero mahurot ang usa ka bowl?' },
       { t: 'Sino’ng pinakamalakas humigop ng sabaw?', b: 'Kinsa’y pinakakusog mohigop og sabaw?' },
       { t: 'Sino’ng malamang na kumanta sa kusina na parang may concert?', b: 'Kinsa’y mokanta sa kusina nga murag naay concert?' },
@@ -76,21 +76,21 @@ window.GAME = {
     mustPlay: ['Siopao'], // the first word of a pair that has to come up; it lands in one of the first 4 rounds
     // Two things that look alike when drawn. Everyone gets one, the impostor gets the other. Picked at random, no repeats.
     words: [
-      ['Kawali', 'Ping-pong paddle'],
+      ['Frying pan', 'Ping-pong paddle'],
       ['Kaldero', 'Drum'],
-      ['Sandok', 'Microphone'],
-      ['Tinidor', 'Suklay'],
+      ['Luwag (Sandok)', 'Microphone'],
+      ['Tinidor', 'Sudlay (Suklay)'],
       ['Chopsticks', 'Drumsticks'],
       ['Siomai', 'Cupcake'],
       ['Mami', 'Halo-halo'],
-      ['Noodles', 'Kulot na buhok'],
+      ['Meatball', 'Basketball'],
       ['Siopao', 'Sibuyas'],
       ['Sunny side up', 'Sombrero'],
       ['Dumpling', 'Half moon'],
-      ['Teapot', 'Regadera'],
-      ['Pancit', 'Pugad ng ibon'],
+      ['Lumpia', 'Hotdog'],
+      ['Pancit', 'Bird’s nest'],
       ['Parol', 'Starfish'],
-      ['Christmas tree', 'Bulkang Mayon']
+      ['Christmas tree', 'Mayon Volcano']
     ]
   },
 
