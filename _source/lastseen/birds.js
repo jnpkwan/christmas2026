@@ -48,8 +48,16 @@ const BEAKS = {
   huge: (x, y, b) => `<path d="M${x + 12} ${y - 20}q62-16 74 26q2 10-6 14q-20-18-68-12z" fill="${b.beak}"/><path d="M${x + 72} ${y - 14}q13 10 14 20q2 10-6 14q-6-6-12-8q8-12 4-26z" fill="${b.tip}"/>`,
   pouch: (x, y, b) => `<path d="M${x + 12} ${y - 2}h66q-6 40-40 40q-24 0-30-26z" fill="${b.beak}"/><path d="M${x + 12} ${y - 10}q40 0 74 8q2 6-4 6h-70z" fill="${b.tip}"/>`,
   wedge: (x, y, b) => `<path d="M${x + 14} ${y - 18}q36 2 40 24q-14 14-40 14z" fill="${b.beak}"/><path d="M${x + 14} ${y - 18}q8 1 14 4v32q-6 2-14 2z" fill="${b.tip}"/>`,
+  duck: (x, y, b) => `<path d="M${x + 14} ${y - 6}q18-6 28 2q14 2 14 7q0 3-42 2z" fill="${b.beak}"/>`,
+  crow: (x, y, b) => `<path d="M${x + 14} ${y - 12}q34 0 46 16l-46 2z" fill="${b.beak}"/>`,
+  stork: (x, y, b) => `<path d="M${x + 16} ${y - 8}l56 12-56 1z" fill="${b.beak}"/>`,
+  gull: (x, y, b) => `<path d="M${x + 14} ${y - 9}q30-2 40 8q2 6-2 10q-6-8-38-5z" fill="${b.beak}"/>`,
+  hen: (x, y, b) => `<path d="M${x + 14} ${y + 8}q0 16 8 16t6-16z" fill="#D6402F"/><path d="M${x + 16} ${y - 9}l24 12-24 2z" fill="${b.beak}"/>`,
   owl: (x, y, b) => `<path d="M${x - 8} ${y + 4}h16l-8 16z" fill="${b.beak}"/>`,
 };
+
+// The lower half of a witness's beak. It opens and shuts while they talk.
+const JAW = { small: 34, duck: 50, crow: 50, stork: 58, gull: 46, hen: 34 };
 
 const BAGS = [
   '<g><rect x="4" y="186" width="54" height="42" rx="4" fill="#A6482B"/><path d="M4 200h54M18 186v42M44 186v42" stroke="#F7C948" stroke-width="4"/></g>',
@@ -74,15 +82,22 @@ export function bird(b, { bag = true, wear = true } = {}) {
   o.push(`<ellipse cx="${cx + 2}" cy="${by - ry * .3}" rx="${rx * .8}" ry="${ry * .6}" fill="#fff" opacity=".09"/>`);
   if (b.belly) o.push(`<ellipse cx="${cx + 14}" cy="${by + 8}" rx="${rx * .62}" ry="${ry * .74}" fill="${b.belly}"/>`);
   o.push(`<path d="M${cx - rx + 8} ${by - 18}q44-14 52 22q-10 26-44 22q-14-20-8-44z" fill="${b.wing}"/>`);
-  o.push(`<circle cx="${hx}" cy="${hy}" r="${hr}" fill="${b.body}"/>`);
+  o.push('<g class="head">', `<circle cx="${hx}" cy="${hy}" r="${hr}" fill="${b.body}"/>`);
   if (b.crest) o.push(`<path d="M${hx + 8} ${hy - 24}q-40-6-60 14q26-4 48 6z" fill="${b.crest}"/>`);
   if (b.fan) o.push([-1, 0, 1].map(i => `<path d="M${hx} ${hy - 22}l${i * 10} -18" stroke="#175582" stroke-width="3"/><circle cx="${hx + i * 10}" cy="${hy - 42}" r="4" fill="#F7C948"/>`).join(''));
   if (b.s === 'owl') o.push(`<path d="M${hx - 34} ${hy - 14}l-4-30 28 14zM${hx + 34} ${hy - 14}l4-30-28 14z" fill="${b.wing}"/><circle cx="${hx - 16}" cy="${hy - 4}" r="17" fill="${b.belly}"/><circle cx="${hx + 16}" cy="${hy - 4}" r="17" fill="${b.belly}"/>`);
   if (b.face) o.push(`<ellipse cx="${hx + 6}" cy="${hy + 1}" rx="17" ry="19" fill="${b.face}"/>`);
   if (b.collar) o.push(`<path d="M${hx - 26} ${hy + 22}q22 14 44 4" fill="none" stroke="#4E9C83" stroke-width="9" stroke-linecap="round"/>`);
+  if (b.jaw) o.push(`<path class="jaw" d="M${hx + 14} ${hy + 1}L${hx + JAW[b.s]} ${hy + 4}Q${hx + 26} ${hy + 14} ${hx + 14} ${hy + 11}z" fill="${b.tip}"/>`);
   o.push(BEAKS[b.s](hx, hy, b));
   const eye = (x, y) => `<g class="lid"><circle cx="${x}" cy="${y}" r="7" fill="#fff"/><circle cx="${x + 2}" cy="${y}" r="3.6" fill="#10242B"/><circle cx="${x + 3.4}" cy="${y - 1.6}" r="1.2" fill="#fff"/></g>`;
   o.push(b.s === 'owl' ? eye(hx - 14, hy - 4) + eye(hx + 14, hy - 4) : eye(hx + 6, hy - 6));
+  if (b.dress) {
+    if (b.dress.sleepy) o.push(`<path d="M${hx - 3} ${hy - 5}a9 9 0 0118 0z" fill="${b.wing}"/>`);
+    o.push(`<g transform="translate(${hx} ${hy})">${b.dress.head}</g>`);
+  }
+  o.push('</g>');
+  if (b.dress) o.splice(o.indexOf('<g class="head">'), 0, `<g transform="translate(${cx} ${by})"><path d="M26-4L62 6" stroke="${b.wing}" stroke-width="15" stroke-linecap="round"/>${b.dress.front}</g>`);
   if (wear && b.t.length) {
     const ny = hy + hr + 4, nx = hx - (b.s === 'owl' ? 0 : b.neck > 60 ? 12 : 4);
     o.push([

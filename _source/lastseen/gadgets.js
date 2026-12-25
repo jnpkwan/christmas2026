@@ -15,5 +15,11 @@ const GADGET = {
     return `<h3>Timekeeper</h3>${v.flag ? `<div class="bigflag">${v.flag}</div>` : ''}<p><b>${esc(v.q)}</b></p>${v.a.map((a, i) => btn('answer', esc(a), `wide ${v.said == null ? '' : i === v.ok ? 'right' : i === v.said ? 'wrong' : ''}`, `data-a="${i}" ${v.said == null ? '' : 'disabled'}`)).join('')}${v.said == null ? '' : `<p>${v.said === v.ok ? '4 hours won back.' : 'No hours this time.'}</p>`}`;
   },
 };
+const ROLES = [['nav', 'Navigator', 'Rules out wrong cities'], ['inf', 'Informant', 'Hears a secret clue'], ['pro', 'Profiler', 'Studies photos of the thief'], ['time', 'Timekeeper', 'Wins back hours']];
+/** Who leads and who does what. folk is [[id, name]], roles is {nav: id}; a role nobody was given moves round the team. */
+export function rolePicker(folk, lead, roles) {
+  const row = (what, title, does, now, auto) => `<div class="role t-${what}" role="group" aria-label="${title}"><p><b>${title}</b>${does}</p><div>${auto ? btn('role', 'Rotate', 'chip', `data-t="${what}" data-id="" aria-pressed="${!now}"`) : ''}${folk.map(([id, n]) => btn('role', esc(n), 'chip', `data-t="${what}" data-id="${id}" aria-pressed="${now === id}"`)).join('')}</div></div>`;
+  return `<div class="roles">${row('lead', 'Lead detective', 'Decides who to question and where to fly', lead)}${ROLES.map(([k, t, d]) => row(k, t, d, folk.some(f => f[0] === roles[k]) ? roles[k] : '', 1)).join('')}</div>`;
+}
 export const gadgetCards = mine => Object.entries(mine || {}).map(([k, v]) => `<section class="card tool t-${k}">${GADGET[k](v)}</section>`).join('');
 export const suspectCard = open => `<details class="card suspects" ${open ? 'open' : ''}><summary>The ten suspects</summary>${BIRDS.map(b => `<div class="mate"><span class="face" style="--bg:${b.bg}">${bird(b)}</span><p><b>${esc(b.name)}</b>${TRAITS.map((t, i) => t.values[b.t[i]].replace(/^an? /, '')).join(', ')}</p></div>`).join('')}</details>`;

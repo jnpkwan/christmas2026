@@ -15,3 +15,9 @@ Optional. **Each on our own phone**: the device you start on is the lead detecti
 - `phone.js`, `phone.css`: the phone. The phone half of the rules is under "phones" in `game.js`.
 - `qr.js`: QR Code Generator by Kazuhiko Arase (MIT).
 - Phones only work from the website, not from the private preview or a saved file.
+
+## Characters, countries and roles
+
+- `cast.js`: the twelve witnesses, with their costumes, moods, voices and lines. Add one by copying an entry.
+- `worlds.js`: what each country feels like (colors, pattern, greeting, what is in the air, who goes past, music). The 24 written places have their own; the rest follow their landscape.
+- Roles are kept in `G.roles` in `game.js`. A role nobody was given moves round the team.

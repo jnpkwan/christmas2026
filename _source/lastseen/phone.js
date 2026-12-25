@@ -1,5 +1,6 @@
 import { BIRDS, TRAITS, bird } from './birds.js';
-import { gadgetCards, suspectCard } from './gadgets.js';
+import { castOf, witness, speech } from './cast.js';
+import { gadgetCards, suspectCard, rolePicker } from './gadgets.js';
 import { cleanCode, put, del, listen, stayAwake } from './net.js';
 
 const $ = s => document.querySelector(s);
@@ -15,7 +16,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(me)); } catc
 const linked = cleanCode(new URLSearchParams(location.search).get('r'));
 if (linked && linked !== me.code) { me.code = linked; me.in = false; }
 
-let s = null, ok = false, wasIn = false, choice = '', level = '', stop = null, joinedAt = 0, last = '', shown = '', pctWas = 100;
+let toldLast = '', s = null, ok = false, wasIn = false, choice = '', level = '', stop = null, joinedAt = 0, last = '', shown = '', pctWas = 100;
 
 function connect() {
   stop?.(); s = null; wasIn = false; joinedAt = Date.now();
@@ -23,6 +24,7 @@ function connect() {
     let next = null;
     try { next = v ? JSON.parse(v) : null; } catch { return; }
     if (s && next && (s.view !== next.view || s.modal !== next.modal || s.city !== next.city)) { choice = ''; scrollTo(0, 0); }
+    if (next?.alert && next.alert.n !== heard) { if (heard != null || Date.now() - joinedAt > 3000) { note(`${next.alert.title}. ${next.alert.text}`, next.alert.level); navigator.vibrate?.(next.alert.level > 1 ? [120, 60, 120, 60, 260] : [90, 60, 90]); } heard = next.alert.n; }
     s = next;
     const mine = s?.folk.some(f => f[0] === me.id);
     if (mine) wasIn = true;
@@ -38,7 +40,7 @@ async function tell(act, d) {
   try { await put(me.code, me.id, { name: me.name, n: me.n, cmd: JSON.stringify({ act, d }) }); navigator.vibrate?.(12); }
   catch { note('That did not go through. Tap again.'); }
 }
-function note(t) { const n = $('#note'); n.textContent = t; try { n.hidePopover(); n.showPopover(); } catch { /* older browser: plain toast */ } n.classList.add('on'); clearTimeout(note.t); note.t = setTimeout(() => n.classList.remove('on'), 3500); }
+function note(t, level = 0) { const n = $('#note'); n.textContent = t; n.className = level ? `alert w${level}` : ''; try { n.hidePopover(); n.showPopover(); } catch { /* older browser: plain toast */ } n.classList.add('on'); clearTimeout(note.t); note.t = setTimeout(() => n.classList.remove('on'), level ? 5000 : 3500); }
 
 const lead = () => s.lead === me.id, leadName = () => s.folk.find(f => f[0] === s.lead)?.[1] || 'The lead';
 const list = (items, none) => (items.length ? `<ul class="clues">${items.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : `<p>${none}</p>`);
@@ -50,12 +52,18 @@ function joinScreen() {
     <button class="go">Join</button></form></main>`;
 }
 
+/** Whoever is talking on the lead's screen talks here too. */
+const talker = () => {
+  if (!s.said || s.cornered) return '';
+  const c = castOf(s.said.place), sp = speech(s.said, c);
+  return `<section class="card talker" style="--pace:${c.voice[3]}ms"><div class="who speaker ${c.mood}">${witness(c)}</div><div><h3>${esc(c.name)}</h3>${sp.html}</div></section>`;
+};
 const gadgets = () => gadgetCards(s.who[me.id]);
-let peek = false;
+let peek = false, heard = null, rolesOpen = null;
 const suspects = () => suspectCard(peek);
 
 function controls() {
-  if (s.modal === 'board') return `<section class="card"><h3>Where to?</h3>${s.gates.map(([id, city, country, h, x], i) => btn('choose', `<span><b>${i + 1}. ${esc(city)}</b>${esc(country)}</span><span class="hrs">${plural(h, 'hour')}</span>`, 'pickrow', `data-id="${id}" aria-pressed="${choice === id}" ${x ? 'disabled' : ''}`)).join('')}
+  if (s.modal === 'board') return `<section class="card"><h3>Where to?</h3>${s.gates.map(([id, city, country, h, x, risk], i) => btn('choose', `<span><b>${i + 1}. ${esc(city)}</b>${esc(country)}${risk && !x ? `<u>${risk}</u>` : ''}</span><span class="hrs">${plural(h, 'hour')}</span>`, 'pickrow', `data-id="${id}" aria-pressed="${choice === id}" ${x ? 'disabled' : ''}`)).join('')}
     ${choice ? btn('fly', `Fly to ${esc(s.gates.find(g => g[0] === choice)?.[1] || '')}`, 'go wide confirm') : ''}${btn('close', 'Back to the city', 'wide')}</section>`;
   if (s.modal === 'lineup') {
     const fits = b => TRAITS.every((t, i) => s.picks[i] == null || b.t[i] === s.picks[i]), birds = [...BIRDS].sort((a, b) => fits(b) - fits(a));
@@ -65,13 +73,14 @@ function controls() {
       ${birds.map(x => btn('choose', `<span class="face" style="--bg:${x.bg}">${bird(x)}</span><span><b>${esc(x.name)}</b>${x.kind}${s.warrant === x.id ? ', on the warrant' : ''}</span>`, `pickrow ${fits(x) ? '' : 'out'}`, `data-id="${x.id}" aria-pressed="${choice === x.id}"`)).join('')}
       ${b ? btn('arrest', `${s.cornered ? 'Arrest' : 'Write the warrant for'} ${esc(b.name)}`, 'go wide confirm') : ''}${s.cornered ? '' : btn('close', 'Back to the city', 'wide')}</section>`;
   }
-  return `<section class="card"><h3>${s.atEnd ? 'Search the city' : 'Ask around'}</h3>${s.spots.map(([n, done], i) => btn('ask', `<b>${esc(n)}</b><span>${done ? 'Hear again' : '2 hours'}</span>`, done ? 'spot done' : 'spot', `data-i="${i}"`)).join('')}
+  return `<section class="card"><h3>${s.atEnd ? 'Search the city' : 'Ask around'}</h3>${s.spots.map(([n, done], i) => btn('ask', `<span class="face">${witness(castOf(n))}</span><b>${esc(castOf(n).name)}<small>${esc(n)}</small></b><span>${done ? 'Hear again' : '2 hours'}</span>`, `spot ${done ? 'done' : ''}`, `data-i="${i}"`)).join('')}
     <div class="row">${s.atEnd ? '' : btn('board', 'Fly somewhere', 'go')}${btn('lineup', 'Line-up')}</div></section>`;
 }
 
 function teamCard() {
-  return `<section class="card"><h3>The team</h3><ul>${s.folk.map(([id, n]) => `<li>${esc(n)}${id === s.lead ? ', in charge' : lead() ? ' ' + btn('makelead', 'Put in charge', 'quiet', `data-id="${id}"`) : ''}</li>`).join('')}</ul>
-    <div class="row">${lead() ? btn('sound', s.muted ? 'Turn sound on' : 'Turn sound off', 'quiet') + (s.view === 'title' ? '' : btn('home', 'Leave this case', 'quiet')) : s.own ? '' : btn('takelead', 'Take charge', 'quiet')}${btn('leave', 'Leave the team', 'quiet')}</div></section>`;
+  return `<section class="card"><h3>The team</h3><ul>${s.folk.map(([id, n]) => `<li>${esc(n)}${id === s.lead ? ', lead detective' : ''}</li>`).join('')}</ul>
+    ${lead() && s.folk.length > 1 ? `<details class="who-does" ${rolesOpen ?? s.view === 'title' ? 'open' : ''}><summary>Who does what?</summary>${rolePicker(s.folk, s.lead, s.roles)}</details>` : ''}
+    <div class="row">${lead() ? btn('sound', s.muted ? 'Turn sound on' : 'Turn sound off', 'quiet') + (s.view === 'title' ? '' : btn('home', 'Leave this case', 'quiet')) : btn('takelead', 'Take the lead', 'quiet')}${btn('leave', 'Leave the team', 'quiet')}</div></section>`;
 }
 
 function draw() {
@@ -82,23 +91,28 @@ function draw() {
     html = `<main><h2>Joining as ${esc(me.name)}…</h2><p>${Date.now() - joinedAt > 6500 ? `The game is not answering. Check that it is still open on the other screen, and that the code is ${esc(me.code)}.` : 'One moment.'}</p>${btn('leave', 'Change name or code')}</main>`;
   } else {
     const L = lead(), wait = t => `<section class="card"><p>${t}</p></section>`;
-    let top = `<b>${esc(me.name)}</b><span>${L ? 'In charge' : 'Detective'}</span>`, body = '';
+    let top = `<b>${esc(me.name)}</b><span>${L ? 'Lead detective' : 'Detective'}</span>`, body = '', under = '';
     if (s.view === 'title' || s.view === 'end') {
       const t = BIRDS.find(b => b.id === s.thief);
       if (s.view === 'end') body += `<section class="card"><h2>${s.result === 'caught' ? 'Case closed!' : 'They got away.'}</h2><p>${s.result === 'caught' ? `${esc(t.name)} is under arrest.` : `It was ${esc(t.name)}.`}</p></section>`;
-      body += L ? `<section class="card"><h3>${s.view === 'end' ? 'Next case' : 'You are in charge. How hard?'}</h3>${s.view === 'title' && s.open ? btn('resume', 'Pick up the open case', 'go wide') : ''}
-        ${Object.entries(LEVELS).map(([id, [n, d]]) => btn('level', `<span><b>${n}</b>${d}</span>`, 'pickrow', `data-id="${id}" aria-pressed="${(level || s.level) === id}"`)).join('')}${btn('start', s.view === 'end' ? 'Play again' : 'Start', s.view === 'title' && s.open ? 'wide' : 'go wide')}</section>` : wait(`${esc(leadName())} is in charge and will start the game. ${s.own ? 'Hang tight.' : 'Watch the big screen.'}`);
+      body += L ? `<section class="card"><h3>${s.view === 'end' ? 'Next case' : 'You are the lead detective. How hard?'}</h3>${s.view === 'title' && s.open ? btn('resume', 'Pick up the open case', 'go wide') : ''}
+        ${Object.entries(LEVELS).map(([id, [n, d]]) => btn('level', `<span><b>${n}</b>${d}</span>`, 'pickrow', `data-id="${id}" aria-pressed="${(level || s.level) === id}"`)).join('')}${btn('start', s.view === 'end' ? 'Play again' : 'Start', s.view === 'title' && s.open ? 'wide' : 'go wide')}</section>` : wait(`${esc(leadName())} is the lead detective and will start the game. ${s.own ? 'Hang tight.' : 'Watch the big screen.'}`);
     } else if (s.view === 'brief') body += `<section class="card"><h2>Someone has stolen ${esc(s.loot)}.</h2>${L ? btn('go', 'Start asking around', 'go wide') : `<p>Your gadget turns on as soon as you hit the streets.</p>`}</section>`;
     else if (s.view === 'flight') { top = `<b>In the air</b><span>${plural(s.left, 'hour')} left</span>`; body += wait(`Next stop, ${esc(s.city)}.`); }
     else {
-      top = `<b>${esc(s.city)} ${s.flag}</b><span>${plural(s.left, 'hour')} left</span>`;
-      body += (L ? controls() : s.modal === 'board' && !s.cornered ? `<section class="card"><h3>Departures</h3><p>${esc(leadName())} is choosing. Which one fits the clues?</p>${s.gates.map(([, city, country, h, x], i) => `<div class="pickrow" ${x ? 'style="text-decoration:line-through;opacity:.5"' : ''}><span><b>${i + 1}. ${esc(city)}</b>${esc(country)}</span><span class="hrs">${plural(h, 'hour')}</span></div>`).join('')}</section>` : s.cornered ? wait(`They are cornered! Help ${esc(leadName())} name the bird.`) : '') + (s.cornered ? '' : gadgets()) +
+      top = `<b>${esc(s.city)} ${s.flag}</b><span>${plural(s.left, 'hour')} left</span>`; under = `<p><span>Stop ${s.stop[0]} of ${s.stop[1]}</span><span>${esc(s.look[2])}</span></p>`;
+      body += (s.modal ? '' : talker()) + (L ? controls() : s.modal === 'board' && !s.cornered ? `<section class="card"><h3>Departures</h3><p>${esc(leadName())} is choosing. Which one fits the clues?</p>${s.gates.map(([, city, country, h, x], i) => `<div class="pickrow" ${x ? 'style="text-decoration:line-through;opacity:.5"' : ''}><span><b>${i + 1}. ${esc(city)}</b>${esc(country)}</span><span class="hrs">${plural(h, 'hour')}</span></div>`).join('')}</section>` : s.cornered ? wait(`They are cornered! Help ${esc(leadName())} name the bird.`) : '') + (s.cornered ? '' : gadgets()) +
         `<section class="card"><h3>Where next</h3>${list(s.next, s.atEnd ? 'Nowhere. They are in this city.' : 'No clues yet.')}<h3>About the thief</h3>${list(s.about, 'Nothing yet.')}</section>` + (L && s.modal === 'lineup' ? '' : suspects());
     }
-    html = `<header class="top ${s.pct < 25 ? 'low' : ''}"><p>${top}</p>${s.view === 'city' ? `<span class="track"><span style="width:${s.pct}%"></span></span>` : ''}${ok ? '' : '<p>Reconnecting…</p>'}</header><main>${body}${teamCard()}</main>`;
+    html = `<header class="top r${s.risk || 0}"><p>${top}</p>${under}${s.view === 'city' ? `<span class="track"><span style="width:${s.pct}%"></span></span>` : ''}${ok ? '' : '<p>Reconnecting…</p>'}</header><main>${body}${teamCard()}</main>`;
   }
+  const st = document.body.style, l = me.in && s?.view !== 'title' && s?.look;
+  for (const [k, v] of [['--tint', l?.[0]], ['--go', l?.[0]], ['--b', l?.[1]]]) v ? st.setProperty(k, v) : st.removeProperty(k);
+  document.body.dataset.risk = (l && s.risk) || 0;
   if (html === last) return;
   last = html; app.innerHTML = html;
+  const talk = s?.said ? s.city + s.said.place + s.said.open : '';
+  app.classList.toggle('fresh', !!talk && talk !== toldLast); toldLast = talk;
   const key = !me.in ? 'join' : s ? s.view + s.modal + s.city : 'wait';
   if (key !== shown) { shown = key; app.querySelector('main').classList.add('in'); }
   const bar = app.querySelector('.track span'); if (bar) { bar.style.setProperty('--from', pctWas + '%'); pctWas = s.pct; }
@@ -118,6 +132,7 @@ document.addEventListener('click', e => {
   const { act, ...d } = el.dataset;
   LOCAL[act] ? LOCAL[act](d) : tell(act, d);
 });
+document.addEventListener('click', e => { const d = e.target.closest('summary')?.parentElement; if (d?.matches('.who-does')) rolesOpen = !d.open; });
 document.addEventListener('toggle', e => { if (e.target.matches?.('.suspects')) peek = e.target.open; }, true);
 document.addEventListener('submit', async e => {
   e.preventDefault();
