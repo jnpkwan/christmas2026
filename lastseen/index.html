@@ -282,6 +282,26 @@ details.card summary::-webkit-details-marker{display:none}details.card summary::
   @keyframes rush{0%{transform:translateX(110vw);opacity:.9}100%{transform:translateX(-50vw);opacity:.9}}@keyframes ping{from{transform:scale(1);opacity:1}to{transform:scale(4.5);opacity:0}}@keyframes bob{to{transform:translateY(-5px)}}
   @keyframes cage{from{transform:translateY(-130%)}}@keyframes panic{25%{transform:translateX(-34px) rotate(-7deg)}75%{transform:translateX(34px) rotate(7deg)}50%{transform:translateY(-18px)}}@keyframes escape{0%{transform:none}15%{transform:translateY(12px) scaleY(.93)}100%{transform:translate(60vw,-90vh) rotate(22deg)}}
 }
+
+/* ---------- emergencies ---------- */
+.fuse{display:flex;align-items:center;gap:14px;height:44px}.fuse span{display:block;height:16px;border-radius:8px;background:repeating-linear-gradient(-45deg,#E0191F 0 14px,#FF7A1A 14px 28px);transition:width .1s linear}.fuse b{font-size:34px;font-weight:800;color:#C4161C;font-variant-numeric:tabular-nums;min-width:1.4em}
+dialog.event{width:min(900px,calc(100vw - 24px));box-shadow:0 0 0 8px #E0191F,0 30px 90px rgba(0,0,0,.5)}dialog.event::backdrop{background:rgba(120,0,10,.5)}#sheet>.ev{gap:18px}
+.ev{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}.ev h2{font-size:clamp(32px,4.4vw,68px);padding:0!important}.ev>p{color:var(--soft);font-size:1.1em}.ev button{touch-action:none;user-select:none;-webkit-user-select:none}
+.ev .eyes{font-weight:700;font-size:clamp(24px,3vw,46px);color:var(--ink);line-height:1.15;padding:.4em 0}
+.force{height:44px;border-radius:22px;background:var(--fill);overflow:hidden}.force span{display:block;height:100%;border-radius:22px;background:#1E7B34;transition:width .15s}
+button.mash{justify-self:center;width:min(74vw,320px);aspect-ratio:1;border-radius:50%;background:#C4161C;color:#fff;font-size:clamp(44px,12vw,72px);font-weight:900;box-shadow:0 18px 0 #7D0B10,0 30px 40px rgba(0,0,0,.3);margin-bottom:26px;transition:transform .06s,box-shadow .06s}button.mash:hover{background:#C4161C}button.mash:active{transform:translateY(15px);box-shadow:0 3px 0 #7D0B10}
+.post{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}.post button{border-radius:12px;background:#FFFDF3;color:var(--ink);text-align:left;font-size:22px;padding:22px 20px;border:7px solid;border-image:repeating-linear-gradient(135deg,#C4161C 0 12px,#fff 12px 24px,#1766C2 24px 36px,#fff 36px 48px) 7}.post small{display:block;color:#1E7B34;font-size:16px;margin-top:6px}
+.cuts{font-size:26px!important;font-weight:700}.cuts span{margin-left:8px}
+.hatbox{justify-self:center;width:190px;height:150px;border-radius:14px 14px 22px 22px;background:linear-gradient(#C5546F 0 30px,#E98BA0 30px);display:grid;place-items:center;padding-top:26px}.hatbox i{font-style:normal;font-size:76px;line-height:1}
+.wires{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}.wires button{background:var(--w);color:#fff;font-size:20px;min-height:58px}.wires button:hover{background:var(--w);filter:brightness(1.1)}
+.rules{background:#FFF6D8;border-radius:18px;padding:16px 18px;display:grid;gap:10px}.rules ul{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px 14px}.rules li{display:flex;gap:10px;align-items:center;font-size:20px}.rules i{font-style:normal;font-size:32px}.rules b{font-weight:800}
+.next{font-size:26px!important}.next b{font-size:1.5em;font-weight:800;color:var(--ink)}
+.pile{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:12px}.pile button{border-radius:10px;background:#7B2434;color:#F7D98A;font-size:36px;font-weight:800;min-height:104px;padding:0;transform:rotate(var(--r));box-shadow:0 6px 14px rgba(0,0,0,.25)}.pile button:hover{background:#7B2434}.pile .dead{opacity:.18}
+mark{background:var(--tint);color:#fff;border-radius:8px;padding:2px 8px;font-weight:700}
+#splash.strike{background:#C4161C}#splash.strike b{font-size:clamp(48px,9vw,150px);max-width:11ch}#splash.w0>div{background:#1E7B34}
+@media(min-width:1700px){.fuse b{font-size:52px}dialog.event{width:1200px}}
+@media(prefers-reduced-motion:no-preference){.fuse.hot b{animation:beat .5s infinite}#splash.strike{animation:iris 1.5s linear both}#splash.strike b{animation:slam .4s var(--spring) backwards,shake .4s .4s linear 2}.oops #sheet{animation:shake .4s linear}.hatbox{animation:shake .5s linear infinite}.eyes{animation:beat 1s infinite}}
+@media(max-width:640px){.hatbox{width:130px;height:104px;border-radius:10px 10px 16px 16px;background:linear-gradient(#C5546F 0 20px,#E98BA0 20px);padding-top:18px}.hatbox i{font-size:54px}.ev-bomb{gap:10px}.ev-bomb .wires{grid-template-columns:1fr 1fr 1fr;gap:8px}.ev-bomb .wires button{padding:8px 4px;font-size:18px;min-height:52px}.ev-bomb .rules{padding:10px 14px;gap:4px}.ev-bomb .rules ul{gap:2px 10px}.ev-bomb .rules i{font-size:26px}.ev-bomb .fuse{height:34px}}
 </style>
 </head>
 <body>
@@ -871,6 +891,94 @@ function speech(t, c) {
 }
 
 return {CAST,castOf,witness,speech}})();
+const {EVENTS,STANDOFF,makeEvent,rehome,playEvent,pieceOf,fuse,eventCard,burn}=(()=>{// THE THIEF STRIKES BACK: four emergencies that need every pair of hands, and the clock they run on.
+// An emergency is dealt out over the players: own[i] says who holds piece i. Playing on one device, a single player holds them all.
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const mix = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const deal = (n, hands) => { const h = mix(hands); return mix(Array.from({ length: n }, (_, i) => h[i % h.length])); };
+
+const EVENTS = {
+  jam: { name: 'The gate is jammed!', tell: 'Everybody hammer the button!', won: 'The gate burst open', secs: [15, 13, 11] },
+  fake: { name: 'A fake postcard!', tell: 'One of these is a lie. Read them out, then tap the fake.', won: 'You spotted the fake', secs: [40, 32, 25] },
+  bomb: { name: 'A ticking hatbox!', tell: 'Match the picture on the box to the rulebook. Cut three wires.', won: 'The hatbox stopped ticking', secs: [45, 36, 28] },
+  pass: { name: 'Passports everywhere!', tell: 'Tap them in order, starting from 1. Shout the numbers!', won: 'Every passport is back in line', secs: [35, 28, 22] },
+};
+const STANDOFF = [75, 50, 35];         // seconds to name the thief once cornered
+const WIRES = [['Red', '#D32F2F'], ['Blue', '#1766C2'], ['Green', '#23803C'], ['Orange', '#B85600'], ['Purple', '#7A3BA8']];
+const TAGS = [['⭐', 'star'], ['👑', 'crown'], ['🌙', 'moon'], ['⚓', 'anchor'], ['🍀', 'clover'], ['🔥', 'fire'], ['🐟', 'fish'], ['🎈', 'balloon']];
+const TAPS = 24, CUTS = 3;
+
+/** Set one up. level is 0, 1 or 2; postcards(n) gives n true sentences and one false one: [texts, which is false]. */
+function makeEvent(type, hands, level, postcards) {
+  const ev = { n: Date.now(), type, hands, t: EVENTS[type].secs[level] * 1000, cut: 0 };
+  if (type === 'jam') ev.taps = {};
+  if (type === 'fake') { const [cards, bad] = postcards(Math.max(4, Math.min(8, hands.length))); Object.assign(ev, { cards, bad, dead: [], own: deal(cards.length, hands) }); }
+  if (type === 'bomb') {
+    const boss = mix(hands)[0], rest = hands.filter(h => h !== boss);
+    Object.assign(ev, { boss, rules: mix(TAGS.map((_, i) => i)).map(i => [i, Math.floor(Math.random() * WIRES.length)]), own: deal(TAGS.length, rest.length ? rest : hands), tag: Math.floor(Math.random() * TAGS.length), done: 0 });
+  }
+  if (type === 'pass') { ev.next = 0; ev.own = deal(Math.max(9, Math.min(16, hands.length * 3)), hands); ev.spots = mix(ev.own.map((_, i) => i)); }
+  return ev;
+}
+/** Somebody left in the middle of it: their pieces go to somebody else. */
+function rehome(ev, gone, to) {
+  ev.hands = ev.hands.filter(h => h !== gone); if (!ev.hands.length) ev.hands = [to];
+  if (ev.own) ev.own = ev.own.map(h => (h === gone ? to : h));
+  if (ev.boss === gone) ev.boss = to;
+}
+const hammered = ev => Object.values(ev.taps).reduce((a, b) => a + b, 0) / (TAPS * ev.hands.length);
+/** One tap. Gives back 'won', 'slip' (a mistake, which burns seconds), 'ok', or '' when it means nothing. */
+function playEvent(ev, id, x) {
+  if (!ev.hands.includes(id) || !Number.isInteger(x) || x < 0) return '';
+  if (ev.type === 'jam') { ev.taps[id] = Math.max(ev.taps[id] || 0, Math.min(x, TAPS * 3)); return hammered(ev) >= 1 ? 'won' : 'ok'; }
+  if (ev.type === 'fake') {
+    if (ev.own[x] !== id || ev.dead.includes(x)) return '';
+    if (x === ev.bad) return 'won';
+    ev.dead.push(x); ev.cut += 5000; return 'slip';
+  }
+  if (ev.type === 'bomb') {
+    if (ev.boss !== id || !WIRES[x]) return '';
+    const good = ev.rules.find(r => r[0] === ev.tag)[1] === x;
+    if (good && ++ev.done >= CUTS) return 'won';
+    ev.tag = (ev.tag + 1 + Math.floor(Math.random() * (TAGS.length - 1))) % TAGS.length;
+    if (good) return 'ok';
+    ev.cut += 5000; return 'slip';
+  }
+  if (ev.own[x] !== id || x < ev.next) return '';
+  if (x === ev.next) return ++ev.next >= ev.own.length ? 'won' : 'ok';
+  ev.cut += 2000; return 'slip';
+}
+/** What one player may see. Never holds the answer. Without an id: only what belongs on the big screen. */
+function pieceOf(ev, id) {
+  const mine = i => ev.own[i] === id;
+  if (ev.type === 'jam') return { p: Math.min(100, Math.round(hammered(ev) * 100)) };
+  if (ev.type === 'fake') return { left: ev.cards.length - ev.dead.length, cards: ev.cards.map((c, i) => [i, c, ev.dead.includes(i)]).filter(c => mine(c[0])) };
+  if (ev.type === 'bomb') return { done: ev.done, tag: ev.boss === id ? ev.tag : null, rules: ev.rules.filter((_, i) => mine(i)) };
+  return { next: ev.next, of: ev.own.length, nums: ev.spots.filter(mine) };
+}
+
+const tap = (x, label, cls = '', extra = '') => `<button type="button" class="${cls}" data-act="ev" data-x="${x}" ${extra}>${label}</button>`;
+const fuse = '<div class="fuse"><span></span><b></b></div>';
+/** The emergency, drawn. big is the shared screen, where nobody taps. */
+function eventCard(type, v, big) {
+  const e = EVENTS[type], look = '<p class="eyes">Look at your phones!</p>';
+  const body = {
+    jam: () => `<div class="force"><span style="width:${v.p}%"></span></div>${big ? look : tap(0, 'PUSH!', 'mash')}`,
+    fake: () => (big ? `<p class="eyes">${v.left} postcards left. Read yours out loud!</p>` : v.cards.length ? `<div class="post">${v.cards.map(([i, c, dead]) => tap(i, `${esc(c)}${dead ? '<small>This one is true</small>' : ''}`, dead ? 'dead' : '', dead ? 'disabled' : '')).join('')}</div>` : '<p class="eyes">Listen, and help them spot the lie.</p>'),
+    bomb: () => `<p class="cuts">${'✂️'.repeat(v.done)}<span>${CUTS - v.done} to cut</span></p>${big ? look : ''}${v.tag != null ? `<div class="hatbox"><i role="img" aria-label="${TAGS[v.tag][1]}">${TAGS[v.tag][0]}</i></div><div class="wires">${WIRES.map(([n, c], i) => tap(i, n, '', `style="--w:${c}"`)).join('')}</div>` : ''}${!big && v.rules.length ? `<div class="rules"><h3>Rulebook</h3>${v.tag == null ? '<p>Somebody else has the box. Ask what is on it.</p>' : ''}<ul>${v.rules.map(([t, w]) => `<li><i role="img" aria-label="${TAGS[t][1]}">${TAGS[t][0]}</i><b style="color:${WIRES[w][1]}">${WIRES[w][0]}</b></li>`).join('')}</ul></div>` : ''}`,
+    pass: () => `<p class="next">Next: <b>${v.next + 1}</b> <span>of ${v.of}</span></p>${big ? look : `<div class="pile">${v.nums.map(i => tap(i, i + 1, i < v.next ? 'dead' : '', `style="--r:${(i * 37 % 13) - 6}deg" ${i < v.next ? 'disabled' : ''}`)).join('')}</div>`}`,
+  }[type]();
+  return `<div class="ev ev-${type}">${fuse}<h2>${e.name}</h2><p>${e.tell}</p>${body}</div>`;
+}
+/** Move every burning fuse on the page. left and t are milliseconds. */
+function burn(left, t) {
+  for (const f of document.querySelectorAll('.fuse')) {
+    f.firstChild.style.width = `${Math.max(0, Math.min(100, left / t * 100))}%`;
+    f.lastChild.textContent = Math.max(0, Math.ceil(left / 1000)); f.classList.toggle('hot', left < 8000);
+  }
+}
+
+return {EVENTS,STANDOFF,makeEvent,rehome,playEvent,pieceOf,fuse,eventCard,burn}})();
 const {landscape,scene}=(()=>{// A poster for every place, drawn with a few flat shapes. viewBox 0 0 800 500, ground line at y=420.
 const P = (d, f) => `<path d="${d}" fill="${f}"/>`;
 const R = (x, y, w, h, f, r = 0) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}"/>`;
@@ -3447,6 +3555,8 @@ const sfx = {
   arrive: play(t => { hiss(t, .5, .035, 900, 3200); tone(587, t + .12, .5, { type: 'sine', vol: .06 }); tone(880, t + .2, .7, { type: 'sine', vol: .05 }); }),
   // A voice made of little chirps: v is [pitch, wobble, sound, milliseconds per word], n is how many words.
   babble: play((t, v, n) => { for (let i = 0; i < Math.min(n, 60); i++) { const f = v[0] * (1 + (Math.random() - .5) * .35 * v[1]); tone(f, t + i * v[3] / 1000, Math.min(.16, v[3] / 1000 * .85), { type: v[2], vol: v[2] === 'sine' ? .2 : v[2] === 'triangle' ? .15 : .05, to: f * (i % 3 ? 1.12 : .8) }); } }),
+  tick: play((t, hot) => tone(hot ? 1400 : 950, t, .05, { type: 'square', vol: hot ? .09 : .05 })),
+  bang: play(t => { tone(150, t, .09, { type: 'square', vol: .13, to: 70 }); hiss(t, .05, .16, 1200); }),
   coo: play(t => { tone(330, t, .16, { type: 'sine', to: 420, vol: .16 }); tone(400, t + .18, .3, { type: 'sine', to: 300, vol: .16 }); }),
   jet: play(t => hiss(t, 2.4, .22, 300, 1800)),
   stamp: play(t => { tone(120, t, .16, { vol: .5, to: 50 }); hiss(t, .06, .2, 900); }),
@@ -3463,6 +3573,7 @@ function setMuted(v) { muted = v; if (out) out.gain.value = v ? 0 : .6; try { lo
 
 return {setMood,sfx,music,isMuted,setMuted}})();
 (()=>{
+
 
 
 
@@ -3560,6 +3671,7 @@ const fresh = () => ({ level: 'easy', off: [], solved: 0, turn: 0, k: null, me: 
 let G = fresh();
 try { G = { ...G, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* private window: play without saving */ }
 if (G.k && ![...G.k.route, G.k.at].every(id => byId[id])) G.k = null;
+if (G.k) G.k.ev = null;              // an emergency does not survive closing the page
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(G)); } catch { /* same */ } };
 
 let view = 'title', modal = null, talk = null, picks = {}, busy = false;
@@ -3591,12 +3703,19 @@ function newCase() {
   view = 'brief';
 }
 
+/** Three witnesses. Nobody turns up twice until everybody has had a turn. */
+function whoIsHere() {
+  const k = G.k;
+  if ((k.met ||= []).length > CAST.length - 3) k.met = [];
+  const spots = shuffle(CAST.filter(c => !k.met.includes(c.place))).slice(0, 3).map(c => ({ name: c.place, asked: false }));
+  k.met.push(...spots.map(s => s.name));
+  return spots;
+}
+
 /** Set up the city we just arrived in: who is here, what they saw, and where we can fly next. */
 function land() {
   const k = G.k, on = k.at === k.route[k.idx], last = k.idx === k.route.length - 1, next = byId[k.route[k.idx + 1]];
-  if ((k.met ||= []).length > CAST.length - 3) k.met = [];
-  const spots = shuffle(CAST.filter(c => !k.met.includes(c.place))).slice(0, 3).map(c => ({ name: c.place, asked: false }));   // nobody turns up twice until everybody has had a turn
-  k.met.push(...spots.map(s => s.name));
+  const spots = whoIsHere();
   if (on && last) {
     const hide = 1 + Math.floor(Math.random() * 2);
     k.hunt = hide;               // found at the second or third place you look
@@ -3635,7 +3754,7 @@ function ask(i) {
   const alive = spend(ASK), on = k.at === k.route[k.idx], last = k.idx === k.route.length - 1;
   if (!alive) return end('late');
   if (on && last) {
-    if (k.found >= k.hunt) { sfx.sting(); k.cornered = true; talk = null; save(); modal = 'lineup'; draw(); return splash(`<div class="spot-on">${shadow(true)}</div><b>Cornered!</b><span>Now name the thief</span>`, 'corner', 2100); }
+    if (k.found >= k.hunt) { sfx.sting(); k.cornered = true; talk = null; save(); modal = 'lineup'; standoff(); draw(); return splash(`<div class="spot-on">${shadow(true)}</div><b>Cornered!</b><span>Now name the thief</span>`, 'corner', 2100); }
     k.found++;
     talk = { spot: s, lines: [pick(who.near)] };
   } else if (on) {
@@ -3649,6 +3768,7 @@ function ask(i) {
   Object.assign(talk, { open: `${look(here()).hi} ${pick(who.hi)}`, bye: pick(who.bye) });
   s.lines = talk.lines;
   save(); draw(); heed();
+  if (on && !last && k.idx && !(k.struck ||= []).includes(k.idx)) strikeSoon(speech(talk, who).ms + 1200);
 }
 
 function fly(id) {
@@ -3666,6 +3786,86 @@ function fly(id) {
   view = 'flight'; draw({ from: a, to: b, h });
   setTimeout(() => { busy = false; if (alive) { view = 'city'; draw(); arrived(); } else end('late'); }, calm ? 900 : 2700);
 }
+
+/* ---------- the thief strikes back ---------- */
+const PRIZE = 3, PRICE = 5, SLIP = 6, INTRO = 1500, LEVEL = () => Object.keys(LEVELS).indexOf(G.level);
+let clock = null, strikeTimer = 0, calmUntil = 0;      // clock: what is burning now, {n, ends, t, done()}
+
+/** Once in every city after the first, right after the first witness has talked. */
+function strikeSoon(ms) { clearTimeout(strikeTimer); const at = G.k.at; strikeTimer = setTimeout(() => { strikeTimer = 0; if (G.k?.at === at) strike(); }, ms); }
+function strike() {
+  clearTimeout(strikeTimer); strikeTimer = 0;
+  const k = G.k;
+  if (view !== 'city' || busy || k.cornered || k.ev || k.result) return;
+  if (!(k.plan ||= []).length) k.plan = shuffle(Object.keys(EVENTS));
+  (k.struck ||= []).push(k.idx);
+  k.ev = makeEvent(k.plan.pop(), team().length ? team() : ['all'], LEVEL(), postcards);
+  const ev = k.ev;
+  clock = { n: ev.n, ends: Date.now() + INTRO + ev.t, t: ev.t, done: () => settle(false) };
+  modal = 'event'; talk = null; save(); draw(); sfx.alarm();
+  splash(`<b>${esc(EVENTS[ev.type].name)}</b><span>The thief strikes back!</span>`, 'strike', INTRO);
+}
+/** True capitals and one that belongs somewhere else. */
+function postcards(n) {
+  const cap = p => WORLD.find(w => w[0] === p.id)[2], can = ALL.filter(p => (G.level === 'hard' || famous(p)) && !cap(p).includes(p.country) && !p.country.includes(cap(p)));
+  const cards = shuffle(can).slice(0, n), bad = Math.floor(Math.random() * n), rest = shuffle(can.filter(p => !cards.includes(p)));
+  const liar = (G.level !== 'easy' && rest.find(p => p.region === cards[bad].region)) || rest[0];
+  return [cards.map((p, i) => `${cap(i === bad ? liar : p)} is the capital of ${p.country}.`), bad];
+}
+function hit(id, x) {
+  const ev = G.k?.ev; if (!ev) return;
+  const r = playEvent(ev, id, x);
+  if (!r) return;
+  if (r === 'won') return settle(true);
+  if (r === 'slip') { clock.ends -= ev.cut - (ev.was || 0); ev.was = ev.cut; sfx.lose(); shudder(); } else ev.type === 'jam' ? sfx.bang() : sfx.stamp();
+  save(); drawEvent(); share();
+}
+function shudder() { const m = $('#modal'); m.classList.remove('oops'); void m.offsetWidth; m.classList.add('oops'); }
+function settle(won) {
+  const k = G.k, ev = k?.ev; if (!ev) return;
+  clock = null; k.ev = null; modal = null; calmUntil = Date.now() + 700;      // stray taps from the hammering must not question anybody
+  // Losing hurts, but it never ends the case on its own.
+  k.left = won ? Math.min(k.total, k.left + PRIZE) : Math.min(k.left, Math.max(2, k.left - PRICE));
+  save(); draw(); won ? sfx.win() : sfx.lose();
+  splash(won ? `<b>${esc(EVENTS[ev.type].won)}!</b><span>${plural(PRIZE, 'hour')} won back</span>` : `<b>Too slow!</b><span>${plural(PRICE, 'hour')} lost</span>`, `warn ${won ? 'w0' : 'w2'}`, 2300);
+  setTimeout(() => { if (view === 'city' && G.k === k && !k.ev) heed(); }, 2400);
+}
+/** What this screen shows: everything when it is the only one, my own part when I play on it, or just the drama on a projector. */
+const eventView = () => { const ev = G.k.ev, shared = !G.me && team().length; return eventCard(ev.type, pieceOf(ev, shared ? null : G.me ? 'me' : 'all'), shared); };
+function drawEvent() {
+  const ev = G.k.ev, bar = $('#modal .force span');
+  if (ev.type === 'jam' && bar) bar.style.width = `${pieceOf(ev).p}%`;      // leave the button alone while it is being hammered
+  else { $('#sheet').innerHTML = eventView(); fit(); }
+  tickTock();
+}
+
+/** Cornered: name the bird before the time is up, or it slips away. */
+function standoff() {
+  const t = STANDOFF[LEVEL()] * 1000; G.k.votes = {};
+  clearTimeout(strikeTimer); strikeTimer = 0;
+  clock = { n: Date.now(), ends: Date.now() + 2100 + t, t, done: () => {
+    const k = G.k; clock = null;
+    if (!spend(SLIP)) return end('late');
+    Object.assign(k, { cornered: false, spots: whoIsHere(), found: 0, hunt: 1 });
+    modal = null; talk = null; save(); draw();
+    warn('They slipped out the back!', `${plural(SLIP, 'hour')} lost. They are still in the city, so search again.`, 2);
+  } };
+}
+function vote(id, who) {
+  if (!G.k?.cornered || !BIRDS.some(b => b.id === who) || !team().includes(id)) return;
+  G.k.votes = { ...G.k.votes, [id]: who }; sfx.stamp(); save(); draw();
+}
+const votesFor = who => Object.entries(G.k.votes || {}).filter(([id, b]) => b === who && team().includes(id)).map(([id]) => nameOf(id));
+
+let lastSecond = 0;
+function tickTock() {
+  if (!clock) return;
+  const left = clock.ends - Date.now(), s = Math.ceil(left / 1000);
+  burn(Math.min(left, clock.t), clock.t);
+  if (s !== lastSecond && left < clock.t && left > 0) { lastSecond = s; if (G.k.ev || s <= 10) sfx.tick(s <= 8); }
+  if (left <= 0) { const c = clock; clock = null; c.done(); }
+}
+setInterval(tickTock, 100);
 
 /** Too far to get there in time? Ask for a second tap. */
 const risky = h => (h >= G.k.left ? 2 : G.k.left - h < 9 ? 1 : 0), RISK = ['', 'Cuts it close', 'You would run out of time'];
@@ -3688,9 +3888,10 @@ function arrived() {
 const stampOf = p => `<div class="visa" style="--a:${look(p).a}"><i>${flag(p.id)}</i><b>${esc(p.country)}</b><small>${esc(p.city)}</small></div>`;
 
 /** How close we are to losing: 0 fine, 1 getting late, 2 last chance. */
-const danger = () => { const k = G.k; if (!k || k.result || !['city', 'flight'].includes(view)) return 0; const f = k.left / k.total; return f < .13 || k.left <= 8 ? 2 : f < .3 ? 1 : 0; };
+const danger = () => { const k = G.k; if (!k || k.result || !['city', 'flight'].includes(view)) return 0; if (k.ev || k.cornered) return 2; const f = k.left / k.total; return f < .13 || k.left <= 8 ? 2 : f < .3 ? 1 : 0; };
 /** Say so, once, each time it gets worse. */
 function heed() {
+  if (G.k.ev || G.k.cornered) return;
   const k = G.k, d = danger();
   if (d > (k.warned || 0)) d === 2 ? warn('Last chance!', `Only ${plural(k.left, 'hour')} left. The thief is about to vanish.`, 2) : warn('The trail is going cold', `${plural(k.left, 'hour')} left. Choose your next move with care.`, 1);
   k.warned = d; save();
@@ -3719,7 +3920,7 @@ function arrest(id) {
 }
 
 function end(result) {
-  G.k.result = result; modal = null; talk = null; view = 'end';
+  clock = null; G.k.result = result; modal = null; talk = null; view = 'end';
   if (result === 'caught') { G.solved++; sfx.win(); } else sfx.lose();
   save(); draw();
 }
@@ -3829,6 +4030,7 @@ const SCREENS = {
 };
 
 const MODALS = {
+  event: eventView,
   board: () => {
     const k = G.k, from = here(), list = spread(k.board.map(id => byId[id]));
     const lines = trail() + list.map((d, i) => `<path class="maybe" data-id="${d.p.id}" d="${pathOf(arc(from, d.p, 60))}"/>`).join('');
@@ -3842,11 +4044,11 @@ const MODALS = {
   lineup: () => {
     const k = G.k, about = k.notes.filter(n => n.kind === 'bird');
     const fits = b => TRAITS.every((t, i) => picks[i] == null || b.t[i] === picks[i]);
-    return `<div class="lineup ${team().length ? 'remote' : ''}"><h2>${k.cornered ? 'You have them cornered. Who is it?' : 'The Flyaways'}</h2>
+    return `<div class="lineup ${team().length && !G.me ? 'remote' : ''}">${k.cornered ? fuse : ''}<h2>${k.cornered ? 'You have them cornered. Who is it?' : 'The Flyaways'}</h2>
       <p>${k.cornered ? 'Name the right bird, or they walk free.' : 'Tap what the witnesses noticed. Then put a name on the warrant. You can change it until you find them.'}</p>
       ${about.length ? `<ul class="recap">${about.map(n => `<li>${esc(n.text)}</li>`).join('')}</ul>` : ''}
       <div class="traits">${TRAITS.map((t, i) => `<div role="group" aria-label="${esc(t.label)}"><b>${esc(t.label)}</b>${t.values.map((v, j) => btn('trait', v, 'chip', `data-t="${i}" data-v="${j}" aria-pressed="${picks[i] === j}"`)).join('')}</div>`).join('')}</div>
-      <div class="cards">${BIRDS.map(b => `<article class="${fits(b) ? '' : 'out'}" style="--bg:${b.bg}"><div class="mug">${bird(b)}</div><h3>${esc(b.name)}</h3><p>${b.kind}. Wears ${TRAITS[0].values[b.t[0]]}, carries ${TRAITS[1].values[b.t[1]]}. Always eating ${TRAITS[2].values[b.t[2]]}, can't stop ${TRAITS[3].values[b.t[3]]}.</p>${btn('arrest', k.cornered ? 'Arrest' : k.warrant === b.id ? 'On the warrant' : 'Write warrant', k.warrant === b.id ? 'go' : '', `data-id="${b.id}" aria-label="${k.cornered ? 'Arrest' : 'Write warrant for'} ${esc(b.name)}"`)}</article>`).join('')}</div></div>`;
+      <div class="cards">${BIRDS.map(b => `<article class="${fits(b) ? '' : 'out'}" style="--bg:${b.bg}"><div class="mug">${bird(b)}</div><h3>${esc(b.name)}</h3><p>${k.cornered && votesFor(b.id).length ? `<mark>${esc(votesFor(b.id).join(', '))}</mark> ` : ''}${b.kind}. Wears ${TRAITS[0].values[b.t[0]]}, carries ${TRAITS[1].values[b.t[1]]}. Always eating ${TRAITS[2].values[b.t[2]]}, can't stop ${TRAITS[3].values[b.t[3]]}.</p>${btn('arrest', k.cornered ? (G.me && G.lead !== 'me' ? 'Point' : 'Arrest') : k.warrant === b.id ? 'On the warrant' : 'Write warrant', k.warrant === b.id ? 'go' : '', `data-id="${b.id}" aria-label="${k.cornered ? 'Arrest' : 'Write warrant for'} ${esc(b.name)}"`)}</article>`).join('')}</div></div>`;
   },
   places: () => {
     const groups = {};
@@ -3860,7 +4062,8 @@ const MODALS = {
     <li><b>Ask around.</b> Each city has three witnesses. They tell you where the thief went next. Each one costs ${ASK} hours.</li>
     <li><b>Fly.</b> Pick the city that fits the clues. Long flights cost more hours. If nobody there has seen the thief, you took a wrong turn, so fly back.</li>
     <li><b>Work out who it is.</b> Witnesses also notice what the thief wears, carries, eats and does. Three details are enough to name one bird.</li>
-    <li><b>Catch them.</b> In the last city, keep searching until you corner the thief, then name the right bird.</li></ol>
+    <li><b>Catch them.</b> In the last city, keep searching until you corner the thief, then name the right bird before the clock runs out.</li>
+    <li><b>Watch out.</b> The thief strikes back along the way. Beat the emergency together to win ${PRIZE} hours, or lose ${PRICE}.</li></ol>
     <p><b>Just this device:</b> play alone, or gather round one screen. <b>Each on our own phone:</b> you start and lead, and the others scan your code. <b>Big screen and phones:</b> the projector shows the game, everybody scans, and the first to join leads. With phones, everyone gets gadgets with secret clues.</p><p>Keys 1, 2 and 3 pick a witness, F flies, L opens the line-up, M mutes.</p></div>`,
 };
 const continent = p => /Asia/.test(p.region) ? 'Asia' : /Europe/.test(p.region) ? 'Europe' : /Africa/.test(p.region) ? 'Africa' : /America|Caribbean/.test(p.region) ? 'Americas' : 'Oceania';
@@ -3881,6 +4084,8 @@ function openRoom() {
     folk = {};
     for (const [id, p] of Object.entries(room || {})) if (id !== 'h' && p && typeof p.name === 'string' && p.name.trim()) folk[id] = { name: p.name.trim().slice(0, 16), n: +p.n || 0, cmd: p.cmd };
     G.order = [...G.order.filter(id => folk[id]), ...Object.keys(folk).filter(id => !G.order.includes(id)).sort()];
+    const ev = G.k?.ev;
+    if (ev) for (const id of ev.hands.filter(x => !team().includes(x))) { rehome(ev, id, team()[0] || 'all'); if (modal === 'event') drawEvent(); }
     if (!folk[G.lead] && !(G.me && G.lead === 'me')) G.lead = G.me ? 'me' : G.order[0] || '';
     const todo = [];
     for (const id of G.order) {
@@ -3928,7 +4133,7 @@ function teamPanel(full) {
   return `<h2>${full ? 'The detectives' : 'Scan to join'}</h2><div class="join">${qr(joinUrl())}<ol><li>Point your phone camera at the code.</li><li>Type your name.</li><li>${full ? 'You are in.' : 'The first to join leads, until you pick someone else.'}</li></ol></div>
     <p class="hand">No camera? Open ${esc(joinUrl().replace(/^https?:\/\//, '').replace(/\?.*/, ''))} and type <b>${G.room}</b></p>
     <ul class="folk">${t.map(id => `<li><b>${esc(nameOf(id))}</b>${id === G.lead ? '<span>leads</span>' : ''}${full && id !== 'me' ? btn('kick', 'Remove', 'quiet', `data-id="${id}"`) : ''}</li>`).join('') || '<li>Waiting for the first player…</li>'}</ul>
-    ${rolesCard()}${!full && t.length ? `<p class="ready"><b>${esc(nameOf(G.lead))}</b>, start the game from your phone when everyone is in.</p>` : ''}
+    ${full ? rolesCard() : t.length ? `<p class="ready"><b>${esc(nameOf(G.lead))}</b>, pick who does what on your phone, then start the game when everyone is in.</p>` : ''}
     <div class="row">${btn('nophones', full ? 'Carry on without phones' : 'Back')}</div>`;
 }
 
@@ -3946,7 +4151,7 @@ function makeQuiz() {
 const BONUS = 4;
 function gadget(id, what, d) {
   const k = G.k, g = k.gad;
-  if (!gadgetsOf(id).includes(what) || view !== 'city' || k.cornered) return;
+  if (!gadgetsOf(id).includes(what) || view !== 'city' || k.cornered || k.ev) return;
   if (what === 'nav' && !g.nav && !atEnd()) {
     const good = [k.route[k.idx], k.route[k.idx + 1]], bad = pick(k.board.filter(x => !good.includes(x)));
     if (!bad) return;
@@ -3979,10 +4184,12 @@ function tipAboutBird() {
 
 /** A tap that came in from a phone. Only the lead runs the game; everyone may use their own gadgets. */
 function obey(id, { act, d = {} }) {
+  if (act === 'ev') return d.n === G.k?.ev?.n && hit(id, +d.x);
+  if (act === 'vote') return vote(id, d.id);
   if (GADGETS[act]) return G.k && gadget(id, act, d);
   if (act === 'takelead') return setRole('lead', id);
   if (id !== G.lead || busy) return;
-  const inCity = view === 'city' && G.k && !G.k.cornered;
+  const inCity = view === 'city' && G.k && !G.k.cornered && !G.k.ev;
   if (act === 'start' && (view === 'title' || view === 'end')) {
     if (LEVELS[d.level]) { G.level = d.level; const r = $(`input[name=level][value=${d.level}]`); if (r) r.checked = true; }
     modal = null; return ACT.start();
@@ -4027,7 +4234,10 @@ function snapshot() {
     spots: k.spots.map(x => [x.name, x.asked]), warrant: k.warrant, picks, result: k.result, thief: k.result ? k.thief : '',
     gates: k.board.map(id => [id, byId[id].city, byId[id].city === byId[id].country ? '' : byId[id].country, hoursTo(p, byId[id]), k.crossed.includes(id), RISK[risky(hoursTo(p, byId[id]))]]),
     next: k.notes.filter(n => n.kind === 'place' && n.leg === k.idx).map(n => n.text), about: k.notes.filter(n => n.kind === 'bird').map(n => n.text) });
-  if (view === 'city') for (const id of t) if (id !== 'me') s.who[id] = holding(id);
+  if (clock && (k.ev || k.cornered)) s.clock = { n: clock.n, t: clock.t, wait: k.ev ? INTRO : 2100, cut: k.ev?.cut || 0 };
+  if (k.ev) s.ev = { n: k.ev.n, type: k.ev.type, who: Object.fromEntries(t.filter(id => id !== 'me').map(id => [id, pieceOf(k.ev, id)])) };
+  if (k.cornered) s.votes = Object.fromEntries(BIRDS.map(b => [b.id, votesFor(b.id)]).filter(v => v[1].length));
+  if (view === 'city' && !k.ev) for (const id of t) if (id !== 'me') s.who[id] = holding(id);
   return s;
 }
 function share() {
@@ -4066,12 +4276,12 @@ function draw(data) {
   if (modal) {
     const y = dlg.open ? $('#sheet').scrollTop : 0;
     dlg.className = modal;
-    const locked = G.k?.cornered && modal === 'lineup';
+    const locked = modal === 'event' || (G.k?.cornered && modal === 'lineup');
     dlg.innerHTML = `<div id="sheet">${MODALS[modal]()}</div>${locked ? '' : btn('close', 'Close', 'x')}`;
     if (!dlg.open) dlg.showModal();
     $('#sheet').scrollTop = y;
   } else if (dlg.open) dlg.close();
-  fit(); countHours();
+  fit(); countHours(); tickTock();
 }
 
 /** On a big screen nobody scrolls, so shrink whatever is too tall until it fits. */
@@ -4122,13 +4332,14 @@ const LEADS = new Set(['ask', 'board', 'fly', 'arrest', 'go', 'start', 'resume']
 const MIN_PLACES = 8;
 const ACT = {
   start() { readSetup(); if (pool().length < MIN_PLACES) return note(`Turn on at least ${MIN_PLACES} countries first.`); newCase(); save(); draw(); },
-  resume() { readSetup(); view = 'city'; if (G.k.cornered) modal = 'lineup'; draw(); },
+  resume() { readSetup(); view = 'city'; if (G.k.cornered) { modal = 'lineup'; standoff(); } draw(); },
   go() { view = 'city'; picks = {}; draw(); arrived(); },
   home() { view = 'title'; draw(); },
-  quit() { view = 'title'; modal = null; draw(); },
+  quit() { clock = null; clearTimeout(strikeTimer); strikeTimer = 0; if (G.k) G.k.ev = null; view = 'title'; modal = null; save(); draw(); },
+  ev(d) { const id = G.me ? 'me' : 'all', ev = G.k.ev; if (ev) hit(id, ev.type === 'jam' ? (ev.taps[id] || 0) + 1 : +d.x); },
   sound() { setMuted(!isMuted()); draw(); },
   ask(d) { const s = G.k.spots[d.i]; if (s.asked) { if (s.lines) { talk = { spot: s, lines: s.lines, open: pick(castOf(s.name).again), bye: '' }; lastSaid = ''; draw(); } } else ask(+d.i); },
-  board() { sure = ''; modal = 'board'; draw(); }, passport() { modal = 'passport'; draw(); }, lineup() { modal = 'lineup'; draw(); },
+  board() { if (strikeTimer) return strike(); sure = ''; modal = 'board'; draw(); }, passport() { modal = 'passport'; draw(); }, lineup() { modal = 'lineup'; draw(); },
   places() { readSetup(); modal = 'places'; draw(); }, help() { readSetup(); modal = 'help'; draw(); },
   close() { modal = null; draw(); }, team() { modal = 'team'; draw(); },
   phones() { readSetup(); if (!canPair) return note('Phones only work once the game is on your website. Play on this screen for now.'); way = 'phones'; G.room ||= newCode(); save(); openRoom(); draw(); },
@@ -4151,13 +4362,15 @@ function note(t) { const n = $('#note'); n.textContent = t; try { n.hidePopover(
 document.addEventListener('click', e => {
   music.wake();
   const el = e.target.closest('[data-act]');
-  if (!el || busy) return;
+  if (!el || busy || Date.now() < calmUntil || (el.dataset.act === 'ev' && e.detail)) return;      // emergencies answer to the finger going down, see below
+  if (G.me && G.lead !== 'me' && el.dataset.act === 'arrest' && G.k.cornered) return vote('me', el.dataset.id);
   if (G.me && G.lead !== 'me' && LEADS.has(el.dataset.act) && !(el.dataset.act === 'ask' && G.k.spots[el.dataset.i].asked)) return note(`${nameOf(G.lead)} is leading. You can take over under ${view === 'title' ? 'Who does what' : 'Team'}.`);
   const key = `[data-act="${el.dataset.act}"]` + ['id', 'i', 't', 'v', 'g'].filter(a => el.dataset[a] != null).map(a => `[data-${a}="${el.dataset[a]}"]`).join('');
   ACT[el.dataset.act](el.dataset);
   const again = (modal ? $('#modal') : $('#app')).querySelector(key);
   if (again && again.focus) again.focus({ preventScroll: true });
 });
+document.addEventListener('pointerdown', e => { const el = e.target.closest('[data-act=ev]'); if (el && !el.disabled) { music.wake(); ACT.ev(el.dataset); } });
 document.addEventListener('submit', e => {
   e.preventDefault();
   const name = $('#myname').value.trim();
@@ -4179,8 +4392,8 @@ document.addEventListener('keydown', e => {
   if (key === 'f') ACT.board();
   if (key === 'l') ACT.lineup();
 });
-$('#modal').addEventListener('cancel', e => { e.preventDefault(); if (!(G.k?.cornered && modal === 'lineup')) ACT.close(); });
-$('#modal').addEventListener('click', e => { if (e.target.id === 'modal' && !(G.k?.cornered && modal === 'lineup')) ACT.close(); });
+$('#modal').addEventListener('cancel', e => { e.preventDefault(); if (modal !== 'event' && !(G.k?.cornered && modal === 'lineup')) ACT.close(); });
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal' && modal !== 'event' && !(G.k?.cornered && modal === 'lineup')) ACT.close(); });
 
 setInterval(() => { if (view !== 'title' || modal || calm) return; const box = $('.title .flapbox'); if (!box) return; $('#app').classList.remove('in'); box.outerHTML = flap(pick(ALL.filter(famous)).city, 'big'); $('.title .flap').classList.add('go'); }, 4200);
 if (G.room && canPair) openRoom(); else { G.room = ''; G.order = []; G.lead = ''; way = ''; }

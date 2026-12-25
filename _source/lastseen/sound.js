@@ -62,6 +62,8 @@ export const sfx = {
   arrive: play(t => { hiss(t, .5, .035, 900, 3200); tone(587, t + .12, .5, { type: 'sine', vol: .06 }); tone(880, t + .2, .7, { type: 'sine', vol: .05 }); }),
   // A voice made of little chirps: v is [pitch, wobble, sound, milliseconds per word], n is how many words.
   babble: play((t, v, n) => { for (let i = 0; i < Math.min(n, 60); i++) { const f = v[0] * (1 + (Math.random() - .5) * .35 * v[1]); tone(f, t + i * v[3] / 1000, Math.min(.16, v[3] / 1000 * .85), { type: v[2], vol: v[2] === 'sine' ? .2 : v[2] === 'triangle' ? .15 : .05, to: f * (i % 3 ? 1.12 : .8) }); } }),
+  tick: play((t, hot) => tone(hot ? 1400 : 950, t, .05, { type: 'square', vol: hot ? .09 : .05 })),
+  bang: play(t => { tone(150, t, .09, { type: 'square', vol: .13, to: 70 }); hiss(t, .05, .16, 1200); }),
   coo: play(t => { tone(330, t, .16, { type: 'sine', to: 420, vol: .16 }); tone(400, t + .18, .3, { type: 'sine', to: 300, vol: .16 }); }),
   jet: play(t => hiss(t, 2.4, .22, 300, 1800)),
   stamp: play(t => { tone(120, t, .16, { vol: .5, to: 50 }); hiss(t, .06, .2, 900); }),

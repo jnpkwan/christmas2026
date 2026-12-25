@@ -21,5 +21,5 @@ const page = (file, shell, style, js) => {
   fs.writeFileSync(new URL(file, out), html);
   console.log(`lastseen/${file} ${(html.length / 1024).toFixed(0)} KB`);
 };
-page('index.html', 'page.html', css, bundle(['places.js', 'world.js', 'birds.js', 'cast.js', 'scenes.js', 'worlds.js', 'map.js', 'gadgets.js', 'net.js', 'qr.js', 'sound.js'], 'game.js'));
-page('phone.html', 'phone-page.html', css + read('phone.css'), bundle(['birds.js', 'cast.js', 'gadgets.js', 'net.js'], 'phone.js'));
+page('index.html', 'page.html', css, bundle(['places.js', 'world.js', 'birds.js', 'cast.js', 'chaos.js', 'scenes.js', 'worlds.js', 'map.js', 'gadgets.js', 'net.js', 'qr.js', 'sound.js'], 'game.js'));
+page('phone.html', 'phone-page.html', css + read('phone.css'), bundle(['birds.js', 'cast.js', 'chaos.js', 'gadgets.js', 'net.js'], 'phone.js'));
