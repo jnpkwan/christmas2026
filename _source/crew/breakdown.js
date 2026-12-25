@@ -1,6 +1,6 @@
 // Where a player's points came from, round by round. Read only: the points are the ones already given out, so this always
 // adds up to the score on screen. The answers are only used to say why.
-import { esc, fmt, gamesOf, elvesOf, ranking, voteGroups, votedFor } from './common.js';
+import { esc, fmt, gamesOf, ranking, voteGroups, votedFor } from './common.js';
 import { av } from './faces.js';
 
 const OVER = ['reveal', 'done'];
@@ -34,13 +34,7 @@ function why(pid, s, pts, d) {
     return `Giboto si ${pick}${top.length && !top.some((g) => g.items.some((i) => i.pid === pid)) ? `${/\.$/.test(pick) ? '' : '.'} Mas daghan ang nipili ${top.length > 2 ? 'sa uban' : `ni ${top.map((g) => g.name).join(' o ')}`}` : ''}`;
   }
   if (s.type === 'spy') {
-    const spy = m.spy, elves = elvesOf(m);
-    if (elves.length === 2) {
-      const both = elves.map(name).join(' ug ');
-      if (elves.includes(pid)) return pts ? 'Impostor, ug nakalusot!' : Object.entries(A).some(([p, v]) => p !== v.c) ? 'Impostor, pero nadakpan' : 'Impostor, pero walay niboto';
-      if (!mine) return 'Wala moboto';
-      return pts ? `Nadakpan ang impostor nga si ${name(mine.c)}` : `Giboto si ${name(mine.c)}. Ang mga impostor: ${both}`;
-    }
+    const spy = m.spy;
     if (spy === pid) return pts ? 'Siya ang impostor, ug nakalusot!' : Object.entries(A).some(([p, v]) => p !== v.c) ? 'Siya ang impostor, pero nadakpan' : 'Siya ang impostor, pero walay niboto';
     if (!mine) return 'Wala moboto';
     return pts ? `Nadakpan ang impostor nga si ${name(spy)}` : `Giboto si ${name(mine.c)}. Ang impostor kay si ${name(spy)}`;

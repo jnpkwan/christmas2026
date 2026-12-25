@@ -9,7 +9,7 @@ import { santa, flyingHat } from './santa.js';
 import { sfx } from './sound.js';
 import { linesOf, drawingSVG } from './draw.js';
 import { makePanel } from './breakdown.js';
-import { G, NAMES, SUSPENSE, holdLeft, esc, bi, duo, buildSteps, gamesOf, elvesOf, drewIn, introLine, ranking, openTie, NTH, themeOf, fmt, voteGroups, votedFor, keepAwake, watchConnection } from './common.js';
+import { G, NAMES, SUSPENSE, holdLeft, esc, bi, duo, buildSteps, gamesOf, elvesOf, drewIn, ranking, openTie, NTH, themeOf, fmt, voteGroups, votedFor, keepAwake, watchConnection } from './common.js';
 import { av, tag, watchFaces, hasFace, dropFace } from './faces.js';
 
 const $ = (id) => document.getElementById(id);
@@ -56,7 +56,6 @@ function open(i, fresh) {
     wipe(k); wipe('tie'); // new points: old tiebreakers don't count any more
   }
   let m = null;
-  if (s.key === 'i-spy') base.elves = howMany();
   if (s.type === 'tap') Object.assign(base, { phase: 'ready' });
   if (s.type === 'mlt') Object.assign(base, { phase: 'open', limit: G.mostLikely.seconds * 1000 });
   if (s.type === 'spy') { m = pickSpy(k); Object.assign(base, { phase: 'draw', limit: G.spy.drawSeconds * 1000 }); }
@@ -80,23 +79,7 @@ function pickSpy(k) {
   // The pairs marked mustPlay come up in one of the first four rounds; which one is chance.
   const must = wl.filter((i) => (G.spy.mustPlay || []).includes(G.spy.words[i][0])), now = must.length && Math.random() * Math.max(1, 4 - past.length) < 1;
   const spy = pickOne(left.length ? left : all) || null, m = { spy, pair: pickOne(now ? must : wl.length ? wl : ws), flip: Math.random() < .5 ? 1 : 0 };
-  if (howMany() === 2) { const rest = left.filter((pid) => pid !== spy); m.spy2 = pickOne(rest.length ? rest : all.filter((pid) => pid !== spy)); }
   return m;
-}
-// One elf or two: the host picks before a round. Two needs enough people left over to vote.
-const canTwo = () => joined().length >= G.spy.twoElvesFrom;
-const howMany = () => (meta.elves && meta.elves.n === 2 && canTwo() ? 2 : 1);
-function setElves(n) {
-  if (!ready() || !st || (n === 2 && !canTwo())) return;
-  net.set('meta/elves', { n }); if (cur().key === 'i-spy') net.update('state', { elves: n });
-}
-const elfPicker = (label) => `<div class="elves">${label ? `<span>${label}</span>` : ''}<div class="levels"><button type="button" data-elves="1">1 impostor</button><button type="button" data-elves="2">2 impostors</button></div><small></small></div>`;
-function drawElves() {
-  const box = document.querySelector('.elves'); if (!box) return;
-  const n = howMany(), ok = canTwo(), note = ok ? '' : `Kinahanglan og ${G.spy.twoElvesFrom} ka players para sa 2 ka impostor`;
-  box.querySelectorAll('[data-elves]').forEach((b) => { const on = +b.dataset.elves === n; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.disabled = b.dataset.elves === '2' && !ok; });
-  const small = box.querySelector('small'), lede = document.querySelector('.intro .lede'); if (small.textContent !== note) small.textContent = note;
-  if (lede) { const t = bi(introLine(cur(), { elves: n })); if (lede._h !== t) { lede._h = t; lede.innerHTML = t; } }
 }
 const words = () => { const w = G.spy.words[st.pair] || ['?', '?']; return st.flip ? { all: w[1], spy: w[0] } : { all: w[0], spy: w[1] }; };
 const newRun = () => 'r' + Date.now().toString(36);
@@ -195,8 +178,7 @@ function showAnswers(score) {
   score(); net.update(`meta/${k}`, { end }); return net.update('state', { phase: 'reveal', end });
 }
 function tally(a) { const t = {}; Object.entries(a || {}).forEach(([pid, v]) => { if (v && v.c && v.c !== pid) t[v.c] = (t[v.c] || 0) + 1; }); return t; }
-// Caught = the elf has more votes than anyone else, or is in the top two when there are two elves.
-// A tie for the last of those places lets the elf slip away.
+// Caught = the impostor has more votes than anyone else. A tie lets them slip away.
 function spyCaught(t, elf) { const mine = t[elf] || 0; return mine > 0 && Object.values(t).filter((v) => v >= mine).length <= elvesOf(st).length; }
 
 function reveal() { return showAnswers(cur().type === 'mlt' ? scoreVotes : scoreSpy); }
@@ -307,7 +289,7 @@ function render() {
   followDrawing(st && s.type === 'spy' ? `${s.key}` : '');
   const key = st ? `${st.run}|${st.step}|${st.phase}|${st.at || 0}|${st.cut ? 1 : ''}|${s.type === 'tap' && st.phase === 'ready' ? racers().length : ''}` : 'none';
   if (key !== builtKey) { builtKey = key; build(s); }
-  live(s); drawElves();
+  live(s);
   $('where').textContent = where(s);
   const j = $('jump'); if (st && document.activeElement !== j) j.value = String(st.step);
 }
@@ -350,7 +332,7 @@ function build(s) {
       <div class="menu-row"><button type="button" data-go="board">Leaderboard</button><button type="button" data-go="final">Crown the winner</button></div></div>`;
     drawMenu();
   } else if (s.type === 'intro') {
-    el.innerHTML = `<div class="intro${s.key === 'i-spy' ? ' pick' : ''}"><div class="big-emoji">${s.emoji}</div><h1>${esc(s.title)}</h1><p class="lede">${bi(introLine(s, st))}</p>${s.key === 'i-spy' ? elfPicker() : ''}</div>`;
+    el.innerHTML = `<div class="intro"><div class="big-emoji">${s.emoji}</div><h1>${esc(s.title)}</h1><p class="lede">${bi(s.line)}</p></div>`;
     letters(el.querySelector('h1')); if (moved) { fx.shower(s.emoji); sfx.play('start'); }
   } else if (s.type === 'tap' && ph === 'ready') {
     // One centered poster: the Santas to look for, the rule, the levels.
@@ -377,24 +359,21 @@ function build(s) {
       else suspense(hold, () => { const b = $('piles'), n = b.children.length; b.classList.replace('hold', 'rel'); later(Math.min(n - 1, 8) * 110 + 250, () => { sfx.play('hit'); boom('.pile.top .ph', 60, 1.8); }); later(2600, () => b.classList.remove('rel')); });
     } else countIn();
   } else if (s.type === 'spy') {
-    const two = elvesOf(st).length === 2;
     const head = `<p class="eyebrow"><b>${NAMES.spy}</b> Round ${s.n} of ${s.of}</p>`;
     if (ph === 'draw') {
       el.innerHTML = `<div class="q live"><p class="eyebrow"><b>${NAMES.spy}</b> Round ${s.n} of ${s.of} <span class="tally"><b id="inCount">0</b> na ang nahuman</span></p><h1 class="prompt">${duo('I-drawing ang word sa imong phone!', 'I-drawing ang word sa phone mo!')}</h1>
-        <p class="lede">${bi(two ? { t: 'Dalawa sa inyo ang iba ang word. Bawal sumilip! 🤫', b: 'Duha sa inyo ang lahi og word. Ayaw’g lili!' } : { t: 'Isa sa inyo ang iba ang word. Bawal sumilip! 🤫', b: 'Usa sa inyo ang lahi og word. Ayaw’g lili!' })}</p><div class="arena" id="arena"></div></div>`;
+        <p class="lede">${bi({ t: 'Isa sa inyo ang iba ang word. Bawal sumilip! 🤫', b: 'Usa sa inyo ang lahi og word. Ayaw’g lili!' })}</p><div class="arena" id="arena"></div></div>`;
       countIn();
     } else if (ph === 'vote') {
-      el.innerHTML = `<div class="q live"><p class="eyebrow"><b>${NAMES.spy}</b> Round ${s.n} of ${s.of} <span class="tally"><b id="inCount">0</b> na ang niboto</span></p><h2 class="prompt sm spyq">${two ? 'Kinsa ang mga impostor?' : 'Kinsa ang impostor?'} <small${two ? ' class="below"' : ''}>${two ? 'Duha sila. ' : ''}I-click ang drawing para modako</small></h2><div class="gallery" id="gallery"></div></div>`;
+      el.innerHTML = `<div class="q live"><p class="eyebrow"><b>${NAMES.spy}</b> Round ${s.n} of ${s.of} <span class="tally"><b id="inCount">0</b> na ang niboto</span></p><h2 class="prompt sm spyq">Kinsa ang impostor? <small>I-click ang drawing para modako</small></h2><div class="gallery" id="gallery"></div></div>`;
       gallery();
       flyFrom([...document.querySelectorAll('.gallery figure')], (e) => came[e.dataset.p]);
     } else {
       const elves = elvesOf(st), sp = players[st.spy], w = words(), t = tally(good(s.key)), caught = elves.length > 0 && elves.every((e) => spyCaught(t, e));
       const rows = Object.entries(t).filter(([pid]) => players[pid]).sort((a, b) => b[1] - a[1]).slice(0, 4)
         .map(([pid, v]) => ({ label: `${av(players[pid])} ${esc(players[pid].name)}${elves.includes(pid) ? ' 🧝' : ''}`, v, valText: `${v} boto`, color: elves.includes(pid) ? 'var(--barfill)' : 'var(--dim)' }));
-      const again = s.n < s.of ? elfPicker('Next round') : '', bars = `<div class="bars" id="bars">${rows.length ? barsHTML(rows, rows[0].v) : ''}</div>${again}`;
-      el.innerHTML = two ? `<div class="unmask two"><div class="pair">${elves.map((e) => `<figure><div class="card big draws">${drawingSVG(linesOf((draws[s.key] || {})[e]))}</div><figcaption>${players[e] ? av(players[e]) : ''} ${esc((players[e] || {}).name || 'Nihawa na')}</figcaption><p class="stamp">${spyCaught(t, e) ? 'Dakop ka!' : 'Nakalusot!'}</p></figure>`).join('')}</div>
-        <div>${head}<h1>Sila ang mga impostor!</h1>
-        <p class="lede">Word sa tanan: <b>${esc(w.all)}</b>. Word sa mga impostor: <b>${esc(w.spy)}</b>.</p>${bars}</div></div>` : `<div class="unmask"><div class="card big draws">${drawingSVG(linesOf((draws[s.key] || {})[st.spy]))}</div>
+      const bars = `<div class="bars" id="bars">${rows.length ? barsHTML(rows, rows[0].v) : ''}</div>`;
+      el.innerHTML = `<div class="unmask"><div class="card big draws">${drawingSVG(linesOf((draws[s.key] || {})[st.spy]))}</div>
         <div>${head}<h1>${sp ? `Si ${av(sp)} ${esc(sp.name)}` : 'Nihawa na'} ang impostor!</h1>
         <p class="stamp">${caught ? 'Dakop ka!' : 'Nakalusot!'}</p>
         <p class="lede">Word sa tanan: <b>${esc(w.all)}</b>. Word sa impostor: <b>${esc(w.spy)}</b>.</p>${bars}</div></div>`;
@@ -431,7 +410,7 @@ function suspense(ms, then) { sfx.roll(ms); later(ms, then); }
 // Everyone's a suspect: the faces spin, slow down, and stop on the elf.
 function unmask(box, ms, then) {
   const L = joined().sort(() => Math.random() - .5), g = document.createElement('div'); if (!L.length) return then();
-  box.classList.add('hold'); g.className = 'guess'; g.innerHTML = `<h2>${elvesOf(st).length === 2 ? 'Ang mga impostor kay sila si…' : 'Ang impostor kay si…'}</h2><div><i></i><b></b></div>`; box.appendChild(g);
+  box.classList.add('hold'); g.className = 'guess'; g.innerHTML = `<h2>Ang impostor kay si…</h2><div><i></i><b></b></div>`; box.appendChild(g);
   const i = g.querySelector('i'), b = g.querySelector('b'), t0 = performance.now(); let n = 0;
   const spin = () => {
     const [, p] = L[n++ % L.length], k = (performance.now() - t0) / ms; i.innerHTML = av(p); b.textContent = p.name;
@@ -669,8 +648,7 @@ function botTick(s, now) {
 $('next').onclick = () => { next(); $('next').blur(); };
 $('games').onclick = () => toMenu();
 document.addEventListener('click', (e) => {
-  const b = e.target.closest && e.target.closest('[data-game],[data-go],[data-level],[data-share],[data-elves]'); if (!b) return;
-  if (b.dataset.elves) { b.blur(); return setElves(+b.dataset.elves); }
+  const b = e.target.closest && e.target.closest('[data-game],[data-go],[data-level],[data-share]'); if (!b) return;
   if (b.dataset.level) return open(+b.dataset.level);
   if ('share' in b.dataset) return shareTie();
   if (b.dataset.game) return pickGame(b.dataset.game);

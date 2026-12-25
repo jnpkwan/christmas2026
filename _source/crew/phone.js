@@ -4,7 +4,7 @@ import { VERSION, stayFresh, noZoom } from './fresh.js';
 import { santa, flyingHat } from './santa.js';
 import { makePanel } from './breakdown.js';
 import { makePad, linesOf, drawingSVG, readPiece, PAGE } from './draw.js';
-import { G, esc, bi, duo, buildSteps, holdLeft, NTH, elvesOf, drewIn, introLine, votedFor, ranking, themeOf, fmt, keepAwake, watchConnection } from './common.js';
+import { G, esc, bi, duo, buildSteps, holdLeft, NTH, elvesOf, drewIn, votedFor, ranking, themeOf, fmt, keepAwake, watchConnection } from './common.js';
 import { av, tag, watchFaces, saveFace, dropFace, hasFace, shrink, initial } from './faces.js';
 
 const $ = (id) => document.getElementById(id);
@@ -56,7 +56,7 @@ function render() {
   // The big screen is still holding the result back: so do I.
   const wait = drum(); if (wait) { clearTimeout(drumT); drumT = setTimeout(render, wait + 40); }
   const posing = joined && (shot || camNote) && !playing(); // a new photo, waiting for a yes
-  const key = posing ? `shot|${shot.length}|${camNote}` : !joined ? `join|${joinName || ''}|${shot.length}|${camNote}|${noCam ? 1 : ''}` : `${st && st.run}|${st && st.step}|${st && st.phase}|${st && st.at}|${(st && st.elves) || ""}|${!!myAns}|${drawn()}|${((s.type === 'mlt' && st.phase === 'open') || (s.type === 'spy' && st.phase === 'vote')) && !myAns ? (s.type === 'spy' ? artists() : roster()).map(([pid, p]) => pid + p.name).join() : ''}|${!!draws}|${myPts}|${wait ? 1 : 0}|${st && st.cut ? 1 : 0}`;
+  const key = posing ? `shot|${shot.length}|${camNote}` : !joined ? `join|${joinName || ''}|${shot.length}|${camNote}|${noCam ? 1 : ''}` : `${st && st.run}|${st && st.step}|${st && st.phase}|${st && st.at}|${!!myAns}|${drawn()}|${((s.type === 'mlt' && st.phase === 'open') || (s.type === 'spy' && st.phase === 'vote')) && !myAns ? (s.type === 'spy' ? artists() : roster()).map(([pid, p]) => pid + p.name).join() : ''}|${!!draws}|${myPts}|${wait ? 1 : 0}|${st && st.cut ? 1 : 0}`;
   const theme = joined ? themeOf(s) : 'home';
   if (document.body.dataset.theme !== theme) { document.body.dataset.theme = theme; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.body).getPropertyValue('--dark').trim(); }
   if (key !== builtKey) { builtKey = key; const y = scrollY, at = st && st.phase === 'vote' ? `${st.run}|${st.step}` : ''; if (posing) buildPhoto(); else if (joined) build(s); else buildJoin(); refit();
@@ -167,7 +167,7 @@ function buildJoin() {
     const name = inp.value.trim().replace(/\s+/g, ' '); if (!name) { msg.textContent = 'I-type sa ang imong name.'; return; }
     const pid = holder(name);
     if (pid && !forced && armed === name) { try { localStorage.setItem('crewgame-me', pid); location.reload(); return; } catch { /* no storage: ask for another name below */ } }
-    if (pid) { armed = name; go.textContent = `Oo, ako si ${name}`; msg.textContent = `Naa na’y ${name} sa game. Kung ikaw na, i-tap ang button para padayon ang imong points. Kung dili, dugangi og initial.`; return; }
+    if (pid) { armed = name; go.textContent = `Oo, ako si ${name}`; msg.textContent = `Naa na’y ${name} sa game. Kung ikaw ni, i-tap ang button para padayon ang imong points. Kung dili, dugangi og initial.`; return; }
     try { localStorage.setItem('crewgame-name', name); } catch { /* only used to fill the box in next time */ }
     inp.blur(); joinName = name; render();
   };
@@ -237,7 +237,7 @@ function build(s) {
   let body = '';
   if (!st || s.type === 'lobby') body = waiting(`${av(myself)}<br>Apil na ka, ${esc(myself.name)}!`, duo('Hapit na magsugod. Tan-aw sa big screen', 'Magsisimula na maya-maya. Tingin sa big screen')) + faceBtn();
   else if (s.type === 'menu') { const r = mine(); body = waiting('🎮<br>Next game na!', r && r.score ? `#${r.place} ka, ${fmt(r.score)} points` : undefined) + mineBtn(r); }
-  else if (s.type === 'intro') body = waiting(`${s.emoji}<br>${esc(s.title)}`, bi(introLine(s, st)));
+  else if (s.type === 'intro') body = waiting(`${s.emoji}<br>${esc(s.title)}`, bi(s.line));
   else if (s.type === 'board') { const r = mine(); body = waiting(r ? `📊<br>#${r.place} ka!` : '📊', r ? `${fmt(r.score)} points. ${duo('Tan-awa ang ranking sa big screen', 'Tingnan ang ranking sa big screen')}` : duo('Tan-awa ang ranking sa big screen', 'Tingnan ang ranking sa big screen')) + mineBtn(r); }
   else if (drum()) body = waiting('<span class="drum">🥁</span>');
   else if (s.type === 'final') {
@@ -260,12 +260,12 @@ function build(s) {
       <div class="grid names">${roster().map(([pid, p]) => `<button class="nm-btn voteme${pickedSpy === pid ? ' on' : ''}" data-p="${esc(pid)}"><i>${av(p)}</i><span style="--len:${Math.max(...p.name.split(/\s+/).map((w) => w.length))}">${esc(p.name)}</span></button>`).join('')}</div>
       <button class="cast" id="cast"${pickedSpy ? '' : ' disabled'}>${castLabel()}</button></div>`;
     else if (ph === 'open') body = waiting(`${av(players[myAns.c])}<br>Giboto nimo si ${esc(votedFor(myAns, players))}`);
-    else { const p = (points[s.key] || {})[me]; body = waiting(p ? `🎉<br>+${p}<br><small>Pareho mo sa kadaghanan!</small>` : myAns ? '😅<br>Dili karon!' : '🗳️<br>Wala ka moboto', duo('Tan-awa ang resulta sa big screen', 'Tingnan ang resulta sa big screen')); }
+    else { const p = (points[s.key] || {})[me]; body = waiting(p ? `🎉<br>+${p}<br><small>Pareho mo sa kadaghanan!</small>` : myAns ? '😅<br>Next time na lang!' : '🗳️<br>Wala ka moboto', duo('Tan-awa ang resulta sa big screen', 'Tingnan ang resulta sa big screen')); }
   } else if (s.type === 'spy') {
-    const elves = elvesOf(st), two = elves.length === 2, spy = elves.includes(me), w = G.spy.words[st.pair] || ['?', '?'], word = w[(spy ? 1 : 0) ^ (st.flip ? 1 : 0)];
+    const spy = st.spy === me, w = G.spy.words[st.pair] || ['?', '?'], word = w[(spy ? 1 : 0) ^ (st.flip ? 1 : 0)];
     // Both roles look alike, so a glance from the next seat gives nothing away.
     const role = spy ? '🧝 IKAW ang IMPOSTOR' : '🎨 DILI ikaw ang impostor';
-    const tip = two ? (spy ? { t: 'May isa ka pang kasamang impostor. Huwag pahuli!', b: 'Naa kay usa ka kauban nga impostor. Ayaw padakop!' } : { t: 'Dalawa ang iba ang word. Hanapin sila!', b: 'Duha ang lahi og word. Pangitaa sila!' }) : spy ? { t: 'Iba ang word ng lahat. Makibagay, huwag pahuli!', b: 'Lahi ang word sa tanan. Ayaw padakop!' } : { t: 'May isang iba ang word. Hanapin siya!', b: 'Naay usa nga lahi og word. Pangitaa siya!' };
+    const tip = spy ? { t: 'Iba ang word ng lahat. Makibagay, huwag pahuli!', b: 'Lahi ang imong word. Sakay lang, ayaw padakop!' } : { t: 'May isang iba ang word. Hanapin siya!', b: 'Naay usa nga lahi og word. Pangitaa siya!' };
     if (ph === 'draw' && !drawn()) body = `<div class="sketch"><div class="word"><em>${role}</em><b>${esc(word)}</b>
         <small>${bi(tip)}</small></div>
       <div class="card" id="pad"></div>
@@ -274,14 +274,14 @@ function build(s) {
     else if (ph === 'draw') body = waiting('🎨<br>Nice!');
     else if (ph === 'vote' && !myAns) {
       const list = artists().filter(([pid]) => pid !== me);
-      body = `<div class="vote elf"><p class="qtext">${two ? duo('Kinsa’y usa sa mga impostor?', 'Sino ang isa sa mga impostor?') : duo('Kinsa ang impostor?', 'Sino ang impostor?')}</p><p class="hint">${spy ? 'Ikaw man! Lain ang iboto.' : `Imong word: “${esc(word)}”.`}<b id="more"></b></p>
+      body = `<div class="vote elf"><p class="qtext">${duo('Kinsa ang impostor?', 'Sino ang impostor?')}</p><p class="hint">${spy ? 'Ikaw man! Lain ang iboto.' : `Imong word: “${esc(word)}”.`}<b id="more"></b></p>
         <div class="grid all">${list.map(([pid, p]) => `<button class="pic${pickedSpy === pid ? ' on' : ''}" data-p="${esc(pid)}"><span class="card" data-d="${esc(pid)}"></span><span class="who">${av(p)} ${esc(p.name)}</span></button>`).join('')}</div>
         <button class="cast" id="cast"${pickedSpy ? '' : ' disabled'}>${castLabel()}</button></div>`;
     } else if (ph === 'vote') body = waiting(`${av(players[myAns.c])}<br>Giboto nimo si ${esc((players[myAns.c] || {}).name || '')}`, duo('Hapit na mabuking ang impostor', 'Malapit nang mabuking ang impostor'));
     else {
       const p = (points[k] || {})[me], sp = players[st.spy] || {};
       body = spy ? waiting(p ? `😎<br>+${fmt(p)}<br><small>Nakalusot ka!</small>` : '🚨<br>Dakop ka!', duo('Tan-awa ang mga boto sa big screen', 'Tingnan ang mga boto sa big screen'))
-        : waiting(p ? `🎯<br>+${fmt(p)}<br><small>Nadakpan nimo ang impostor!</small>` : myAns ? '😅<br>Dili siya ang impostor!' : '🗳️<br>Wala ka moboto', two ? `Sila ang impostor: ${elves.map((e) => `${av(players[e] || {})} ${esc((players[e] || {}).name || '')}`).join(' ug ')}` : `Si ${av(sp)} ${esc(sp.name || '')} ang impostor`);
+        : waiting(p ? `🎯<br>+${fmt(p)}<br><small>Nadakpan nimo ang impostor!</small>` : myAns ? '😅<br>Dili siya ang impostor!' : '🗳️<br>Wala ka moboto', `Si ${av(sp)} ${esc(sp.name || '')} ang impostor`);
     }
   }
   el.innerHTML = header() + `<main class="body">${body}</main>`;
@@ -295,7 +295,7 @@ function build(s) {
   }));
   if ($('cast')) $('cast').onclick = () => { if (pickedSpy && players[pickedSpy]) answer(pickedSpy, players[pickedSpy].name); };
 }
-const castLabel = () => (pickedSpy && players[pickedSpy] ? `Iboto si ${players[pickedSpy].name}` : cur().type === 'mlt' ? 'Tap og ngalan' : 'Tap og drawing');
+const castLabel = () => (pickedSpy && players[pickedSpy] ? `Iboto si ${players[pickedSpy].name}` : cur().type === 'mlt' ? 'Pili og ngalan' : 'Pili og drawing');
 // Everyone who has joined, A to Z.
 const artists = () => drewIn(roster(), draws, elvesOf(st)); // whose drawings are up for the vote
 const roster = () => Object.entries(players).filter(([, p]) => p && p.name).sort((a, b) => a[1].name.localeCompare(b[1].name));
