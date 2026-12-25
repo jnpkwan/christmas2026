@@ -1,10 +1,10 @@
 // One tiny data layer with two backends:
-//  - Firebase Realtime Database, when play/config.js is filled in
+//  - Firebase Realtime Database, when gameshow/config.js is filled in
 //  - a local demo store (localStorage + BroadcastChannel) that syncs tabs in one browser
 import { initializeApp } from 'firebase/app';
 import { getDatabase, ref, onValue, set, update, remove } from 'firebase/database';
 
-// The game shows share the Firebase project with Christmas Eve and the crew game but never touch their data:
+// The game shows can share a Firebase project with other games. They only touch their own data:
 //  - what the host writes lives in g/show (only the host account may write there)
 //  - what phones write lives in g/ans/show and g/draw/show-*, where the published rules already let phones write
 const at = (p) => { const [a, ...rest] = p.split('/'); return a === 'draw' ? `g/draw/show-${rest.join('/')}` : ['players', 'ans'].includes(a) ? `g/ans/show/${p}` : `g/show/${p}`; };
@@ -32,10 +32,8 @@ function firebaseNet() {
     set: (p, v) => set(r(p), v),
     update: (p, v) => update(r(p), v),
     remove: (p) => remove(r(p)),
-    // A new game night. Saved parties stay, and so do the Christmas games.
+    // A new game night. Saved parties stay, and so do any other games in the project.
     clear: () => Promise.all(['g/draw/show-pics', 'g/draw/show-here', 'g/ans/show/players', 'g/ans/show/ans', 'g/show/points', 'g/show/meta', 'g/show/state'].map((p) => remove(ref(db, p)))),
-    // My photo from Christmas Eve, if this phone has one. Only ever read.
-    oldFace: (pid) => new Promise((yes) => { const off = onValue(ref(db, `g/draw/pics/${pid}/d`), (s) => { yes(s.val()); setTimeout(() => off(), 0); }, () => yes(null)); }),
     onConn: (cb) => onValue(ref(db, '.info/connected'), (s) => cb(!!s.val())),
     app
   };
@@ -75,7 +73,6 @@ function localNet() {
     set(p, v) { commit(() => put(p, v)); return Promise.resolve(); },
     update(p, obj) { commit(() => Object.entries(obj).forEach(([k, v]) => put(p ? `${p}/${k}` : k, v))); return Promise.resolve(); },
     clear() { commit(() => ['draw', 'players', 'ans', 'points', 'meta', 'state'].forEach((p) => put(p, null))); return Promise.resolve(); },
-    oldFace: () => Promise.resolve(null),
     remove(p) { commit(() => put(p, null)); return Promise.resolve(); },
     onConn: (cb) => cb(true),
     app: null

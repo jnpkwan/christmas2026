@@ -2,7 +2,7 @@
    TYPE: the system face on Apple devices, Inter everywhere else. Weight and size do the work.
    COLOR: a dark room with soft light in it. Each game has its own light. White is for actions, gold only for winning.
    MATERIAL: thin panes of glass with a bright top edge. MOTION: springs. --soft-spring settles, --pop overshoots a touch. */
-@font-face{font-family:"Game Inter";src:url("../fonts/inter.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Game Inter";src:url("fonts/inter.woff2") format("woff2");font-weight:100 900;font-display:swap}
 @property --g1{syntax:"<color>";inherits:true;initial-value:#3558d8}
 @property --g2{syntax:"<color>";inherits:true;initial-value:#7a3fd0}
 @property --g3{syntax:"<color>";inherits:true;initial-value:#0f7f9c}

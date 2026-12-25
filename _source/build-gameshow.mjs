@@ -1,5 +1,5 @@
-// Builds the game shows (gameshow/), on their own, so the family and crew games never change with them.
-// It stamps every page with a version made from the files themselves, like build-crew.mjs.
+// Builds the game shows (gameshow/), on their own, so no other game changes with them.
+// It stamps every page with a version made from the files themselves.
 import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';

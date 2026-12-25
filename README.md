@@ -50,4 +50,4 @@
 - **New game**, in the lobby, clears names, photos and scores. It keeps the saved parties.
 - `gameshow/host.html?demo` is a rehearsal: it stays in that one browser and can add pretend players.
 - Timings and points are in `gameshow/content.js`. After any change to the code, run `cd _source && npm install && node build-gameshow.mjs`.
-- Same Firebase project and host account as the other games, with its own data: `g/show`, `g/ans/show` and `g/draw/show-*`. The family game's `play/host.html?newgame` clears everything in the database, the saved parties included, so don't use it once you've written your own.
+- `gameshow/` is self-contained and is moving to its own repo and Firebase project. `gameshow/config.js` is blank until then, so here it only runs as a rehearsal. Its data: `g/show`, `g/ans/show` and `g/draw/show-*`.

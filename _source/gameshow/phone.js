@@ -7,12 +7,10 @@ import { av, tag, watchFaces, saveFace, dropFace, hasFace, shrink, initial } fro
 const $ = (id) => document.getElementById(id);
 const forced = new URLSearchParams(location.search).get('as'); // testing: several players in one browser
 const store = { get: (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } } };
-// A phone that played the Christmas games keeps its id, so it can bring its selfie along.
-const old = store.get('gamenight-me');
-const me = forced ? 'p' + forced : store.get('gameshow-me') || (() => { const id = /^p\w+$/.test(old) ? old : 'p' + uid(); store.set('gameshow-me', id); return id; })();
+const me = forced ? 'p' + forced : store.get('gameshow-me') || (() => { const id = 'p' + uid(); store.set('gameshow-me', id); return id; })();
 
 let st = null, info = null, myself = null, loaded = false, players = {}, points = {}, teams = {}, mine = null, mineOff = null, mineKey = '';
-let joinName = null, shot = '', camNote = '', noCam = false, oldShot = '', pick = '', draft = '', built = '';
+let joinName = null, shot = '', camNote = '', noCam = false, pick = '', draft = '', built = '';
 // The step on screen, worked out from the projector's key. Phones never learn the puzzles or the answers.
 const cur = () => { const k = (st && st.key) || 'lobby', g = /^(w-|b-wheel|i-wheel)/.test(k) ? 'wheel' : /^(f-|b-feud|i-feud|teams)/.test(k) ? 'feud' : ''; return { key: k, game: g, type: k.startsWith('w-') ? 'wheel' : k.startsWith('f-') ? 'feud' : k.startsWith('i-') ? 'intro' : k.startsWith('b-') || k === 'now' ? 'board' : k }; };
 const TEAM = (t) => ((info || {}).teams || TEAMS0)[t] || TEAMS0[t];
@@ -135,13 +133,13 @@ document.addEventListener('click', (e) => {
   if (q('[data-cam]')) { cam.click(); clearTimeout(camT); camT = setTimeout(stuck, 5000); }
   if (q('[data-album]')) album.click();
   if (q('[data-back]')) { joinName = null; shot = ''; camNote = ''; render(); }
-  if (q('[data-in]')) { const d = shot || oldShot; if (holder(joinName)) { joinName = null; render(); return; } net.set(`players/${me}`, { name: joinName, team: 'solo', av: initial(joinName), at: net.now(), v: VERSION }); if (d) saveFace(net, me, d); joinName = null; shot = ''; beat(); }
+  if (q('[data-in]')) { const d = shot; if (holder(joinName)) { joinName = null; render(); return; } net.set(`players/${me}`, { name: joinName, team: 'solo', av: initial(joinName), at: net.now(), v: VERSION }); if (d) saveFace(net, me, d); joinName = null; shot = ''; beat(); }
 });
 // Names are unique. Someone who comes back on another phone picks up their old player and points.
 const holder = (name) => Object.keys(players).find((p) => p !== me && players[p] && String(players[p].name).toLowerCase() === String(name).toLowerCase());
 function join() {
   if (joinName) {
-    const face = shot || oldShot;
+    const face = shot;
     return { key: `face|${joinName}|${face.length}|${camNote}|${noCam}`, html: `<div class="join"><h1>Hi ${esc(joinName)}!</h1>${face ? `<img class="shot" src="${esc(face)}" alt="Your selfie"><button type="button" class="go" data-in>Join the game</button><button type="button" class="ghost" data-cam>Take a new one</button>` : `<p>Your face goes up on the big screen. Smile!</p><button type="button" class="go" data-cam>Take a selfie</button>`}${camNote ? `<p>${esc(camNote)}</p>` : ''}${noCam && !face ? '<button type="button" class="ghost" data-album>Pick a photo instead</button><button type="button" class="ghost" data-in>Join without a photo</button>' : ''}<button type="button" class="ghost" data-back>Change my name</button></div>` };
   }
   return {
@@ -169,4 +167,3 @@ net.on('players', (v) => { players = tag(v || {}); const was = myself; myself = 
 net.on('points', (v) => { points = v || {}; render(); });
 net.on('meta/teams', (v) => { teams = v || {}; render(); });
 watchFaces(net, render);
-if (!forced && !rehearsal && me === old) net.oldFace(me).then((d) => { if (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(d || '')) { oldShot = d; render(); } });
