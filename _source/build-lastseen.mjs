@@ -4,7 +4,7 @@ const dir = new URL('./lastseen/', import.meta.url), read = f => fs.readFileSync
 const data = f => 'data:font/woff2;base64,' + fs.readFileSync(new URL('fonts/' + f, dir)).toString('base64');
 // Each source file becomes a small function that returns its exports.
 const mod = f => {
-  const src = read(f), names = [...src.matchAll(/^export (?:async )?(?:const|function) (\w+)/gm)].map(m => m[1]);
+  const src = read(f).replace(/^import .*$/gm, ''), names = [...src.matchAll(/^export (?:async )?(?:const|function) (\w+)/gm)].map(m => m[1]);
   return `const {${names.join(',')}}=(()=>{${src.replace(/^export /gm, '')}\nreturn {${names.join(',')}}})();`;
 };
 const bundle = (mods, main) => {
@@ -21,5 +21,5 @@ const page = (file, shell, style, js) => {
   fs.writeFileSync(new URL(file, out), html);
   console.log(`lastseen/${file} ${(html.length / 1024).toFixed(0)} KB`);
 };
-page('index.html', 'page.html', css, bundle(['places.js', 'world.js', 'birds.js', 'scenes.js', 'map.js', 'net.js', 'qr.js', 'sound.js'], 'game.js'));
-page('phone.html', 'phone-page.html', css + read('phone.css'), bundle(['birds.js', 'net.js'], 'phone.js'));
+page('index.html', 'page.html', css, bundle(['places.js', 'world.js', 'birds.js', 'scenes.js', 'map.js', 'gadgets.js', 'net.js', 'qr.js', 'sound.js'], 'game.js'));
+page('phone.html', 'phone-page.html', css + read('phone.css'), bundle(['birds.js', 'gadgets.js', 'net.js'], 'phone.js'));

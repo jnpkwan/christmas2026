@@ -1,4 +1,5 @@
 import { BIRDS, TRAITS, bird } from './birds.js';
+import { gadgetCards, suspectCard } from './gadgets.js';
 import { cleanCode, put, del, listen, stayAwake } from './net.js';
 
 const $ = s => document.querySelector(s);
@@ -45,23 +46,13 @@ const list = (items, none) => (items.length ? `<ul class="clues">${items.map(t =
 function joinScreen() {
   return `<main><h2>Join the detectives</h2><form class="join-form" id="join">
     <label><b>Your name</b><input id="name" maxlength="16" autocomplete="given-name" value="${esc(me.name)}"></label>
-    <label><b>Code on the big screen</b><input id="code" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" value="${esc(me.code)}"></label>
+    <label><b>Four-letter code</b><input id="code" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" value="${esc(me.code)}"></label>
     <button class="go">Join</button></form></main>`;
 }
 
-const GADGET = {
-  nav: v => `<h3>Navigator</h3>${v ? `<p>${esc(v)}</p>` : `<p>Study the departures. You can cross off one city the thief did not fly to.</p>${btn('nav', 'Cross one off', 'wide')}`}`,
-  inf: v => `<h3>Informant <small>For your ears only</small></h3>${v ? `<p><b>${esc(v)}</b></p><p>Tell the others, in your own words.</p>` : `<p>One pigeon in this city will only talk to you.</p>${btn('inf', 'Hear them out', 'wide')}`}`,
-  pro: ([id, i]) => {
-    const z = [2.6, 2.7, 2.4, 1.9, 1.35][i] || 1.35, at = ['24% 100%', '56% 34%', '50% 70%', '30% 60%', '50% 50%'][i] || '50% 50%';
-    return `<h3>Profiler <small>Photo ${i + 1} of 5</small></h3><div class="snap" role="img" aria-label="A blurry photo of part of the thief" style="--b:${[6, 7, 6, 5, 4][i] || 4}px"><div style="position:absolute;inset:0;transform:scale(${z});transform-origin:${at}">${bird(BIRDS.find(b => b.id === id))}</div></div><p>Somebody caught this on camera. The next city gives you a better one.</p>`;
-  },
-  time: v => {
-    if (!v) return `<h3>Timekeeper</h3><p>Answer one question about the world to win back 4 hours. One try in each city.</p>${btn('time', 'Ask me', 'wide')}`;
-    return `<h3>Timekeeper</h3>${v.flag ? `<div class="bigflag">${v.flag}</div>` : ''}<p><b>${esc(v.q)}</b></p>${v.a.map((a, i) => btn('answer', esc(a), `wide ${v.said == null ? '' : i === v.ok ? 'right' : i === v.said ? 'wrong' : ''}`, `data-a="${i}" ${v.said == null ? '' : 'disabled'}`)).join('')}${v.said == null ? '' : `<p>${v.said === v.ok ? '4 hours won back.' : 'No hours this time.'}</p>`}`;
-  },
-};
-const gadgets = () => Object.entries(s.who[me.id] || {}).map(([k, v]) => `<section class="card tool t-${k}">${GADGET[k](v)}</section>`).join('');
+const gadgets = () => gadgetCards(s.who[me.id]);
+let peek = false;
+const suspects = () => suspectCard(peek);
 
 function controls() {
   if (s.modal === 'board') return `<section class="card"><h3>Where to?</h3>${s.gates.map(([id, city, country, h, x], i) => btn('choose', `<span><b>${i + 1}. ${esc(city)}</b>${esc(country)}</span><span class="hrs">${plural(h, 'hour')}</span>`, 'pickrow', `data-id="${id}" aria-pressed="${choice === id}" ${x ? 'disabled' : ''}`)).join('')}
@@ -79,8 +70,8 @@ function controls() {
 }
 
 function teamCard() {
-  return `<section class="card"><h3>The team</h3><ul>${s.folk.map(([id, n]) => `<li>${esc(n)}${id === s.lead ? ', lead detective' : lead() ? ' ' + btn('makelead', 'Make lead', 'quiet', `data-id="${id}"`) : ''}</li>`).join('')}</ul>
-    <div class="row">${lead() ? btn('sound', s.muted ? 'Turn sound on' : 'Turn sound off', 'quiet') + (s.view === 'title' ? '' : btn('home', 'Leave this case', 'quiet')) : btn('takelead', 'Take the lead', 'quiet')}${btn('leave', 'Leave the team', 'quiet')}</div></section>`;
+  return `<section class="card"><h3>The team</h3><ul>${s.folk.map(([id, n]) => `<li>${esc(n)}${id === s.lead ? ', in charge' : lead() ? ' ' + btn('makelead', 'Put in charge', 'quiet', `data-id="${id}"`) : ''}</li>`).join('')}</ul>
+    <div class="row">${lead() ? btn('sound', s.muted ? 'Turn sound on' : 'Turn sound off', 'quiet') + (s.view === 'title' ? '' : btn('home', 'Leave this case', 'quiet')) : s.own ? '' : btn('takelead', 'Take charge', 'quiet')}${btn('leave', 'Leave the team', 'quiet')}</div></section>`;
 }
 
 function draw() {
@@ -88,21 +79,21 @@ function draw() {
   let html;
   if (!me.in) html = joinScreen();
   else if (!s || !s.folk.some(f => f[0] === me.id)) {
-    html = `<main><h2>Joining as ${esc(me.name)}…</h2><p>${Date.now() - joinedAt > 6500 ? `The big screen is not answering. Check that the game is open there and the code is ${esc(me.code)}.` : 'Look at the big screen.'}</p>${btn('leave', 'Change name or code')}</main>`;
+    html = `<main><h2>Joining as ${esc(me.name)}…</h2><p>${Date.now() - joinedAt > 6500 ? `The game is not answering. Check that it is still open on the other screen, and that the code is ${esc(me.code)}.` : 'One moment.'}</p>${btn('leave', 'Change name or code')}</main>`;
   } else {
     const L = lead(), wait = t => `<section class="card"><p>${t}</p></section>`;
-    let top = `<b>${esc(me.name)}</b><span>${L ? 'Lead detective' : 'Detective'}</span>`, body = '';
+    let top = `<b>${esc(me.name)}</b><span>${L ? 'In charge' : 'Detective'}</span>`, body = '';
     if (s.view === 'title' || s.view === 'end') {
       const t = BIRDS.find(b => b.id === s.thief);
       if (s.view === 'end') body += `<section class="card"><h2>${s.result === 'caught' ? 'Case closed!' : 'They got away.'}</h2><p>${s.result === 'caught' ? `${esc(t.name)} is under arrest.` : `It was ${esc(t.name)}.`}</p></section>`;
-      body += L ? `<section class="card"><h3>${s.view === 'end' ? 'Next case' : 'You are in charge'}</h3>${s.view === 'title' && s.open ? btn('resume', 'Pick up the open case', 'go wide') : ''}
-        ${Object.entries(LEVELS).map(([id, [n, d]]) => btn('level', `<span><b>${n}</b>${d}</span>`, 'pickrow', `data-id="${id}" aria-pressed="${(level || s.level) === id}"`)).join('')}${btn('start', 'Take a new case', s.view === 'title' && s.open ? 'wide' : 'go wide')}</section>` : wait(`${esc(leadName())} picks the next case. Watch the big screen.`);
+      body += L ? `<section class="card"><h3>${s.view === 'end' ? 'Next case' : 'You are in charge. How hard?'}</h3>${s.view === 'title' && s.open ? btn('resume', 'Pick up the open case', 'go wide') : ''}
+        ${Object.entries(LEVELS).map(([id, [n, d]]) => btn('level', `<span><b>${n}</b>${d}</span>`, 'pickrow', `data-id="${id}" aria-pressed="${(level || s.level) === id}"`)).join('')}${btn('start', s.view === 'end' ? 'Play again' : 'Start', s.view === 'title' && s.open ? 'wide' : 'go wide')}</section>` : wait(`${esc(leadName())} is in charge and will start the game. ${s.own ? 'Hang tight.' : 'Watch the big screen.'}`);
     } else if (s.view === 'brief') body += `<section class="card"><h2>Someone has stolen ${esc(s.loot)}.</h2>${L ? btn('go', 'Start asking around', 'go wide') : `<p>Your gadget turns on as soon as you hit the streets.</p>`}</section>`;
     else if (s.view === 'flight') { top = `<b>In the air</b><span>${plural(s.left, 'hour')} left</span>`; body += wait(`Next stop, ${esc(s.city)}.`); }
     else {
       top = `<b>${esc(s.city)} ${s.flag}</b><span>${plural(s.left, 'hour')} left</span>`;
-      body += (L ? controls() : s.cornered ? wait(`They are cornered! Help ${esc(leadName())} name the bird.`) : '') + (s.cornered ? '' : gadgets()) +
-        `<section class="card"><h3>Where next</h3>${list(s.next, s.atEnd ? 'Nowhere. They are in this city.' : 'No clues yet.')}<h3>About the thief</h3>${list(s.about, 'Nothing yet.')}</section>`;
+      body += (L ? controls() : s.modal === 'board' && !s.cornered ? `<section class="card"><h3>Departures</h3><p>${esc(leadName())} is choosing. Which one fits the clues?</p>${s.gates.map(([, city, country, h, x], i) => `<div class="pickrow" ${x ? 'style="text-decoration:line-through;opacity:.5"' : ''}><span><b>${i + 1}. ${esc(city)}</b>${esc(country)}</span><span class="hrs">${plural(h, 'hour')}</span></div>`).join('')}</section>` : s.cornered ? wait(`They are cornered! Help ${esc(leadName())} name the bird.`) : '') + (s.cornered ? '' : gadgets()) +
+        `<section class="card"><h3>Where next</h3>${list(s.next, s.atEnd ? 'Nowhere. They are in this city.' : 'No clues yet.')}<h3>About the thief</h3>${list(s.about, 'Nothing yet.')}</section>` + (L && s.modal === 'lineup' ? '' : suspects());
     }
     html = `<header class="top ${s.pct < 25 ? 'low' : ''}"><p>${top}</p>${s.view === 'city' ? `<span class="track"><span style="width:${s.pct}%"></span></span>` : ''}${ok ? '' : '<p>Reconnecting…</p>'}</header><main>${body}${teamCard()}</main>`;
   }
@@ -127,6 +118,7 @@ document.addEventListener('click', e => {
   const { act, ...d } = el.dataset;
   LOCAL[act] ? LOCAL[act](d) : tell(act, d);
 });
+document.addEventListener('toggle', e => { if (e.target.matches?.('.suspects')) peek = e.target.open; }, true);
 document.addEventListener('submit', async e => {
   e.preventDefault();
   const name = $('#name').value.trim(), code = cleanCode($('#code').value);

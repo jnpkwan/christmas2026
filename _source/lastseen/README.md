@@ -9,7 +9,7 @@ A family travel mystery, playable on the projector or on one phone. Ten bird thi
 
 ## Phones
 
-Optional. **Add phones** on the start screen shows a QR code for `lastseen/phone.html`. The first to join is the lead detective, whose phone runs the whole game. Everyone gets gadgets (Navigator, Informant, Profiler, Timekeeper) that move on at every city; up to four people split them, more than four share.
+Optional. **Each on our own phone**: the device you start on is the lead detective's, and the others scan its code. **Big screen and phones**: the projector shows a QR code for `lastseen/phone.html`, and the first to join leads, running the whole game from their phone. Everyone gets gadgets (Navigator, Informant, Profiler, Timekeeper) that move on at every city; up to four people split them, more than four share.
 
 - `net.js`: each game uses its own room at `g/ans/ls-CODE` in the Christmas Firebase database. No sign-in, and nothing outside that room is touched. The family's `play/host.html?newgame` clears open rooms too.
 - `phone.js`, `phone.css`: the phone. The phone half of the rules is under "phones" in `game.js`.
