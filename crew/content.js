@@ -60,7 +60,7 @@ window.GAME = {
       { t: 'Sino’ng kayang umubos ng limang siopao sa isang upuan?', b: 'Kinsa’y makahurot og lima ka siopao sa usa ra ka lingkod?' },
       { t: 'Sino’ng malamang na mag-serve ng mami na walang noodles?', b: 'Kinsa’y mo-serve og mami nga walay noodles?' },
       { t: 'Sino’ng malamang na manlibre sa buong crew pagka-sweldo?', b: 'Kinsa’y manlibre sa tibuok crew inig sweldo?' },
-      { t: 'Sino’ng laging nagse-selfie kahit ang daming customer?', b: 'Kinsa’y permi mag-selfie bisan daghan kaayo og customer?' },
+      { t: 'Sino’ng unang sasayaw kapag may music?', b: 'Kinsa’y unang mosayaw kung naay music?' },
       { t: 'Sino’ng kayang magpatawa sa ’yo kahit pagod na pagod ka na?', b: 'Kinsa’y makapakatawa nimo bisan kapoy na kaayo ka?' }
     ]
   },
