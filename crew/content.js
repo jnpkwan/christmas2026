@@ -59,7 +59,7 @@ window.GAME = {
       { t: 'Sino’ng unang tutulong kapag tambak na ang hugasin?', b: 'Kinsa’y unang motabang kung daghan na kaayo’g hugasonon?' },
       { t: 'Sino’ng kayang umubos ng limang siopao sa isang upuan?', b: 'Kinsa’y makahurot og lima ka siopao sa usa ra ka lingkod?' },
       { t: 'Sino’ng malamang na mag-serve ng mami na walang noodles?', b: 'Kinsa’y mo-serve og mami nga walay noodles?' },
-      { t: 'Sino’ng pinaka-excited magbukas ng gifts ngayong Pasko?', b: 'Kinsa’y pinaka-excited mo-open og gifts karong Pasko?' },
+      { t: 'Sino’ng sisigaw ng “Welcome to Bayfront!” kahit natutulog?', b: 'Kinsa’y mosinggit og “Welcome to Bayfront!” bisan natulog?' },
       { t: 'Sino’ng unang sasayaw kapag may music?', b: 'Kinsa’y unang mosayaw kung naay music?' },
       { t: 'Sino’ng kayang magpatawa sa ’yo kahit pagod na pagod ka na?', b: 'Kinsa’y makapakatawa nimo bisan kapoy na kaayo ka?' }
     ]
