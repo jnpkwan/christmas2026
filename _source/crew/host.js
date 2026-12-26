@@ -323,7 +323,7 @@ function where(s) {
 }
 
 function build(s) {
-  const el = $('stage');
+  const el = $('stage'); el.scrollTop = 0; // on a phone the last screen may have been scrolled
   came = arena.where(); arena.clear();
   const ph = st ? st.phase : 'show', was = seen, moved = !!(st && was && (was.step !== st.step || was.at !== st.at));
   if (was && !moved && was.phase !== ph) shownAt = performance.now();
@@ -499,6 +499,9 @@ function fitGallery() {
   const box = $('gallery'); if (!box) return;
   const n = box.childElementCount || 1, W = box.clientWidth, H = box.clientHeight, label = Math.max(22, innerHeight * .034); let size = 0;
   for (let c = 1; c <= n; c++) size = Math.max(size, Math.min(W / c - 12, H / Math.ceil(n / c) - label - 8));
+  // On a phone too many cards would shrink to stamps, so they keep a readable size and the screen scrolls.
+  const least = innerWidth <= 700 || innerHeight <= 480 ? W / (W > 500 ? 7 : 4) - 13 : 0;
+  box.classList.toggle('roll', size < least); size = Math.max(size, least);
   box.style.setProperty('--s', `${Math.floor(size)}px`); box.style.setProperty('--l', `${Math.floor(label)}px`);
 }
 // A last line that arrives late still gets onto its card.
@@ -679,7 +682,7 @@ $('more').onclick = () => { if (st && st.limit) net.update('state', { limit: st.
 let sure = false;
 $('again').onclick = () => {
   if (!sure) { sure = true; $('again').textContent = 'Tap again. Its points get cleared'; setTimeout(() => { sure = false; $('again').textContent = 'Replay round'; }, 3000); return; }
-  sure = false; $('again').textContent = 'Replay round'; $('again').blur(); open(st.step, true);
+  sure = false; $('again').textContent = 'Replay round'; $('again').blur(); sheet(false); open(st.step, true);
 };
 // Lobby: tap a name twice to take someone out (a double, or someone who went home).
 let out = '';
@@ -698,6 +701,10 @@ $('snd').onclick = () => { if (asleep && !sfx.muted) { asleep = false; setTimeou
 $('vol').oninput = (e) => sfx.set(e.target.value / 100, false); $('vol').onchange = (e) => { sfx.play('pop'); e.target.blur(); };
 sfx.onChange(drawSound); drawSound();
 $('back').onclick = () => back();
+// On a phone the rarer controls open from •••. Anything that finishes a job closes them again; the ones that ask twice stay open.
+const sheet = (on) => { document.body.classList.toggle('menu-on', on); $('dots').setAttribute('aria-expanded', String(on)); };
+$('dots').onclick = () => sheet(!document.body.classList.contains('menu-on'));
+document.addEventListener('click', (e) => { if (!e.target.closest || e.target.closest('#dots,#snd,#vol,#jump,#again,#reset')) return; sheet(false); });
 $('bots').onclick = () => (bots ? null : addBots());
 let armed = false;
 // Wiping everything is only possible from host.html?newgame, so it can't be hit by accident. Once it's done, the button goes away.
@@ -708,7 +715,7 @@ if ($('reset')) $('reset').onclick = () => {
   history.replaceState(null, '', location.pathname); $('reset').remove();
 };
 $('jump').innerHTML = steps.map((s, i) => `<option value="${i}">${i + 1}. ${esc(where(s))}${s.type === 'intro' ? ' (intro)' : ''}</option>`).join('');
-$('jump').onchange = (e) => { open(+e.target.value); e.target.blur(); };
+$('jump').onchange = (e) => { sheet(false); open(+e.target.value); e.target.blur(); };
 document.addEventListener('keydown', (e) => {
   if (panel.on && ['Escape', 'ArrowLeft', 'ArrowRight'].includes(e.key)) { e.preventDefault(); if (e.key === 'Escape') panel.close(); else panel.move(e.key === 'ArrowRight' ? 1 : -1); return; }
   if (welcome.on && e.key !== 'f') { if (['ArrowRight', ' ', 'Enter', 'PageDown'].includes(e.key)) { e.preventDefault(); document.querySelector('#welcome button').click(); } return; }

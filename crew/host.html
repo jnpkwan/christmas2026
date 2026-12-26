@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#5C1520">
 <title>Bayfront Noodle House · Big Screen</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=612183f954">
+<link rel="stylesheet" href="theme.css?v=9e84efa550">
 <style>
 /* The projector. One thing to look at per screen, big enough for the back of the room.
    Color and type live in theme.css. A thin dock at the bottom is for the host. */
@@ -34,8 +34,9 @@ h1{font-size:clamp(40px,5.4vw,110px)}
 .bar-ctl .gap{flex:1}
 .bar-ctl #snd{white-space:nowrap;padding:0 10px}.bar-ctl #vol{width:84px;flex:none;accent-color:#FFF8EC}
 @media (max-width:1250px){.bar-ctl #where{display:none}}
-/* On a phone the controls slide sideways and Next stays put. */
-@media (max-width:900px){.bar-ctl{overflow-x:auto}.bar-ctl>*{flex:none}.bar-ctl .gap{display:none}.bar-ctl #next{position:sticky;right:0;box-shadow:0 0 0 6px rgba(43,10,17,.9)}}
+/* The rarer controls sit in #sheet. On a computer it isn't there: its buttons line up in the dock. On a phone, ••• opens it. */
+#sheet{display:contents}#dots{display:none}.bar-ctl #where{order:1}.bar-ctl .gap{order:2}.bar-ctl #mode{order:3}.bar-ctl .late{order:4}.bar-ctl #more{order:5}.bar-ctl .last{order:6}.bar-ctl #next{order:7}
+@media (min-width:701px) and (max-width:900px) and (min-height:481px){.bar-ctl #vol,.bar-ctl #bots{display:none}.bar-ctl #jump{min-width:0;flex:0 1 180px}}
 
 #timerWrap{position:absolute;top:2.4vh;right:2.2vw;width:clamp(76px,min(7.4vw,13.4vh),140px);height:clamp(76px,min(7.4vw,13.4vh),140px);display:grid;place-items:center;z-index:4}
 #timerWrap svg{position:absolute;top:0;left:0;width:100%;height:100%;transform:rotate(-90deg)}#timerWrap circle{fill:none;stroke-width:7;stroke:var(--tint)}#timerWrap #ring{stroke:var(--cream);stroke-linecap:round;stroke-dasharray:100;transition:stroke-dashoffset .3s linear}
@@ -278,6 +279,7 @@ body[data-theme=mlt] .bar-ctl{background:rgba(255,253,248,.72);color:#4B2A25}bod
 .pit svg{display:block;width:100%;overflow:visible}
 @keyframes peek{0%,100%{transform:translateY(112%)}14%,78%{transform:none}46%{transform:translateY(3%) rotate(3deg)}90%{transform:translateY(112%)}}
 .duel i{display:block;font-style:normal;font-size:min(20vh,12vw);line-height:1.1;animation:wobble 1.2s ease-in-out infinite}
+.pits:has(figure:nth-of-type(4)){gap:1.4vw}.pits:has(figure:nth-of-type(4)) .duel i{font-size:min(17vh,9vw)}
 .trick .tw{position:relative}.trick .pit span{animation:tup 5s linear infinite}.trick i{display:block;animation:tno 5s step-end infinite}.trick i.on{position:absolute;top:0;left:0;right:0;animation:ton 5s step-end infinite}
 .trick .off{position:absolute;left:14%;width:72%;bottom:-3%;opacity:0;overflow:visible;animation:toff 5s linear infinite}
 .trick figcaption{position:relative}.trick figcaption b{display:block;font-weight:inherit}.trick figcaption .yes{animation:ton 5s step-end infinite}.trick figcaption .no{position:absolute;left:-20%;right:-20%;top:0;animation:tno 5s step-end infinite}
@@ -402,6 +404,57 @@ body[data-theme=mlt] .bar-ctl{background:rgba(255,253,248,.72);color:#4B2A25}bod
 .lede .sub{font-size:.82em}
 .picker{max-width:1200px}.game b{white-space:nowrap}
 .levels.nums button{min-width:2.6em;padding-left:.5em;padding-right:.5em;text-align:center}
+
+/* ---------- hosting from a phone, upright or sideways ----------
+   What the projector fits on one screen may scroll here instead of shrinking. Nothing in here reaches a computer or the projector. */
+:root{--H:100vh}@supports (height:100dvh){:root{--H:100dvh}}
+@media (max-width:700px),(max-height:480px){
+#stage{bottom:66px;overflow:hidden auto;-webkit-overflow-scrolling:touch;padding:14px 16px}
+#stage>*{margin:auto 0}#stage>.slam{margin:0;position:fixed;bottom:66px}.live>p,.live>h2{flex:none}
+.bar-ctl{height:66px;padding:0 12px;-webkit-backdrop-filter:none;backdrop-filter:none;background:#1F0B0C}body[data-theme=mlt] .bar-ctl{background:#F0E6D6}
+.bar-ctl button,.bar-ctl select{height:48px;border-radius:24px;font-size:17px;white-space:nowrap}
+.bar-ctl .gap,.bar-ctl #mode,.bar-ctl #where{display:none}
+.bar-ctl #back,.bar-ctl #dots{display:block;width:48px;padding:0;flex:none}.bar-ctl #back{font-size:24px}.bar-ctl #more{flex:none;padding:0 14px}
+.bar-ctl #next{flex:1;min-width:0;padding:0 14px;font-size:19px}.bar-ctl #next.ask{white-space:normal;line-height:1.1;font-size:15px}
+#sheet{display:none;position:absolute;left:0;right:0;bottom:100%;grid-template-columns:1fr 1fr;gap:8px;padding:14px;border-radius:26px 26px 0 0;background:#2A0C13;box-shadow:0 -10px 40px rgba(20,6,4,.5)}.menu-on #sheet{display:grid}
+.bar-ctl #sheet button,.bar-ctl #sheet select{width:100%;max-width:none;height:auto;min-height:50px;border-radius:15px;padding:8px 14px;text-align:left;white-space:normal;line-height:1.15;color:#FFF8EC;background:rgba(255,248,236,.12)}
+.bar-ctl #sheet #jump{grid-column:1/-1;order:-1}.bar-ctl #sheet #snd::after{content:" Sound"}.bar-ctl #sheet #vol{width:100%;align-self:center;accent-color:#FFF8EC}
+#behind{bottom:66px;font-size:15px}
+#timerWrap{top:10px;right:12px;width:50px;height:50px}#timer{font-size:20px}#timer.long{font-size:15px}#timerWrap.hurry{animation:none}
+.eyebrow{font-size:16px}.live>.eyebrow{padding:0 58px;min-height:44px}.lede,.live .lede{font-size:18px}.hint,.poster .hint{font-size:16px}
+.live .prompt,.q .prompt{font-size:28px;padding:0}.live .prompt.sm.spyq{font-size:24px}.spyq small{display:block;margin:6px 0 0;font-size:15px}
+.lobby{height:auto;min-height:100%}.lobby h1{font-size:32px}.url{font-size:16px;margin-top:8px}.count-all{font-size:20px;margin-bottom:8px;text-align:center}.join{height:auto;display:block}.qr{--p:12px;border-radius:22px;margin-top:12px}.float{font-size:calc(17px*max(var(--fit,1),.75)*var(--size,1))}
+.menu h1{font-size:32px}.picker{gap:10px;margin-top:16px}.game{height:auto;border-radius:20px;padding:14px 10px}.game .ge{font-size:36px;margin:0 0 6px}.game b{font-size:20px}.game small{font-size:15px;margin-top:3px}
+.menu-row{gap:10px;margin-top:12px}.menu-row button{flex:1;font-size:17px;padding:1em .6em}
+.intro h1{font-size:40px}.intro .lede,.poster .lede{font-size:20px}.big-emoji{font-size:min(110px,26vh)}.stamp{font-size:22px}
+.poster h1{font-size:38px}.levels{font-size:18px;margin-top:20px}.levels button{padding:.75em 1.1em}
+.guess{position:fixed;bottom:66px;gap:14px}.guess h2{font-size:28px}.guess i{font-size:min(110px,24vh)}.zoom{bottom:66px}.gallery .zoom .card{width:min(66vh,86vw);height:min(66vh,86vw)}.zoom h2{font-size:26px}
+.piles{flex:none;align-content:flex-start;margin-top:18px;font-size:19px}.gallery.roll{flex:none;align-content:flex-start}
+.bars,.final .bars{width:100%;gap:11px;margin-top:14px}.bar .bl,.final .bl,.final .many .bl,.unmask .bl{font-size:18px;margin-bottom:4px}.final .many .bt{height:7px}.board h1,.final h1.all{font-size:32px}
+.race-head{height:auto;min-height:50px;gap:10px}.race-head h2{font-size:20px}.race-head h2 span{display:block;margin:2px 0 0;font-size:15px}.race-msg{line-height:1.15;font-size:16px;white-space:normal;text-align:right;flex:1}.count{font-size:42px}
+.lanes{height:auto;grid-auto-flow:row;grid-template-columns:1fr;grid-template-rows:none;gap:5px;margin-top:8px}.lane{grid-template-columns:78px minmax(0,1fr) 50px;gap:8px;height:clamp(23px,calc((var(--H) - 172px)/(var(--rows)*var(--cols)) - 5px),44px)}.ln,.lt{font-size:15px}.track{min-height:0}.racer{font-size:24px}
+.podium{height:calc(100vh - 100px);height:calc(100dvh - 100px);min-height:200px}.podium h2{font-size:25px;white-space:normal}.pod{width:33%}.blk strong{font-size:min(6.4vh,6.2vw)}.p1 .blk strong{font-size:min(8vh,7.2vw)}.blk b,.blk b.many{font-size:15px}.blk em,.blk span:last-child{font-size:14px}
+.fig{--s:min(10vh,17vw)}.p1 .fig{--s:min(12vh,20vw)}.figs.n2 .fig{--s:min(8vh,12vw)}.figs.n3 .fig{--s:min(7vh,9vw)}
+.bd{bottom:66px;padding:14px 16px;overflow:auto;gap:12px}.bd header{gap:8px}.bd header div{min-width:0;flex:1}.bd h2{font-size:22px}.bd header p{font-size:16px}.bd header button,.bd [data-close]{font-size:17px}
+.bd .cols{flex:none;grid-template-columns:1fr;gap:12px}.bd nav{gap:6px}.bd .g{font-size:17px}.bd .sum{font-size:18px}.bd ul,.bd ul.two{display:block}.bd li,.bd ul:not(.two) li{padding:9px 0}.bd li b,.bd li p{font-size:16px}.bd li span{font-size:15px}.bd li strong{font-size:18px}.bd h3{white-space:normal}
+#welcome{cursor:default}#welcome button{opacity:1;font-size:19px;right:16px;left:16px;bottom:20px}
+}
+/* upright */
+@media (max-width:700px) and (min-height:481px){
+.lobby{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(270px,1fr);gap:14px;text-align:center}.qr{width:min(48vw,26vh);margin-left:auto;margin-right:auto}
+.picker{grid-template-columns:1fr}.game{flex-direction:row;text-align:left;gap:16px;padding:14px 20px}.game .ge{margin:0;font-size:40px}.game b{justify-content:flex-start;font-size:22px}.game small{font-size:16px}
+.unmask{grid-template-columns:minmax(0,1fr);gap:14px;text-align:center;justify-items:center}.unmask>*{width:100%}.unmask .big{width:min(62vw,32vh)}.unmask h1{font-size:30px}
+.bars.two,.final .bars.two,.final .bars.two.many{grid-auto-flow:row;grid-template-rows:none;gap:10px}
+.p1 .blk{height:30vh}.p2 .blk{height:23vh}.p3 .blk{height:18vh}.pit{width:26vw}.pits{gap:14px}.pits:has(.duel){flex-wrap:wrap;gap:8px 12px}.pits figcaption{font-size:18px}.pits em{font-size:20px}.pits:has(.duel) .duel i{font-size:58px}
+#welcome h1{white-space:normal;font-size:15vw}#welcome h2{font-size:6vw;padding:0 16px}#welcome .line{font-size:5.4vw;height:4em;padding:0 20px}
+}
+/* sideways */
+@media (max-height:480px){
+.lobby{grid-template-columns:auto minmax(0,1fr);gap:24px}.lobby h1{font-size:22px}.qr{width:min(42vh,30vw);margin:8px auto 0}.join{text-align:center;max-width:42vw}.url{margin-top:6px;font-size:15px}
+.menu h1{font-size:24px}.picker{margin-top:8px}.game{padding:10px}.game .ge{font-size:28px;margin-bottom:2px}.game b{font-size:18px}.menu-row{margin-top:10px}.menu-row button{padding:.8em}
+.intro h1,.poster h1{font-size:30px}.intro .lede,.poster .lede{font-size:18px}.big-emoji{font-size:60px}.pit{width:min(26vh,17vw)}.pits figcaption{font-size:17px}.levels{margin-top:10px}.pits:has(.duel) .duel i{font-size:56px}
+.live .prompt,.q .prompt{font-size:24px}.live>.eyebrow{min-height:0}.live>.prompt{padding:0 58px}.lanes{grid-template-columns:1fr 1fr;column-gap:16px}.lane{height:clamp(23px,calc((var(--H) - 160px)*2/(var(--rows)*var(--cols) + 1) - 5px),40px)}.poster .hint{display:none}.unmask{align-items:start}.unmask h1{font-size:26px}.unmask .big{width:min(36vw,54vh);justify-self:center}
+}
 </style>
 </head>
 <body>
@@ -411,24 +464,27 @@ body[data-theme=mlt] .bar-ctl{background:rgba(255,253,248,.72);color:#4B2A25}bod
 <div id="stage"></div>
 <div id="behind" role="status" hidden></div>
 <div class="bar-ctl">
-  <button id="back" type="button" title="Back (←)">‹</button>
-  <button id="games" type="button" title="Pick a game (g)">Games</button>
-  <select id="jump" aria-label="Jump to"></select>
+  <button id="back" type="button" title="Back (←)" aria-label="Back">‹</button>
+  <div id="sheet">
+    <button id="games" type="button" title="Pick a game (g)">Games</button>
+    <select id="jump" aria-label="Jump to"></select>
+    <button id="snd" class="late" type="button" title="Sound on or off (m)">🔊</button>
+    <input id="vol" class="late" type="range" min="0" max="100" step="5" aria-label="Volume" title="Volume">
+    <button id="peek" class="late" type="button" hidden title="Show answers as they come in, or keep them for the reveal"></button>
+    <button id="again" class="late" type="button" hidden>Replay round</button>
+    <button id="bots" class="last" type="button">Add pretend players</button>
+    <button id="reset" class="last" type="button" hidden>New game</button>
+  </div>
   <span id="where"></span>
   <span class="gap"></span>
   <span id="mode"></span>
-  <button id="snd" type="button" title="Sound on or off (m)">🔊</button>
-  <input id="vol" type="range" min="0" max="100" step="5" aria-label="Volume" title="Volume">
-  <button id="peek" type="button" hidden title="Show answers as they come in, or keep them for the reveal"></button>
-  <button id="again" type="button" hidden>Replay round</button>
   <button id="more" type="button" hidden title="Give everyone 30 more seconds">+30 s</button>
-  <button id="bots" type="button">Add pretend players</button>
-  <button id="reset" type="button" hidden>New game</button>
+  <button id="dots" type="button" aria-label="More controls" aria-expanded="false">•••</button>
   <button id="next" type="button" title="Next (→ or Space)">Next ›</button>
 </div>
 <div id="gate" hidden><div><h1>Bayfront Noodle House</h1><p>Sign in as the host to run the big screen.</p><button id="signin" type="button">Sign in with Google</button><p id="gateMsg"></p></div></div>
-<script src="content.js?v=612183f954"></script>
-<script src="config.js?v=612183f954"></script>
-<script src="js/host.js?v=612183f954"></script>
+<script src="content.js?v=9e84efa550"></script>
+<script src="config.js?v=9e84efa550"></script>
+<script src="js/host.js?v=9e84efa550"></script>
 </body>
 </html>
