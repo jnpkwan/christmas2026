@@ -30,7 +30,7 @@ const demo = !net.live || /[?&]demo\b/.test(location.search);
 let st = null, players = {}, points = {}, ans = {}, taps = {}, draws = {}, catfix = {}, meta = {}, hush = {}; // hush = the list everyone has to remember. Phones don't get it until time is up
 let relay = null; // Reindeer Relay: { order: { team: [player per leg] }, words, now: { team: { leg, pid, at, done, place } } }
 let picked = new Set(); // answer groups the host has selected to merge
-let builtKey = '', user = null, bots = false, chipSig = '', menuSig = '';
+let crowdKey = '', builtKey = '', user = null, bots = false, chipSig = '', menuSig = '';
 
 
 const fx = makeFx($('fx')), arena = makeArena((x, y) => { fx.burst(x, y); sfx.play('pop'); });
@@ -116,6 +116,16 @@ function tickList(now) {
 }
 const listPill = (pid, cls) => { const p = players[pid]; return p ? `<span class="lp ${cls}" data-p="${esc(pid)}"><i>${av(p)}</i>${esc(p.name)}<b>✓</b></span>` : ''; };
 const listNames = (L) => { const n = L.filter((p) => players[p]).map((p) => esc(players[p].name)); return n.length > 1 ? `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}` : n[0] || ''; };
+// A big crowd's names get smaller until they all fit above the controls. A phone scrolls instead.
+// They're measured with everyone's ✓ showing, so nothing moves down when the last answer comes in.
+function fitCrowd() {
+  const box = document.querySelector('.lps'); if (!box) return;
+  const stage = $('stage'), room = stage.getBoundingClientRect().bottom - parseFloat(getComputedStyle(stage).paddingBottom) / 2;
+  box.style.setProperty('--fit', 1); if (small.matches) return; box.classList.add('sizing');
+  for (let k = 1; k > .4 && box.getBoundingClientRect().bottom > room; k *= .95) box.style.setProperty('--fit', k.toFixed(3));
+  box.classList.remove('sizing');
+}
+addEventListener('resize', fitCrowd);
 function buildList(el, s, ph, hold) {
   const ls = st.ls || {}, inn = ls.in || [], head = (x) => `<p class="eyebrow"><b>${NAMES.list}</b> ${x}</p>`, pics = `${ls.len} pictures`;
   const crowd = (L) => `<div class="lps">${L.map((p) => listPill(p, 'in')).join('')}${joined().filter(([p]) => !L.includes(p)).map(([p]) => listPill(p, 'gone')).join('')}</div>`;
@@ -429,6 +439,7 @@ function render() {
   followDrawing(st && s.type === 'spy' ? `${s.key}` : ''); followTie(!!(st && s.tie && st.phase === 'go'));
   const key = st ? `${st.run}|${st.step}|${st.phase}|${st.at || 0}|${st.cut ? 1 : ''}${st.all ? 2 : ''}|${s.type === 'tap' && ['ready', 'go'].includes(st.phase) ? racers().length : s.type === 'relay' && st.phase !== 'teams' ? Object.keys((relay && relay.now) || {}).join() : ''}` : 'none';
   if (key !== builtKey) { builtKey = key; build(s); }
+  if (key !== crowdKey) { crowdKey = key; fitCrowd(); }
   live(s);
   $('where').textContent = where(s);
   const j = $('jump'); if (st && document.activeElement !== j) j.value = String(st.step);
@@ -494,7 +505,7 @@ function build(s) {
       <p class="hint">${rs.length ? 'Press Next to start' : 'Nobody has joined yet'}</p></div>`;
   } else if (s.type === 'tap') {
     const rs = racers();
-    const cols = rs.length > 12 ? 2 : 1;
+    const cols = rs.length > 36 ? 3 : rs.length > 12 ? 2 : 1;
     if (s.tie && rs.length <= 6) buildBoards(el, rs, s.level.across);
     else el.innerHTML = `<div class="race"><div class="race-head"><h2>${s.tie ? '⚡ Tiebreaker' : `${NAMES.tap} <span>${esc(s.level.name)}</span>`}</h2><p class="race-msg" id="raceMsg"></p><div class="count" id="count"></div></div>
       <div class="lanes" style="--rows:${Math.ceil(rs.length / cols) || 1};--cols:${cols}">${rs.map(([pid, p]) => `<div class="lane" id="lane-${esc(pid)}"><span class="ln">${esc(p.name)}</span><div class="track"><div class="run"><span class="racer" id="r-${esc(pid)}"><i>${av(p)}</i></span></div></div><span class="lt" id="lt-${esc(pid)}"></span></div>`).join('')}</div></div>`;
@@ -682,6 +693,7 @@ function live(s) {
     const fresh = guests && list.filter(([pid]) => !guests.has(pid)).pop(); guests = new Set(list.map(([pid]) => pid));
     if (fresh) { hello = { text: ` · 👋 ${fresh[1].name} is here!`, until: performance.now() + 2200 }; sfx.play('sparkle'); later(2250, schedule); if (!calm) $('joinCount').animate([{ transform: 'scale(1.18)' }, { transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.34,1.56,.64,1)' }); }
     $('joinCount').textContent = list.length ? `${list.length} joined${performance.now() < hello.until ? hello.text : ''}` : 'Waiting for the first player…';
+    const lob = $('arena').closest('.lobby'); lob.style.setProperty('--n', list.length); lob.classList.toggle('lots', list.length > 12); // on a phone, a big crowd gets a taller space to float in
     arena.set($('arena'), list.map(([pid, p]) => ({ id: pid, cls: 'pill', html: out === pid ? `<i>✕</i><b>Tap again to remove ${esc(p.name)}${hasFace(pid) ? ' <u data-noface>Only the photo</u>' : ''}</b>` : `<i>${av(p)}</i><b>${esc(p.name)}</b>` })));
   }
   if (s.type === 'menu') { const sig = games.map(progress).join(); if (sig !== menuSig) { menuSig = sig; drawMenu(); } }
@@ -779,10 +791,10 @@ function barsHTML(rows, maxV) {
 }
 // Top ten, in two columns: 1 to 5, then 6 to 10. The final scores show everyone, so nobody goes home without seeing their name.
 function boardBars(before, all) {
-  const every = ranking(players, points), rk = all ? every : every.slice(0, 10), rows = Math.max(5, Math.ceil(rk.length / 2)), max = Math.max(1, ...rk.map((r) => r.score));
+  const every = ranking(players, points), rk = all ? every : every.slice(0, 10), cols = rk.length > 39 ? 4 : rk.length > 26 ? 3 : 2, rows = Math.max(5, Math.ceil(rk.length / cols)), max = Math.max(1, ...rk.map((r) => r.score));
   $('bars').innerHTML = barsHTML(rk.map((r) => ({ label: `<span class="rk">${(r.score && ['🥇', '🥈', '🥉'][r.place - 1]) || `${r.place}.`}</span> ${av(r.p)} ${esc(r.p.name)}`, v: r.score, count: true, pid: r.pid })), max);
   if (rk.some((r) => r.score) && !tv) $('bars').insertAdjacentHTML('afterend', `<p class="hint bd-hint">${CLICK} a name to see where the points came from</p>`);
-  $('bars').style.setProperty('--rows', rows); $('bars').classList.toggle('many', rows > 6);
+  $('bars').style.setProperty('--rows', rows); $('bars').classList.toggle('many', rows > 6); $('bars').classList.toggle('packed', cols > 2);
   boardBefore = points; if (!before || !climb(rk, before)) race();
 }
 /* ---------- one player's points, shown to the room ---------- */
@@ -962,8 +974,14 @@ function drawTeams() {
   const box = $('squads'); if (!box) return;
   const col = (t, name, color) => { const L = squad(t); return t !== null || L.length ? `<div class="squad" style="--c:${color}"><b>${name}<em>${L.length}</em></b>${L.map(([pid, p]) => `<button type="button" data-move="${esc(pid)}">${av(p)} ${esc(p.name)}</button>`).join('') || '<small>Nobody yet</small>'}</div>` : ''; };
   const h = RL.teams.map((t, i) => col(i, esc(t.name), t.color)).join('') + col(null, 'Still picking', '#E2B86B');
-  if (h !== teamSig) { teamSig = h; box.innerHTML = h; }
+  if (h !== teamSig) { teamSig = h; box.innerHTML = h; fitTeams(); }
 }
+// Big teams: smaller names, so everyone's on screen.
+function fitTeams() {
+  const box = $('squads'); if (!box) return; box.style.setProperty('--fit', 1); if (small.matches) return;
+  for (let k = 1; k > .35 && [...box.children].some((c) => c.offsetHeight > box.clientHeight); k *= .95) box.style.setProperty('--fit', k.toFixed(3));
+}
+addEventListener('resize', fitTeams);
 function placeSleighs() {
   if (!raceNow() || !raceNow().now || !document.querySelector('.sleighs')) return;
   const now = net.now(), toGo = st.t0 - now;
