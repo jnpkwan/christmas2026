@@ -12,7 +12,7 @@ import { sfx } from './sound.js';
 import { linesOf, drawingSVG } from './draw.js';
 import { PICS, newList, lookFor, timeFor, beginList, judge, listPoints, cardsHTML } from './list.js';
 import { makePanel } from './breakdown.js';
-import { G, NAMES, SUSPENSE, holdLeft, esc, buildSteps, gamesOf, elvesOf, drewIn, introLine, ranking, openTie, prize, money, NTH, themeOf, teamOf, legDone, packLeg, fmt, catGroups, voteGroups, votedFor, keepAwake, watchConnection } from './common.js';
+import { G, NAMES, SUSPENSE, holdLeft, esc, buildSteps, gamesOf, elvesOf, drewIn, introLine, ranking, openTie, NTH, themeOf, teamOf, legDone, packLeg, fmt, catGroups, voteGroups, votedFor, keepAwake, watchConnection } from './common.js';
 import { av, tag, watchFaces, hasFace, dropFace } from './faces.js';
 
 const $ = (id) => document.getElementById(id);
@@ -61,7 +61,7 @@ const wipe = (k) => { if (k === 'list') { net.remove('hush'); Object.keys(ans).f
 // fresh = play it (again) from the top. Otherwise a round that was already played opens on its results.
 function open(i, fresh) {
   if (!ready()) return;
-  // Tied for a prize: one more race decides it, unless the host lets them share the place.
+  // Tied for the top three: one more race decides it, unless the host lets them share the place.
   if (i === TIE) i = FINAL;
   if (i === FINAL) { const t = openTie(players, points, (meta.tie || {}).ok); if (t) return startTie(t); }
   const s = steps[i], k = s.key, now = net.now();
@@ -597,9 +597,8 @@ const CROWN = '<svg class="crown" viewBox="0 0 100 62" aria-hidden="true"><path 
 function buildPodium(box, rk, play, loud) {
   const G3 = [1, 2, 3].map((n) => rk.filter((r) => r.score && r.place === n)), any = G3[0].length > 0;
   const names = (L) => L.slice(0, 3).map((r) => esc(r.p.name)).join(' & ') + (L.length > 3 ? ` + ${L.length - 3}` : '');
-  const used = (i) => G3.some((L, n) => n < i && n + L.length > i); // people sharing a higher place already split this prize
   const pod = (i) => { const L = G3[i]; return `<div class="pod p${i + 1}"><div class="figs n${Math.min(3, L.length)}">${L.slice(0, 3).map((r) => `<div class="fig" data-who="${esc(r.pid)}">${i ? '' : CROWN}<span class="hd">${av(r.p)}</span>${suit(i)}</div>`).join('')}</div>
-    <div class="blk"><em>${['1st', '2nd', '3rd'][i]}</em><strong>${L.length || !used(i) ? money(prize(i + 1, L.length || 1)) : '&nbsp;'}${L.length > 1 ? '<small> each</small>' : ''}</strong><b class="${L.length > 1 ? 'many' : ''}">${names(L) || '&nbsp;'}</b><span>${L.length ? `${fmt(L[0].score)} points` : '&nbsp;'}</span></div></div>`; };
+    <div class="blk"><strong>${['1st', '2nd', '3rd'][i]}</strong><b class="${L.length > 1 ? 'many' : ''}">${names(L) || '&nbsp;'}</b><span>${L.length ? `${fmt(L[0].score)} points` : '&nbsp;'}</span></div></div>`; };
   box.innerHTML = `<div class="podium"><h2>${any ? '' : 'No scores yet!'}</h2><div class="steps">${[1, 0, 2].map(pod).join('')}</div><div class="floor"></div></div>`;
   const h = box.querySelector('h2'), say = (t) => { h.textContent = t; if (!calm) h.animate([{ transform: 'scale(1.3)', opacity: 0 }, { transform: 'none', opacity: 1 }], 350); }, champ = G3[0].length > 1 ? 'Our champions!' : any ? `${G3[0][0].p.name} is the champion!` : '';
   const up = (i, fall) => { const e = box.querySelector(`.p${i}`); e.classList.add('on'); if (fall && !calm) e.querySelectorAll('.fig').forEach((f, n) => f.animate([{ transform: 'translateY(-90vh)', easing: 'cubic-bezier(.5,0,.9,.6)' }, { transform: 'none', offset: .55, easing: 'ease-out' }, { transform: 'translateY(-9%)', offset: .74, easing: 'ease-in' }, { transform: 'none' }], { duration: 850, delay: n * 110, fill: 'backwards' })); };

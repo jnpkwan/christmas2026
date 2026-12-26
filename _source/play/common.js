@@ -66,15 +66,12 @@ export function ranking(players, points) {
   return rows;
 }
 // Everyone sharing first place, once there are points.
-// The next tie that a prize depends on: third place first, so the winner stays a surprise. ok = places the host let people share.
+// The next tie for the top three: third place first, so the winner stays a surprise. ok = places the host let people share.
 export function openTie(players, points, ok = {}) {
   const rk = ranking(players, points);
   for (const place of [3, 2, 1]) { const g = rk.filter((r) => r.score && r.place === place); if (g.length > 1 && !ok[`p${place}`]) return { place, pids: g.map((r) => r.pid) }; }
   return null;
 }
-// n people sharing a place split what those places are worth.
-export function prize(place, n) { const p = G.prizes.places, sum = p.slice(place - 1, place - 1 + n).reduce((a, b) => a + b, 0); return Math.floor(sum / Math.max(1, n)); }
-export const money = (v) => `${G.prizes.sign}${fmt(v)}`;
 export const NTH = ['', 'first', 'second', 'third'];
 export const themeOf = (s) => (s.tie ? 'tap' : (s.type !== 'board' && s.game) || 'home');
 // Keep the screen on during the game (browsers want a tap first, and drop it when the tab is hidden).

@@ -6,7 +6,7 @@ import { santa, flyingHat } from './santa.js';
 import { makePanel } from './breakdown.js';
 import { makePad, linesOf, drawingSVG, readPiece, PAGE } from './draw.js';
 import { PICS } from './list.js';
-import { G, esc, buildSteps, holdLeft, prize, money, NTH, elvesOf, drewIn, introLine, votedFor, ranking, themeOf, teamOf, packLeg, legDone, fmt, keepAwake, watchConnection } from './common.js';
+import { G, esc, buildSteps, holdLeft, NTH, elvesOf, drewIn, introLine, votedFor, ranking, themeOf, teamOf, packLeg, legDone, fmt, keepAwake, watchConnection } from './common.js';
 import { av, tag, watchFaces, saveFace, dropFace, hasFace, shrink, initial } from './faces.js';
 
 const $ = (id) => document.getElementById(id);
@@ -253,9 +253,8 @@ function build(s) {
   else if (drum()) body = waiting('<span class="drum">🥁</span>', 'Watch the big screen');
   else if (s.type === 'final') {
     const r = mine(), w = ranking(players, points)[0], tied = w ? ranking(players, points).filter((q) => q.place === 1).length - 1 : 0;
-    const share = r ? ranking(players, points).filter((q) => q.place === r.place).length : 1, won = r && r.score && r.place <= 3 ? money(prize(r.place, share)) : '';
-    body = won && r.place > 1 ? waiting(`${['🥈', '🥉'][r.place - 2]}<br>You’re ${NTH[r.place]}!`, `You win ${won}. ${fmt(r.score)} points. Merry Christmas! 🎄`)
-      : r && r.place === 1 && r.score ? waiting('🏆<br>You won!', `You win ${won}. ${fmt(r.score)} points. Merry Christmas! 🎄`)
+    body = r && r.score && [2, 3].includes(r.place) ? waiting(`${['🥈', '🥉'][r.place - 2]}<br>You’re ${NTH[r.place]}!`, `${fmt(r.score)} points. Merry Christmas! 🎄`)
+      : r && r.place === 1 && r.score ? waiting('🏆<br>You won!', `${fmt(r.score)} points. Merry Christmas! 🎄`)
       : waiting(w && w.score ? `${av(w.p)}<br>${esc(w.p.name)}${tied ? ` and ${tied} more` : ''} won!` : '🎉<br>Game over', r ? `You finished #${r.place} with ${fmt(r.score)} points. Merry Christmas! 🎄` : 'Merry Christmas! 🎄');
     body += mineBtn(r);
   } else if (s.type === 'tap') {
