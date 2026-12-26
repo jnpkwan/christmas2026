@@ -1,9 +1,11 @@
-// Projector sound, made in code (no files, no songs). Browsers keep it off until the host clicks or presses a key.
+// Projector sound, made in code (no files, no songs). It's on from the start: it begins by itself where the browser
+// allows that, and otherwise with the first click, tap or key anywhere on the page.
 // Nothing here may ever stop the game: if sound isn't available, every call does nothing.
 const KEY = 'gamenight-sound';
 let vol = .7, muted = false, away = false, ctx = null, out = null, hiss = null, onChange = () => {}, last = {};
-try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); if (s.vol >= 0 && s.vol <= 1) vol = s.vol; muted = !!s.muted; } catch { /* private mode */ }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ vol, muted })); } catch { /* private mode */ } };
+try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); if (s.vol >= 0 && s.vol <= 1) vol = s.vol; } catch { /* private mode */ }
+try { muted = sessionStorage.getItem(KEY) === 'muted'; } catch { /* private mode */ } // a mute lasts through a refresh, but a new tab always starts with sound
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ vol })); sessionStorage.setItem(KEY, muted ? 'muted' : ''); } catch { /* private mode */ } };
 const level = () => (muted || away ? 0 : vol * vol * 1.1);
 
 function unlock() {
@@ -19,7 +21,7 @@ function unlock() {
     if (ctx.state !== 'running') { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }
   } catch { ctx = null; }
 }
-['pointerdown', 'click', 'keydown'].forEach((n) => document.addEventListener(n, unlock, true));
+['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach((n) => document.addEventListener(n, unlock, true));
 
 const ok = () => ctx && ctx.state === 'running' && !muted && !away && vol > 0;
 // One note: rises fast, fades out. to = where the pitch slides.
@@ -59,6 +61,7 @@ const kinds = {
   fanfare: () => { [[392, 0, .16], [392, .18, .16], [392, .36, .16], [523, .54, .5], [440, 1.06, .2], [494, 1.28, .2], [523, 1.5, .25], [659, 1.76, 1.6]].forEach(([f, t, l]) => { brass(f, t, l); brass(f * .75, t, l, .07); }); [784, 1047, 1319].forEach((f) => brass(f, 1.76, 1.7, .1)); note(98, 1.76, 1, .5, 'sine', 48); puff(1.76, 1.8, .28, 'highpass', 5000); for (let i = 0; i < 12; i++) jingle(1.8 + i * .13, .1); }
 };
 let rolling = null;
+unlock();
 export const sfx = {
   play(name) { try { if (!ok() || !kinds[name]) return; const t = ctx.currentTime; if (t - (last[name] || -1) < .045) return; last[name] = t; kinds[name](); } catch { /* never stop the game */ } },
   // A drumroll that gets louder for this many milliseconds.
@@ -73,7 +76,7 @@ export const sfx = {
     } catch { /* never stop the game */ }
   },
   stop() { if (rolling) { try { rolling.s.stop(); rolling.lfo.stop(); } catch { /* already over */ } rolling = null; } },
-  get muted() { return muted; }, get vol() { return vol; }, get waiting() { return !ctx || ctx.state !== 'running'; },
+  get muted() { return muted; }, get vol() { return vol; },
   set(v, m) { vol = Math.max(0, Math.min(1, v)); muted = m; save(); try { if (out) out.gain.setTargetAtTime(level(), ctx.currentTime, .02); } catch { /* fine */ } if (m) this.stop(); onChange(); },
   // A projector is showing the game: the sound comes from there.
   away(on) { if (on === away) return; away = on; if (on) this.stop(); try { if (out) out.gain.setTargetAtTime(level(), ctx.currentTime, .02); } catch { /* fine */ } onChange(); }, get gone() { return away; },

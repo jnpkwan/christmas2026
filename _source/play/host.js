@@ -1085,11 +1085,10 @@ document.addEventListener('click', (e) => {
   if (out === pid) { out = ''; net.remove(`players/${pid}`); dropFace(net, pid); return; }
   out = pid; schedule(); setTimeout(() => { if (out === pid) { out = ''; schedule(); } }, 4000);
 });
-// Sound: click to mute, drag for volume. Browsers keep it off until the first click or key.
-const drawSound = () => { $('snd').textContent = sfx.gone ? 'Sound’s on the projector' : sfx.muted || !sfx.vol ? '🔇' : sfx.waiting ? `🔈 ${CLICK} for sound` : '🔊'; $('snd').setAttribute('aria-pressed', String(sfx.muted)); $('vol').value = Math.round(sfx.vol * 100); };
-let asleep = true; $('snd').addEventListener('pointerdown', () => { asleep = $('snd').textContent.includes('for sound'); }, true);
+// Sound is on unless it's muted: click to mute, drag for volume.
+const drawSound = () => { $('snd').textContent = sfx.gone ? 'Sound’s on the projector' : sfx.muted || !sfx.vol ? '🔇' : '🔊'; $('snd').setAttribute('aria-pressed', String(sfx.muted)); $('vol').value = Math.round(sfx.vol * 100); };
 const mute = () => { sfx.set(sfx.vol || .7, !sfx.muted); sfx.play('beep'); };
-$('snd').onclick = () => { if (asleep && !sfx.muted) { asleep = false; setTimeout(() => sfx.play('beep'), 150); } else mute(); $('snd').blur(); };
+$('snd').onclick = () => { mute(); $('snd').blur(); };
 $('vol').oninput = (e) => sfx.set(e.target.value / 100, false); $('vol').onchange = (e) => { sfx.play('pop'); e.target.blur(); };
 sfx.onChange(drawSound); drawSound();
 $('merge').onclick = () => mergePicked();
@@ -1160,14 +1159,21 @@ function gate(title, text, button, go, was) {
 }
 // Landed on the projector's page but wanted to run the game? The way to the host's page is always right there.
 const hostHere = `<a class="alt" href="host.html">${small.matches ? 'Host from this phone instead' : 'Host a game here instead'}</a>`;
-const askCode = (title, was) => { gate(title, 'This screen only shows the game. Type the projector code from the host’s screen.', 'Show the game', (c) => { location.href = `${location.pathname}?tv=${c}`; }, was || ''); $('gate').querySelector('form').insertAdjacentHTML('beforeend', hostHere); };
+const askCode = (title, was) => { gate(title, 'This screen only shows the game. Type the projector code from the host’s screen.', 'Show the game', showRoom, was || ''); $('gate').querySelector('form').insertAdjacentHTML('beforeend', hostHere); };
 if (tv) document.body.insertAdjacentHTML('beforeend', `<div id="onlyShows"><span>This is the projector view</span>${hostHere}</div>`);
-async function begins() {
+// Without leaving the page: that click is what lets the browser play sound.
+let shown = false;
+function showRoom(c) {
+  const to = `${location.pathname}?tv=${c}`; if (shown) { location.href = to; return; }
+  history.replaceState(null, '', to); begins(c).catch(stuck);
+}
+function stuck(e) { console.error(e); gate('That didn’t work', 'Check the internet, then try again.', 'Try again', again); }
+async function begins(code = asked.get('tv')) {
   if (tv) {
-    const c = (asked.get('tv') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+    const c = (code || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
     if (net.live && !isCode(c)) { askCode(c ? 'The code has four letters' : 'Show a game here', c); return; }
     if (!(await joinRoom(c))) { askCode(`There’s no game called ${c}`, c); return; }
-    if (net.live) net.on('host', (v) => { if (!v) askCode('That game is over'); });
+    shown = true; if (net.live) net.on('host', (v) => { if (!v) askCode('That game is over'); });
     // Says "I'm here" the way phones do, so the host's phone knows the sound is coming from this screen.
     const hello = () => showOnly.set('draw/here/tv', { d: '', t: net.now() }).catch(() => {}); hello(); setInterval(hello, 8000);
   } else { await openRoom(); stayOpen(); }
@@ -1204,12 +1210,12 @@ function listen() {
 }
 // Nobody signs in. Until the room is open there's only the game's background; if that takes long, say so.
 const again = () => location.reload(), slow = setTimeout(() => { if (!user && $('gate').className === 'wait') gate('Still connecting…', 'Check the internet, then try again.', 'Try again', again); }, 9000);
-begins().catch((e) => { console.error(e); gate('That didn’t work', 'Check the internet, then try again.', 'Try again', again); }).then(() => clearTimeout(slow));
+begins().catch(stuck).then(() => clearTimeout(slow));
 // A projector is showing this game for as long as it keeps saying so.
 if (!tv) setInterval(() => { const on = net.now() - ((here.tv || {}).t || 0) < 20000; sfx.away(on); document.body.classList.toggle('cast', on); }, 1000);
 // On the projector, the sound button only shows when it's needed.
 else {
   let idle = 0;
-  const stir = () => { document.body.classList.add('awake'); clearTimeout(idle); idle = setTimeout(() => document.body.classList.toggle('awake', sfx.waiting), 3000); };
+  const stir = () => { document.body.classList.add('awake'); clearTimeout(idle); idle = setTimeout(() => document.body.classList.remove('awake'), 3000); };
   ['mousemove', 'click', 'keydown'].forEach((n) => document.addEventListener(n, stir)); stir();
 }
