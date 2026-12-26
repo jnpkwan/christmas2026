@@ -6,7 +6,7 @@ import { santa, flyingHat } from './santa.js';
 import { makePanel } from './breakdown.js';
 import { makePad, linesOf, drawingSVG, readPiece, PAGE } from './draw.js';
 import { PICS } from './list.js';
-import { G, esc, buildSteps, holdLeft, NTH, elvesOf, drewIn, introLine, votedFor, ranking, themeOf, teamOf, packLeg, legDone, fmt, keepAwake, watchConnection } from './common.js';
+import { G, esc, buildSteps, holdLeft, NTH, elvesOf, drewIn, votedFor, ranking, themeOf, teamOf, packLeg, legDone, fmt, keepAwake, watchConnection } from './common.js';
 import { av, tag, watchFaces, saveFace, dropFace, hasFace, shrink, initial } from './faces.js';
 
 const $ = (id) => document.getElementById(id);
@@ -68,7 +68,7 @@ function render() {
   // The big screen is still holding the result back: so do I.
   const wait = drum(); if (wait) { clearTimeout(drumT); drumT = setTimeout(render, wait + 40); }
   const posing = joined && (shot || camNote) && !playing(); // a new photo, waiting for a yes
-  const key = posing ? `shot|${shot.length}|${camNote}` : !joined ? `join|${joinName || ''}|${shot.length}|${camNote}|${noCam ? 1 : ''}` : `${st && st.run}|${st && st.step}|${st && st.phase}|${st && st.at}|${(st && st.elves) || ""}|${!!myAns}|${drawn()}|${s.type === 'relay' ? relayKey() : ((s.type === 'mlt' && st.phase === 'open') || (s.type === 'spy' && st.phase === 'vote')) && !myAns ? (s.type === 'spy' ? artists() : roster()).map(([pid, p]) => pid + p.name).join() : ''}|${!!draws}|${myPts}|${myRes || ''}|${wait ? 1 : 0}|${st && st.cut ? 1 : 0}`;
+  const key = posing ? `shot|${shot.length}|${camNote}` : !joined ? `join|${joinName || ''}|${shot.length}|${camNote}|${noCam ? 1 : ''}` : `${st && st.run}|${st && st.step}|${st && st.phase}|${st && st.at}|${!!myAns}|${drawn()}|${s.type === 'relay' ? relayKey() : ((s.type === 'mlt' && st.phase === 'open') || (s.type === 'spy' && st.phase === 'vote')) && !myAns ? (s.type === 'spy' ? artists() : roster()).map(([pid, p]) => pid + p.name).join() : ''}|${!!draws}|${myPts}|${myRes || ''}|${wait ? 1 : 0}|${st && st.cut ? 1 : 0}`;
   const theme = joined ? themeOf(s) : 'home';
   if (document.body.dataset.theme !== theme) { document.body.dataset.theme = theme; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.body).getPropertyValue('--dark').trim(); }
   if (key !== builtKey) { builtKey = key; const y = scrollY, at = st && st.phase === 'vote' ? `${st.run}|${st.step}` : ''; if (posing) buildPhoto(); else if (joined) build(s); else buildJoin(); refit();
@@ -248,7 +248,7 @@ function build(s) {
   let body = '';
   if (!st || s.type === 'lobby') body = waiting(`${av(myself)}<br>You’re in, ${esc(myself.name)}!`, 'The games start soon. Watch the big screen') + faceBtn();
   else if (s.type === 'menu') { const r = mine(); body = waiting('🎮<br>Next game coming up', r && r.score ? `You’re #${r.place} with ${fmt(r.score)} points` : undefined) + mineBtn(r); }
-  else if (s.type === 'intro') body = waiting(`${s.emoji}<br>${esc(s.title)}`, esc(introLine(s, st)));
+  else if (s.type === 'intro') body = waiting(`${s.emoji}<br>${esc(s.title)}`, esc(s.line));
   else if (s.type === 'board') { const r = mine(); body = waiting(r ? `📊<br>You’re #${r.place}` : '📊', r ? `${fmt(r.score)} points. Check the leaderboard on the big screen` : 'Check the leaderboard on the big screen') + mineBtn(r); }
   else if (drum()) body = waiting('<span class="drum">🥁</span>', 'Watch the big screen');
   else if (s.type === 'final') {

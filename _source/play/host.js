@@ -12,7 +12,7 @@ import { sfx } from './sound.js';
 import { linesOf, drawingSVG } from './draw.js';
 import { PICS, newList, lookFor, timeFor, beginList, judge, listPoints, cardsHTML } from './list.js';
 import { makePanel } from './breakdown.js';
-import { G, NAMES, SUSPENSE, holdLeft, esc, buildSteps, gamesOf, elvesOf, drewIn, introLine, ranking, openTie, NTH, themeOf, teamOf, legDone, packLeg, fmt, catGroups, voteGroups, votedFor, keepAwake, watchConnection } from './common.js';
+import { G, NAMES, SUSPENSE, holdLeft, esc, buildSteps, gamesOf, elvesOf, drewIn, ranking, openTie, NTH, themeOf, teamOf, legDone, packLeg, fmt, catGroups, voteGroups, votedFor, keepAwake, watchConnection } from './common.js';
 import { av, tag, watchFaces, hasFace, dropFace } from './faces.js';
 
 const $ = (id) => document.getElementById(id);
@@ -72,7 +72,6 @@ function open(i, fresh) {
   }
   if (s.type === 'list') return startList(base);
   let m = null;
-  if (s.key === 'i-spy') base.elves = howMany();
   if (s.type === 'relay') { net.remove('relay'); Object.assign(base, { phase: 'teams' }); }
   if (s.type === 'tap') Object.assign(base, { phase: 'ready' });
   if (s.type === 'mlt') Object.assign(base, { phase: 'open', limit: G.mostLikely.seconds * 1000 });
@@ -177,24 +176,7 @@ function pickSpy(k) {
   const past = Object.entries(meta).filter(([q, v]) => q !== k && v && v.spy).map(([, v]) => v);
   const all = around().map(([pid]) => pid), left = all.filter((pid) => !past.some((v) => elvesOf(v).includes(pid)));
   const ws = G.spy.words.map((_, i) => i), wl = ws.filter((i) => !past.some((v) => v.pair === i));
-  const spy = pickOne(left.length ? left : all) || null, m = { spy, pair: pickOne(wl.length ? wl : ws), flip: Math.random() < .5 ? 1 : 0 };
-  if (howMany() === 2) { const rest = left.filter((pid) => pid !== spy); m.spy2 = pickOne(rest.length ? rest : all.filter((pid) => pid !== spy)); }
-  return m;
-}
-// One elf or two: the host picks before a round. Two needs enough people left over to vote.
-const canTwo = () => joined().length >= G.spy.twoElvesFrom;
-const howMany = () => (meta.elves && meta.elves.n === 2 && canTwo() ? 2 : 1);
-function setElves(n) {
-  if (!ready() || !st || (n === 2 && !canTwo())) return;
-  net.set('meta/elves', { n }); if (cur().key === 'i-spy') net.update('state', { elves: n });
-}
-const elfPicker = (label) => `<div class="elves">${label ? `<span>${label}</span>` : ''}<div class="levels"><button type="button" data-elves="1">One elf</button><button type="button" data-elves="2">Two elves</button></div><small></small></div>`;
-function drawElves() {
-  const box = document.querySelector('.elves'); if (!box) return;
-  const n = howMany(), ok = canTwo(), note = ok ? '' : `Two elves needs ${G.spy.twoElvesFrom} players`;
-  box.querySelectorAll('[data-elves]').forEach((b) => { const on = +b.dataset.elves === n; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.disabled = b.dataset.elves === '2' && !ok; });
-  const small = box.querySelector('small'), lede = document.querySelector('.intro .lede'); if (small.textContent !== note) small.textContent = note;
-  if (lede) { const t = introLine(cur(), { elves: n }); if (lede.textContent !== t) lede.textContent = t; }
+  return { spy: pickOne(left.length ? left : all) || null, pair: pickOne(wl.length ? wl : ws), flip: Math.random() < .5 ? 1 : 0 };
 }
 const words = () => { const w = G.spy.words[st.pair] || ['?', '?']; return st.flip ? { all: w[1], spy: w[0] } : { all: w[0], spy: w[1] }; };
 const newRun = () => 'r' + Date.now().toString(36);
@@ -430,7 +412,7 @@ function render() {
   followDrawing(st && s.type === 'spy' ? `${s.key}` : ''); followTie(!!(st && s.tie && st.phase === 'go'));
   const key = st ? `${st.run}|${st.step}|${st.phase}|${st.at || 0}|${st.cut ? 1 : ''}${st.all ? 2 : ''}|${s.type === 'tap' && st.phase === 'ready' ? racers().length : s.type === 'relay' && st.phase !== 'teams' ? Object.keys((relay && relay.now) || {}).join() : ''}` : 'none';
   if (key !== builtKey) { builtKey = key; build(s); }
-  live(s); drawElves();
+  live(s);
   $('where').textContent = where(s);
   const j = $('jump'); if (st && document.activeElement !== j) j.value = String(st.step);
 }
@@ -479,7 +461,7 @@ function build(s) {
       <div class="menu-row"><button type="button" data-go="board">Leaderboard</button><button type="button" data-go="final">Crown the winner</button></div></div>`;
     drawMenu();
   } else if (s.type === 'intro') {
-    el.innerHTML = `<div class="intro${s.key === 'i-spy' ? ' pick' : ''}"><div class="big-emoji">${s.emoji}</div><h1>${esc(s.title)}</h1><p class="lede">${esc(introLine(s, st))}</p>${s.key === 'i-spy' ? elfPicker() : ''}</div>`;
+    el.innerHTML = `<div class="intro"><div class="big-emoji">${s.emoji}</div><h1>${esc(s.title)}</h1><p class="lede">${esc(s.line)}</p></div>`;
     letters(el.querySelector('h1')); if (moved) { fx.shower(s.emoji); sfx.play('start'); }
   } else if (s.type === 'list') {
     buildList(el, s, ph, hold);
@@ -542,7 +524,7 @@ function build(s) {
       const elves = elvesOf(st), sp = players[st.spy], w = words(), t = tally(good(s.key)), caught = elves.length > 0 && elves.every((e) => spyCaught(t, e));
       const rows = Object.entries(t).filter(([pid]) => players[pid]).sort((a, b) => b[1] - a[1]).slice(0, 4)
         .map(([pid, v]) => ({ label: `${av(players[pid])} ${esc(players[pid].name)}${elves.includes(pid) ? ' 🧝' : ''}`, v, valText: `${v} vote${v === 1 ? '' : 's'}`, color: elves.includes(pid) ? 'var(--barfill)' : 'var(--dim)' }));
-      const again = s.n < s.of ? elfPicker('Next round') : '', bars = `<div class="bars" id="bars">${rows.length ? barsHTML(rows, rows[0].v) : ''}</div>${again}`;
+      const bars = `<div class="bars" id="bars">${rows.length ? barsHTML(rows, rows[0].v) : ''}</div>`;
       el.innerHTML = two ? `<div class="unmask two"><div class="pair">${elves.map((e) => `<figure><div class="card big draws">${drawingSVG(linesOf((draws[s.key] || {})[e]))}</div><figcaption>${players[e] ? av(players[e]) : ''} ${esc((players[e] || {}).name || 'Someone who left')}</figcaption><p class="stamp">${spyCaught(t, e) ? 'Caught!' : 'Got away!'}</p></figure>`).join('')}</div>
         <div>${head}<h1>Meet the undercover elves!</h1>
         <p class="lede">Everyone drew <b>${esc(w.all)}</b>. The elves drew <b>${esc(w.spy)}</b>.</p>${bars}</div></div>` : `<div class="unmask"><div class="card big draws">${drawingSVG(linesOf((draws[s.key] || {})[st.spy]))}</div>
@@ -1061,8 +1043,7 @@ function botTick(s, now) {
 $('next').onclick = () => { next(); $('next').blur(); };
 $('games').onclick = () => toMenu();
 document.addEventListener('click', (e) => {
-  const b = e.target.closest && e.target.closest('[data-game],[data-go],[data-level],[data-share],[data-elves]'); if (tv || !b) return;
-  if (b.dataset.elves) { b.blur(); return setElves(+b.dataset.elves); }
+  const b = e.target.closest && e.target.closest('[data-game],[data-go],[data-level],[data-share]'); if (tv || !b) return;
   if (b.dataset.level) return open(+b.dataset.level);
   if ('share' in b.dataset) return shareTie();
   if (b.dataset.game) return pickGame(b.dataset.game);

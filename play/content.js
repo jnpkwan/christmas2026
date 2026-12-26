@@ -189,7 +189,6 @@ window.GAME = {
     voteSeconds: 30,  // add more during the game with the +30 s button
     catchPoints: 500,  // for each person who votes for the spy
     escapePoints: 500, // for a spy who isn't the top vote
-    twoElvesFrom: 6,   // players needed before the host can pick Two elves
     // Two things that look alike when drawn. Everyone gets one, the spy gets the other. Picked at random.
     words: [
       ['Christmas tree', 'Mount Fuji'],
