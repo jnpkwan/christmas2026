@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#5C1520">
 <title>Game Night · Big Screen</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=1e70ca21ef">
+<link rel="stylesheet" href="theme.css?v=4f7b153387">
 <style>
 /* The big screen. One thing to look at per screen, big enough for the back of the room.
    Color and type live in theme.css. A thin dock at the bottom is for the host.
@@ -306,14 +306,14 @@ body[data-theme=mlt] .bar-ctl{background:rgba(255,253,248,.72);color:#4B2A25}bod
 .duels{--b:min(calc(88vw/var(--n) - 1.8vw),calc(100vh - var(--dock) - 22vh - 9vw));display:flex;justify-content:center;gap:1.8vw;margin-top:1vh}.many .duelist figcaption{height:auto;flex-direction:column;align-items:flex-start;gap:0;padding-bottom:.25em;font-size:clamp(18px,min(2vw,3.8vh),40px)}.many .duelist figcaption b{max-width:100%}
 .duelist{width:var(--b);border-radius:clamp(16px,1.6vw,30px);transition:opacity .4s}
 .duelist figcaption{display:flex;justify-content:space-between;align-items:center;gap:.4em;height:7.6vh;padding:0 .2em;font:700 clamp(18px,min(2.6vw,4.4vh),52px)/1 var(--display)}.duelist figcaption b{font-weight:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}.duelist figcaption span{font-variant-numeric:tabular-nums;font-size:1.35em;white-space:nowrap}
-.board{position:relative;display:grid;grid-template-columns:repeat(var(--across),1fr);gap:calc(var(--b)*.02);width:var(--b);height:var(--b);padding:calc(var(--b)*.03);border-radius:calc(var(--b)*.07);background:var(--tint);transition:box-shadow .25s}
-.lead .board,.won .board{box-shadow:0 0 0 clamp(4px,.45vw,8px) #F6CB77}.lead figcaption span,.won figcaption span{color:#F6CB77}
+.tie-board{position:relative;display:grid;grid-template-columns:repeat(var(--across),1fr);gap:calc(var(--b)*.02);width:var(--b);height:var(--b);padding:calc(var(--b)*.03);border-radius:calc(var(--b)*.07);background:var(--tint);transition:box-shadow .25s}
+.lead .tie-board,.won .tie-board{box-shadow:0 0 0 clamp(4px,.45vw,8px) #F6CB77}.lead figcaption span,.won figcaption span{color:#F6CB77}
 .bh{position:relative;min-width:0;min-height:0;overflow:hidden;border-radius:18%;background:#0D2A1E;box-shadow:inset 0 .3em .8em rgba(0,0,0,.5);opacity:0;transition:background .12s}.on .bh{opacity:1}
 .bh>span{position:absolute;left:8%;right:8%;bottom:-2%;height:92%;transform:translateY(105%);transition:transform .11s ease-out}.bh.up>span{transform:none}.bh svg{display:block;width:100%;height:100%}
 .bh .off{position:absolute;left:0;top:0;animation:toff2 .4s cubic-bezier(.2,.7,.4,1) forwards}@keyframes toff2{from{opacity:1}to{opacity:0;transform:translate(60%,-60%) rotate(80deg)}}
 .bh.hit{background:#C48A4A}.bh.bad{background:#B3283E}.bh.miss{background:#5A1522}
 .bh.bad::after,.bh.miss::after{position:absolute;inset:0;display:grid;place-items:center;font:800 calc(var(--b)*.1)/1 var(--sans);color:#fff;content:"−2"}.bh.miss::after{content:"✕";color:#FF8E7C}
-.face{position:absolute;inset:0;display:grid;place-items:center;font-size:calc(var(--b)*.5);line-height:1;transition:opacity .2s,transform .35s var(--spring)}.on .face{opacity:0;transform:scale(.4)}
+.tie-face{position:absolute;inset:0;display:grid;place-items:center;font-size:calc(var(--b)*.5);line-height:1;transition:opacity .2s,transform .35s var(--spring)}.on .tie-face{opacity:0;transform:scale(.4)}
 
 /* reindeer relay */
 .squads{flex:1;min-height:0;margin-top:3vh;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:1vw;align-items:start}
@@ -538,8 +538,8 @@ body[data-theme=mlt] .bar-ctl{background:#F0E6D6}
   <button id="next" type="button" title="Next (→ or Space)">Next ›</button>
 </div>
 <div id="gate" class="wait"></div>
-<script src="content.js?v=1e70ca21ef"></script>
-<script src="config.js?v=1e70ca21ef"></script>
-<script src="js/host.js?v=1e70ca21ef"></script>
+<script src="content.js?v=4f7b153387"></script>
+<script src="config.js?v=4f7b153387"></script>
+<script src="js/host.js?v=4f7b153387"></script>
 </body>
 </html>

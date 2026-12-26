@@ -8,8 +8,14 @@ try { muted = sessionStorage.getItem(KEY) === 'muted'; } catch { /* private mode
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ vol })); sessionStorage.setItem(KEY, muted ? 'muted' : ''); } catch { /* private mode */ } };
 const level = () => (muted || away ? 0 : vol * vol * 1.1);
 
-function unlock() {
+// Safari can leave sound that was set up before the first click silent for good, so that click starts it over.
+let early = true, held = true; // held = the browser was still keeping the sound back when this click began
+// On an iPhone this plays even with the ring switch on silent, like a video does.
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* fine */ }
+function unlock(e) {
+  if (e && e.type === 'pointerdown') held = !ctx || ctx.state !== 'running';
   try {
+    if (e && early) { early = false; if (ctx && ctx.state !== 'running') { ctx.onstatechange = null; ctx.close().catch(() => {}); ctx = null; } }
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
       ctx = new AC();
@@ -76,7 +82,7 @@ export const sfx = {
     } catch { /* never stop the game */ }
   },
   stop() { if (rolling) { try { rolling.s.stop(); rolling.lfo.stop(); } catch { /* already over */ } rolling = null; } },
-  get muted() { return muted; }, get vol() { return vol; },
+  get held() { return held; }, get playing() { return !!ctx && ctx.state === 'running'; }, get muted() { return muted; }, get vol() { return vol; },
   set(v, m) { vol = Math.max(0, Math.min(1, v)); muted = m; save(); try { if (out) out.gain.setTargetAtTime(level(), ctx.currentTime, .02); } catch { /* fine */ } if (m) this.stop(); onChange(); },
   // A projector is showing the game: the sound comes from there.
   away(on) { if (on === away) return; away = on; if (on) this.stop(); try { if (out) out.gain.setTargetAtTime(level(), ctx.currentTime, .02); } catch { /* fine */ } onChange(); }, get gone() { return away; },

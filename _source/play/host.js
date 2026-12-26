@@ -825,7 +825,7 @@ function buildBoards(el, rs, across) {
   lastAct = {}; const n = rs.length;
   el.innerHTML = `<div class="race"><div class="race-head"><h2>⚡ Tiebreaker</h2><p class="race-msg" id="raceMsg"></p><div class="count" id="count"></div></div>
     <div class="duels${n > 3 ? ' many' : ''}" style="--n:${n};--rows:${Math.ceil(n / 2)}">${rs.map(([pid, p]) => `<figure class="duelist" id="lane-${esc(pid)}"><figcaption><b>${esc(p.name)}</b><span id="lt-${esc(pid)}">0</span></figcaption>
-      <div class="board" id="bo-${esc(pid)}" style="--across:${across}">${`<div class="bh"><span></span></div>`.repeat(across * across)}<div class="face">${av(p)}</div></div></figure>`).join('')}</div></div>`;
+      <div class="tie-board" id="bo-${esc(pid)}" style="--across:${across}">${`<div class="bh"><span></span></div>`.repeat(across * across)}<div class="tie-face">${av(p)}</div></div></figure>`).join('')}</div></div>`;
   Object.keys(boards).forEach(drawBoard);
 }
 function drawBoard(pid) {
@@ -865,7 +865,7 @@ function showRaceResult(live) {
   if (live) sfx.play(rs[0] && rs[0].n ? 'bells' : 'time');
   // People with the same count share a place.
   const marks = [...new Set(rs.map((r) => r.n))].filter(Boolean).slice(0, 3);
-  later(350, () => document.querySelectorAll('.lane.won .racer,.duelist.won .face').forEach((e) => { const q = e.getBoundingClientRect(); fx.burst(q.left + q.width / 2, q.top + q.height / 2, 60, 1.8); }));
+  later(350, () => document.querySelectorAll('.lane.won .racer,.duelist.won .tie-face').forEach((e) => { const q = e.getBoundingClientRect(); fx.burst(q.left + q.width / 2, q.top + q.height / 2, 60, 1.8); }));
   rs.forEach((r) => { const i = marks.indexOf(r.n), l = $(`lt-${r.pid}`), q = $(`lane-${r.pid}`); if (i >= 0 && l) l.textContent = `${['🥇', '🥈', '🥉'][i]} ${r.n}`; if (i === 0 && q) q.classList.add('won'); });
   const w = rs.filter((r) => r.n && r.n === marks[0]);
   if (cur().tie) {
@@ -1088,7 +1088,8 @@ document.addEventListener('click', (e) => {
 // Sound is on unless it's muted: click to mute, drag for volume.
 const drawSound = () => { $('snd').textContent = sfx.gone ? 'Sound’s on the projector' : sfx.muted || !sfx.vol ? '🔇' : '🔊'; $('snd').setAttribute('aria-pressed', String(sfx.muted)); $('vol').value = Math.round(sfx.vol * 100); };
 const mute = () => { sfx.set(sfx.vol || .7, !sfx.muted); sfx.play('beep'); };
-$('snd').onclick = () => { mute(); $('snd').blur(); };
+// If the browser was still holding the sound back, that click starts it. Muting something nobody could hear yet makes no sense.
+$('snd').onclick = () => { if (sfx.held && !sfx.muted) setTimeout(() => sfx.play('beep'), 150); else mute(); $('snd').blur(); };
 $('vol').oninput = (e) => sfx.set(e.target.value / 100, false); $('vol').onchange = (e) => { sfx.play('pop'); e.target.blur(); };
 sfx.onChange(drawSound); drawSound();
 $('merge').onclick = () => mergePicked();
@@ -1175,7 +1176,9 @@ async function begins(code = asked.get('tv')) {
     if (!(await joinRoom(c))) { askCode(`There’s no game called ${c}`, c); return; }
     shown = true; if (net.live) net.on('host', (v) => { if (!v) askCode('That game is over'); });
     // Says "I'm here" the way phones do, so the host's phone knows the sound is coming from this screen.
-    const hello = () => showOnly.set('draw/here/tv', { d: '', t: net.now() }).catch(() => {}); hello(); setInterval(hello, 8000);
+    // Only once it can really be heard here, and never from a phone looking on. Otherwise nobody would have sound.
+    let said = false; const hello = () => { const on = sfx.playing && !small.matches; if (on || said) showOnly.set('draw/here/tv', { d: '', t: on ? net.now() : 0 }).catch(() => {}); said = on; };
+    hello(); setInterval(hello, 8000); sfx.onChange(() => { drawSound(); if (sfx.playing !== said) hello(); });
   } else { await openRoom(); stayOpen(); }
   user = true; $('gate').hidden = true; listen();
 }
