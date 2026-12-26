@@ -1,6 +1,7 @@
 // Phone screen. Everyone types a name and picks an avatar, then the phone follows the projector.
 import { net, isCode, joinRoom } from './net.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
+import { goOutside } from './outside.js';
 import { PUZZLES, seeded } from './puzzles.js';
 import { santa, flyingHat } from './santa.js';
 import { makePanel } from './breakdown.js';
@@ -301,12 +302,12 @@ function build(s) {
       body = `<div class="vote elf"><p class="qtext">Who’s ${two ? 'an' : 'the'} undercover elf?</p><p class="hint">${spy ? (two ? 'You’re one! Vote for someone else.' : 'It’s you! Vote for someone else.') : `The word was “${esc(word)}”.`}<b id="more"></b></p>
         <div class="grid all">${list.map(([pid, p]) => `<button class="pic${pickedSpy === pid ? ' on' : ''}" data-p="${esc(pid)}"><span class="card" data-d="${esc(pid)}"></span><span class="who">${av(p)} ${esc(p.name)}</span></button>`).join('')}</div>
         <button class="cast" id="cast"${pickedSpy ? '' : ' disabled'}>${castLabel()}</button></div>`;
-    } else if (ph === 'vote') body = waiting(`${av(players[myAns.c])}<br>You voted for ${esc((players[myAns.c] || {}).name || '')}`, two ? 'The elves are about to be unmasked' : 'The elf is about to be unmasked');
+    } else if (ph === 'vote') body = waiting(`${av(players[myAns.c])}<br>You voted for ${esc(votedFor(myAns, players))}`, two ? 'The elves are about to be unmasked' : 'The elf is about to be unmasked');
     else {
-      const p = (points[k] || {})[me], sp = players[st.spy] || {};
+      const p = (points[k] || {})[me], sp = players[st.spy] || { name: st.who || 'someone who left' };
       body = spy && !two && st.got === 'none' ? waiting('🤷<br>Nobody voted!', 'No points this time')
         : spy ? waiting((!two && st.got ? st.got === 'away' : p) ? `😎<br>${p ? `+${fmt(p)}<br>` : ''}<small>You got away with it!</small>` : '🚨<br>Caught!', 'See the votes on the big screen')
-        : waiting(p ? `🎯<br>+${fmt(p)}<br><small>You found ${two ? 'an' : 'the'} elf!</small>` : myAns ? (two ? '😅<br>Not an elf!' : '😅<br>Not the elf!') : '🗳️<br>You didn’t vote', two ? `It was ${elves.map((e) => `${av(players[e] || {})} ${esc((players[e] || {}).name || '')}`).join(' and ')}` : `It was ${av(sp)} ${esc(sp.name || '')}`);
+        : waiting(p ? `🎯<br>+${fmt(p)}<br><small>You found ${two ? 'an' : 'the'} elf!</small>` : myAns ? (two ? '😅<br>Not an elf!' : '😅<br>Not the elf!') : '🗳️<br>You didn’t vote', two ? `It was ${elves.map((e) => `${av(players[e] || {})} ${esc((players[e] || {}).name || '')}`).join(' and ')}` : `It was ${players[st.spy] ? `${av(sp)} ` : ''}${esc(sp.name || '')}`);
     }
   }
   el.innerHTML = header() + `<main class="body">${body}</main>`;
@@ -678,4 +679,5 @@ async function begins() {
   if (await joinRoom(c)) enter(c); else askCode('That game is over', '', 'Got a new code? Type it here.');
 }
 const slow = setTimeout(() => { if (lobbyless && !$('codeForm')) $('app').innerHTML = '<div class="pad mid"><h1>Still connecting…</h1><p class="hint">Check your internet. This page keeps trying.</p></div>'; }, 6000);
-begins().catch((e) => { console.error(e); askCode('Join the game', new URLSearchParams(location.search).get('c'), 'That didn’t work. Check your internet, then try again.'); }).then(() => clearTimeout(slow));
+// Out of Viber or Messenger first, into the real browser.
+goOutside(() => begins().catch((e) => { console.error(e); askCode('Join the game', new URLSearchParams(location.search).get('c'), 'That didn’t work. Check your internet, then try again.'); }).then(() => clearTimeout(slow)));

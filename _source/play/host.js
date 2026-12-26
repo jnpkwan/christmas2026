@@ -5,6 +5,7 @@ import QRCode from 'qrcode';
 import { net, isCode, roomCode, joinRoom, linkTo } from './net.js';
 import { openRoom, stayOpen } from './room.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
+import { goOutside } from './outside.js';
 import { makeWelcome } from './welcome.js';
 import { makeArena, makeFx, snow, flyFrom, countUp, slam, letters, calm } from './motion.js';
 import { santa, flyingHat } from './santa.js';
@@ -176,23 +177,35 @@ function pickSpy(k) {
   const past = Object.entries(meta).filter(([q, v]) => q !== k && v && v.spy).map(([, v]) => v);
   const all = around().map(([pid]) => pid), left = all.filter((pid) => !past.some((v) => elvesOf(v).includes(pid)));
   const ws = G.spy.words.map((_, i) => i), wl = ws.filter((i) => !past.some((v) => v.pair === i));
-  return { spy: pickOne(left.length ? left : all) || null, pair: pickOne(wl.length ? wl : ws), flip: Math.random() < .5 ? 1 : 0 };
+  const spy = pickOne(left.length ? left : all) || null;
+  return { spy, who: (players[spy] || {}).name || null, /* still known if they leave */ pair: pickOne(wl.length ? wl : ws), flip: Math.random() < .5 ? 1 : 0 };
 }
 const words = () => { const w = G.spy.words[st.pair] || ['?', '?']; return st.flip ? { all: w[1], spy: w[0] } : { all: w[0], spy: w[1] }; };
 const newRun = () => 'r' + Date.now().toString(36);
 
 // Undercover Elf moves on by itself when everyone's done, so a Next meant for the old screen can land on the new one
 // and skip the vote. Next does nothing for a moment after each change, and cutting people off takes a second press.
+// The same goes for a race that's still on, a round people are still answering, and a result that has only just come up.
+let shownAt = 0; // when the phase on screen last changed by itself or with Next
 let nextAsk = null; // { id, at, text } = the question on the Next button
 const askedNext = () => (nextAsk && nextAsk.id === `${st.at}|${st.phase}` && Date.now() - nextAsk.at < 5000 ? nextAsk : null);
 function tooSoon(s, ph, now) {
+  if (now - (st.at || 0) < 700 && s.type !== 'final') return true; // a double press only counts once
+  if (['reveal', 'done'].includes(ph)) return holdLeft(s, st, now) > 0 || performance.now() - shownAt < 1200;
+  if (ph === 'go') { if (now < st.t0 || (s.type === 'tap' && now > st.t0 + st.limit)) return true; return askFirst(ph, 'Race still on. End it now?'); }
+  if (['mlt', 'cat'].includes(s.type) && ph === 'open') { if (now - st.t0 < 1500) return true; const n = waitingOn('vote'); return n > 0 && askFirst(ph, `${n} still ${s.type === 'cat' ? 'answering' : 'voting'}. Show the result?`); }
+  if (s.type === 'list' && ph === 'open') { if (now - st.t0 < 1500) return true; const t = turn(), n = (st.ls.in || []).filter((p) => players[p] && !(t[p] && t[p].c)).length; return n > 0 && askFirst(ph, `${n} still tapping. Stop them?`); }
   if (s.type !== 'spy' || !['draw', 'vote'].includes(ph)) return false;
   const zoom = document.querySelector('.zoom'); if (zoom) { zoom.remove(); setSpot(null); return true; }
   if (now - st.t0 < 3000) return true;
   const left = waitingOn(ph);
   if (left <= 0) return false;
+  return askFirst(ph, ph === 'draw' ? `${left} still drawing. Stop them?` : `${left} still voting. Unmask now?`);
+}
+// The first press puts the question on the button, the second one means it.
+function askFirst(ph, text) {
   const a = askedNext(); if (a) return Date.now() - a.at < 500;
-  nextAsk = { id: `${st.at}|${ph}`, at: Date.now(), text: ph === 'draw' ? `${left} still drawing. Stop them?` : `${left} still voting. Unmask now?` };
+  nextAsk = { id: `${st.at}|${ph}`, at: Date.now(), text };
   nextLabel(); setTimeout(nextLabel, 5050); return true;
 }
 function nextLabel() { const a = st && askedNext(), t = a ? a.text : 'Next ›', b = $('next'); if (b.textContent !== t) { b.textContent = t; b.classList.toggle('ask', !!a); } }
@@ -362,8 +375,8 @@ setInterval(() => {
   if (tv) { if (s.type === 'relay' && st.phase === 'go') placeSleighs(); return; } // the host's screen decides when to move on
   const n = joined().length, k = ansKey();
   const alive = Object.keys(ans[k] || {}).filter((pid) => players[pid]).length;
-  if (s.type === 'mlt' && st.phase === 'open' && (left <= 0 || (n && alive >= n))) reveal();
-  if (s.type === 'cat' && st.phase === 'open' && (left <= 0 || (n && alive >= n))) revealCat();
+  if (s.type === 'mlt' && st.phase === 'open' && (left <= 0 || (alive && !waitingOn('vote')))) reveal(); // a locked phone doesn't hold everyone up
+  if (s.type === 'cat' && st.phase === 'open' && (left <= 0 || (alive && !waitingOn('vote')))) revealCat();
   // Phones send lines as they're drawn; the extra moment lets the last one arrive.
   if (s.type === 'spy' && st.phase === 'draw' && (now > st.t0 + st.limit + 1500 || (n && doneCount() && !waitingOn('draw')))) startVote();
   // Time's up and nobody voted: something held them up, so they get another 30 seconds instead of the answer.
@@ -386,7 +399,7 @@ function lastSeconds(s, left) {
 let here = {};
 const awake = (pid) => pid.startsWith('bot-') || net.now() - ((here[pid] || {}).t || 0) < 30000;
 const around = () => { const all = joined(), up = all.filter(([pid]) => awake(pid)); return up.length > 1 ? up : all; };
-// How many people Undercover Elf is still waiting for.
+// How many people this round is still waiting for.
 function waitingOn(ph) {
   const k = cur().key, d = draws[k] || {}, a = ans[k] || {};
   return around().filter(([pid]) => (ph === 'draw' ? !(d[pid] || {}).done : !a[pid])).length;
@@ -414,7 +427,7 @@ function render() {
   welcome.show(!tv && !small.matches && !!st && s.type === 'lobby' && (greetAgain || (greeted() !== st.run && gone !== st.run)));
   if (welcome.on) { $('where').textContent = 'Welcome'; snowHard(true); return; }
   followDrawing(st && s.type === 'spy' ? `${s.key}` : ''); followTie(!!(st && s.tie && st.phase === 'go'));
-  const key = st ? `${st.run}|${st.step}|${st.phase}|${st.at || 0}|${st.cut ? 1 : ''}${st.all ? 2 : ''}|${s.type === 'tap' && st.phase === 'ready' ? racers().length : s.type === 'relay' && st.phase !== 'teams' ? Object.keys((relay && relay.now) || {}).join() : ''}` : 'none';
+  const key = st ? `${st.run}|${st.step}|${st.phase}|${st.at || 0}|${st.cut ? 1 : ''}${st.all ? 2 : ''}|${s.type === 'tap' && ['ready', 'go'].includes(st.phase) ? racers().length : s.type === 'relay' && st.phase !== 'teams' ? Object.keys((relay && relay.now) || {}).join() : ''}` : 'none';
   if (key !== builtKey) { builtKey = key; build(s); }
   live(s);
   $('where').textContent = where(s);
@@ -440,6 +453,7 @@ function build(s) {
   const el = $('stage');
   came = arena.where(); arena.clear();
   const ph = st ? st.phase : 'show', was = seen, moved = !!(st && was && (was.step !== st.step || was.at !== st.at));
+  if (was && !moved && was.phase !== ph) shownAt = performance.now();
   seen = st ? { step: st.step, at: st.at, phase: ph } : null;
   waits.forEach(clearTimeout); waits = []; sfx.stop(); podium = 0; lastSec = -1; shout.until = 0; hello.until = 0; count.last = null;
   if (moved || !was) leader = '';
@@ -532,7 +546,7 @@ function build(s) {
       el.innerHTML = two ? `<div class="unmask two"><div class="pair">${elves.map((e) => `<figure><div class="card big draws">${drawingSVG(linesOf((draws[s.key] || {})[e]))}</div><figcaption>${players[e] ? av(players[e]) : ''} ${esc((players[e] || {}).name || 'Someone who left')}</figcaption><p class="stamp">${spyCaught(t, e) ? 'Caught!' : 'Got away!'}</p></figure>`).join('')}</div>
         <div>${head}<h1>Meet the undercover elves!</h1>
         <p class="lede">Everyone drew <b>${esc(w.all)}</b>. The elves drew <b>${esc(w.spy)}</b>.</p>${bars}</div></div>` : `<div class="unmask"><div class="card big draws">${drawingSVG(linesOf((draws[s.key] || {})[st.spy]))}</div>
-        <div>${head}<h1>${sp ? `${av(sp)} ${esc(sp.name)}` : 'Nobody'} was the undercover elf!</h1>
+        <div>${head}<h1>${sp ? `${av(sp)} ${esc(sp.name)}` : esc(st.who || 'Someone who left')} was the undercover elf!</h1>
         <p class="stamp">${STAMP[got]}</p>
         <p class="lede">Everyone drew <b>${esc(w.all)}</b>. The elf drew <b>${esc(w.spy)}</b>.</p>${bars}</div></div>`;
       const show = () => { race(); later(1250, () => { document.querySelectorAll('.unmask .big').forEach((e, i) => boom(`.unmask figure:nth-child(${i + 1}) .big, .unmask > .big`, 70, 2)); sfx.play(got === 'none' ? 'time' : got); }); };
@@ -591,7 +605,7 @@ function buildPodium(box, rk, play, loud) {
   const h = box.querySelector('h2'), say = (t) => { h.textContent = t; if (!calm) h.animate([{ transform: 'scale(1.3)', opacity: 0 }, { transform: 'none', opacity: 1 }], 350); }, champ = G3[0].length > 1 ? 'Our champions!' : any ? `${G3[0][0].p.name} is the champion!` : '';
   const up = (i, fall) => { const e = box.querySelector(`.p${i}`); e.classList.add('on'); if (fall && !calm) e.querySelectorAll('.fig').forEach((f, n) => f.animate([{ transform: 'translateY(-90vh)', easing: 'cubic-bezier(.5,0,.9,.6)' }, { transform: 'none', offset: .55, easing: 'ease-out' }, { transform: 'translateY(-9%)', offset: .74, easing: 'ease-in' }, { transform: 'none' }], { duration: 850, delay: n * 110, fill: 'backwards' })); };
   buildPodium.list = () => {
-    box.innerHTML = `<h1 class="all">Final scores</h1><div class="bars two" id="bars"></div>`; boardBars();
+    box.innerHTML = `<h1 class="all">Final scores</h1><div class="bars two" id="bars"></div>`; boardBars(null, true);
   };
   if (st.all) return buildPodium.list();
   if (!play) { [1, 2, 3].forEach((i) => up(i)); podium = 2; if (any) { h.textContent = champ; fx.rain(true); if (loud) sfx.play('fanfare'); later(300, () => boom('.p1 .figs', 90, 2)); } return; }
@@ -763,11 +777,12 @@ function barsHTML(rows, maxV) {
   return rows.map((r, i) => `<div class="bar" style="--i:${i}"${r.pid ? ` data-who="${esc(r.pid)}"` : ''}><div class="bl"><span>${r.label}</span><b>${r.count ? `<span data-n="${r.v}">0</span>` : r.valText}</b></div>
     <div class="bt"><i style="--w:${maxV ? (r.v / maxV) * 100 : 0}%;background:${r.color || 'var(--barfill)'}"></i></div></div>`).join('');
 }
-// Top ten, in two columns: 1 to 5, then 6 to 10.
-function boardBars(before) {
-  const rk = ranking(players, points).slice(0, 10), max = Math.max(1, ...rk.map((r) => r.score));
+// Top ten, in two columns: 1 to 5, then 6 to 10. The final scores show everyone, so nobody goes home without seeing their name.
+function boardBars(before, all) {
+  const every = ranking(players, points), rk = all ? every : every.slice(0, 10), rows = Math.max(5, Math.ceil(rk.length / 2)), max = Math.max(1, ...rk.map((r) => r.score));
   $('bars').innerHTML = barsHTML(rk.map((r) => ({ label: `<span class="rk">${(r.score && ['🥇', '🥈', '🥉'][r.place - 1]) || `${r.place}.`}</span> ${av(r.p)} ${esc(r.p.name)}`, v: r.score, count: true, pid: r.pid })), max);
   if (rk.some((r) => r.score) && !tv) $('bars').insertAdjacentHTML('afterend', `<p class="hint bd-hint">${CLICK} a name to see where the points came from</p>`);
+  $('bars').style.setProperty('--rows', rows); $('bars').classList.toggle('many', rows > 6);
   boardBefore = points; if (!before || !climb(rk, before)) race();
 }
 /* ---------- one player's points, shown to the room ---------- */
@@ -1199,7 +1214,7 @@ function listen() {
 }
 // Nobody signs in. Until the room is open there's only the game's background; if that takes long, say so.
 const again = () => location.reload(), slow = setTimeout(() => { if (!user && $('gate').className === 'wait') gate('Still connecting…', 'Check the internet, then try again.', 'Try again', again); }, 9000);
-begins().catch(stuck).then(() => clearTimeout(slow));
+goOutside(() => begins().catch(stuck).then(() => clearTimeout(slow))); // out of Viber or Messenger first, into the real browser
 // A projector is showing this game for as long as it keeps saying so.
 if (!tv) setInterval(() => { const on = net.now() - ((here.tv || {}).t || 0) < 20000; sfx.away(on); document.body.classList.toggle('cast', on); }, 1000);
 // On the projector, the sound button only shows when it's needed.

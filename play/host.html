@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#5C1520">
 <title>Game Night · Big Screen</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=1d9abf72c6">
+<link rel="stylesheet" href="theme.css?v=60c3f3072c">
 <style>
 /* The big screen. One thing to look at per screen, big enough for the back of the room.
    Color and type live in theme.css. A thin dock at the bottom is for the host.
@@ -261,8 +261,9 @@ body[data-theme=mlt] .bar-ctl{background:rgba(255,253,248,.72);color:#4B2A25}bod
 .bd .none{font-size:30px}
 
 /* leaderboards: 1 to 5, then 6 to 10 */
-.bars.two{grid-template-rows:repeat(5,auto);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:1.8vh 4vw;max-width:none}
+.bars.two{grid-template-rows:repeat(var(--rows,5),auto);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:1.8vh 4vw;max-width:none}
 .final .bars.two{gap:1vh 4vw}
+@media (min-width:701px) and (min-height:481px){.final .bars.two.many{gap:calc(5vh/var(--rows)) 4vw}.final .many .bl{font-size:clamp(13px,min(2vw,calc(25vh/var(--rows))),40px);line-height:1.2;margin-bottom:0}.final .many .bt{height:clamp(3px,calc(5vh/var(--rows)),12px)}}
 .bar .bl span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 
 /* tap race: one lane per player */
@@ -541,8 +542,8 @@ body[data-theme=mlt] .bar-ctl{background:#F0E6D6}
   <button id="next" type="button" title="Next (→ or Space)">Next ›</button>
 </div>
 <div id="gate" class="wait"></div>
-<script src="content.js?v=1d9abf72c6"></script>
-<script src="config.js?v=1d9abf72c6"></script>
-<script src="js/host.js?v=1d9abf72c6"></script>
+<script src="content.js?v=60c3f3072c"></script>
+<script src="config.js?v=60c3f3072c"></script>
+<script src="js/host.js?v=60c3f3072c"></script>
 </body>
 </html>
