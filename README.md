@@ -41,3 +41,4 @@
 - Words, prompts, points, timings and the number of rounds are in `crew/content.js`. The code is in `_source/crew/`.
 - After any change, run `cd _source && npm install && node build-crew.mjs`. It never touches the family game in `play/`, and the family build never touches this one.
 - It uses the same Firebase project and host account, with its own data: `g/crew`, `g/ans/crew` and `g/draw/crew-*`. `crew/host.html?newgame` clears only the crew's data. The games in `play/` live in `rooms/` and can't touch it.
+- Links opened inside Viber, Messenger and other apps hand themselves to Safari or the phone’s browser (`_source/crew/outside.js`). Facebook’s apps on an iPhone need a tap, and every phone gets written steps and a link to copy.

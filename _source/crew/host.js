@@ -3,6 +3,7 @@ import QRCode from 'qrcode';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut, onAuthStateChanged } from 'firebase/auth';
 import { net } from './net.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
+import { goOutside } from './outside.js';
 import { makeWelcome } from './welcome.js';
 import { makeArena, makeFx, snow, flyFrom, countUp, slam, letters, calm } from './motion.js';
 import { santa, flyingHat } from './santa.js';
@@ -88,14 +89,24 @@ const newRun = () => 'r' + Date.now().toString(36);
 // and skip the vote. Next does nothing for a moment after each change, and cutting people off takes a second press.
 let nextAsk = null; // { id, at, text } = the question on the Next button
 const askedNext = () => (nextAsk && nextAsk.id === `${st.at}|${st.phase}` && Date.now() - nextAsk.at < 5000 ? nextAsk : null);
+// The same goes for a race that's still on, a vote that's still open, and a result that has only just come up.
+let shownAt = 0; // when the phase on screen last changed by itself or with Next
 function tooSoon(s, ph, now) {
+  if (['reveal', 'done'].includes(ph)) return holdLeft(s, st, now) > 0 || performance.now() - shownAt < 1500;
+  if (s.type === 'tap' && ph === 'ready') return now - st.at < 800; // a double press doesn't start the race
+  if (s.type === 'tap' && ph === 'go') { if (now < st.t0) return true; if (now > st.t0 + st.limit) return true; return askFirst(ph, 'Race still on. End it now?'); }
+  if (s.type === 'mlt' && ph === 'open') { if (now - st.t0 < 1500) return true; const n = waitingOn('vote'); return n > 0 && askFirst(ph, `${n} still voting. Show the result?`); }
   if (s.type !== 'spy' || !['draw', 'vote'].includes(ph)) return false;
   const zoom = document.querySelector('.zoom'); if (zoom) { zoom.remove(); return true; }
   if (now - st.t0 < 3000) return true;
   const left = waitingOn(ph);
   if (left <= 0) return false;
+  return askFirst(ph, ph === 'draw' ? `${left} still drawing. Stop them?` : `${left} still voting. Unmask now?`);
+}
+// The first press puts the question on the button, the second one means it.
+function askFirst(ph, text) {
   const a = askedNext(); if (a) return Date.now() - a.at < 500;
-  nextAsk = { id: `${st.at}|${ph}`, at: Date.now(), text: ph === 'draw' ? `${left} still drawing. Stop them?` : `${left} still voting. Unmask now?` };
+  nextAsk = { id: `${st.at}|${ph}`, at: Date.now(), text };
   nextLabel(); setTimeout(nextLabel, 5050); return true;
 }
 function nextLabel() { const a = st && askedNext(), t = a ? a.text : 'Next ›', b = $('next'); if (b.textContent !== t) { b.textContent = t; b.classList.toggle('ask', !!a); } }
@@ -170,16 +181,21 @@ function rescore() {
   const s = cur(); if (!ready() || !st || st.phase !== 'reveal' || !['mlt', 'spy'].includes(s.type)) return;
   const sig = st.at + JSON.stringify(good(s.key)); if (sig === scored) return;
   const again = scored.startsWith(String(st.at)); scored = sig; if (!again) return;
-  if (s.type === 'mlt') scoreVotes(); else { scoreSpy(); builtKey = ''; }
+  if (s.type === 'mlt') scoreVotes(); else { scoreSpy(); const got = verdict(); if (got !== st.got) { net.update(`meta/${s.key}`, { got }); net.update('state', { got }); } builtKey = ''; }
 }
 // A reveal remembers when it happened, so opening the round again later shows the same answers.
 function showAnswers(score) {
   const k = cur().key, end = net.now() + 250; st = Object.assign({}, st, { phase: 'reveal', end }); scored = st.at + JSON.stringify(good(k));
-  score(); net.update(`meta/${k}`, { end }); return net.update('state', { phase: 'reveal', end });
+  score(); const more = cur().type === 'spy' ? { end, got: verdict() } : { end };
+  net.update(`meta/${k}`, more); return net.update('state', { phase: 'reveal', ...more });
 }
 function tally(a) { const t = {}; Object.entries(a || {}).forEach(([pid, v]) => { if (v && v.c && v.c !== pid) t[v.c] = (t[v.c] || 0) + 1; }); return t; }
 // Caught = the impostor has more votes than anyone else. A tie lets them slip away.
 function spyCaught(t, elf) { const mine = t[elf] || 0; return mine > 0 && Object.values(t).filter((v) => v >= mine).length <= elvesOf(st).length; }
+
+// How the round ended, decided once here and sent along with the reveal, so the impostor's phone always says the same as this screen.
+function verdict() { const t = tally(good(cur().key)), elves = elvesOf(st); return !Object.keys(t).length ? 'none' : elves.length && elves.every((e) => spyCaught(t, e)) ? 'caught' : 'away'; }
+const STAMP = { none: 'Walay niboto!', caught: 'Dakop ka!', away: 'Nakalusot!' };
 
 function reveal() { return showAnswers(cur().type === 'mlt' ? scoreVotes : scoreSpy); }
 function scoreSpy() {
@@ -238,7 +254,7 @@ setInterval(() => {
   if (s.type === 'tap' && st.phase === 'go') { tickRace(now); if (now > st.t0 + st.limit + 1200) finishTap(); /* the last whacks need a moment to arrive */ }
   const n = joined().length, k = ansKey();
   const alive = Object.keys(ans[k] || {}).filter((pid) => players[pid]).length;
-  if (s.type === 'mlt' && st.phase === 'open' && (left <= 0 || (n && alive >= n))) reveal();
+  if (s.type === 'mlt' && st.phase === 'open' && (left <= 0 || (alive && !waitingOn('vote')))) reveal(); // a locked phone doesn't hold everyone up
   // Phones send lines as they're drawn; the extra moment lets the last one arrive.
   if (s.type === 'spy' && st.phase === 'draw' && (now > st.t0 + st.limit + 1500 || (n && doneCount() && !waitingOn('draw')))) startVote();
   // Time's up and nobody voted: something held them up, so they get another 30 seconds instead of the answer.
@@ -259,7 +275,7 @@ function lastSeconds(s, left) {
 let here = {};
 const awake = (pid) => pid.startsWith('bot-') || net.now() - ((here[pid] || {}).t || 0) < 30000;
 const around = () => { const all = joined(), up = all.filter(([pid]) => awake(pid)); return up.length > 1 ? up : all; };
-// How many people Undercover Elf is still waiting for.
+// How many people this round is still waiting for.
 function waitingOn(ph) {
   const k = cur().key, d = draws[k] || {}, a = ans[k] || {};
   return around().filter(([pid]) => (ph === 'draw' ? !(d[pid] || {}).done : !a[pid])).length;
@@ -287,7 +303,7 @@ function render() {
   welcome.show(!!st && s.type === 'lobby' && !wiping() && (greetAgain || (greeted() !== st.run && gone !== st.run)));
   if (welcome.on) { $('where').textContent = 'Welcome'; snowHard(true); return; }
   followDrawing(st && s.type === 'spy' ? `${s.key}` : '');
-  const key = st ? `${st.run}|${st.step}|${st.phase}|${st.at || 0}|${st.cut ? 1 : ''}|${s.type === 'tap' && st.phase === 'ready' ? racers().length : ''}` : 'none';
+  const key = st ? `${st.run}|${st.step}|${st.phase}|${st.at || 0}|${st.cut ? 1 : ''}|${s.type === 'tap' && ['ready', 'go'].includes(st.phase) ? racers().length : ''}` : 'none';
   if (key !== builtKey) { builtKey = key; build(s); }
   live(s);
   $('where').textContent = where(s);
@@ -310,6 +326,7 @@ function build(s) {
   const el = $('stage');
   came = arena.where(); arena.clear();
   const ph = st ? st.phase : 'show', was = seen, moved = !!(st && was && (was.step !== st.step || was.at !== st.at));
+  if (was && !moved && was.phase !== ph) shownAt = performance.now();
   seen = st ? { step: st.step, at: st.at, phase: ph } : null;
   waits.forEach(clearTimeout); waits = []; sfx.stop(); podium = 0; lastSec = -1; shout.until = 0; hello.until = 0; count.last = null;
   if (moved || !was) leader = '';
@@ -369,15 +386,15 @@ function build(s) {
       gallery();
       flyFrom([...document.querySelectorAll('.gallery figure')], (e) => came[e.dataset.p]);
     } else {
-      const elves = elvesOf(st), sp = players[st.spy], w = words(), t = tally(good(s.key)), caught = elves.length > 0 && elves.every((e) => spyCaught(t, e));
+      const elves = elvesOf(st), sp = players[st.spy], w = words(), t = tally(good(s.key)), got = verdict();
       const rows = Object.entries(t).filter(([pid]) => players[pid]).sort((a, b) => b[1] - a[1]).slice(0, 4)
         .map(([pid, v]) => ({ label: `${av(players[pid])} ${esc(players[pid].name)}${elves.includes(pid) ? ' 🧝' : ''}`, v, valText: `${v} boto`, color: elves.includes(pid) ? 'var(--barfill)' : 'var(--dim)' }));
       const bars = `<div class="bars" id="bars">${rows.length ? barsHTML(rows, rows[0].v) : ''}</div>`;
       el.innerHTML = `<div class="unmask"><div class="card big draws">${drawingSVG(linesOf((draws[s.key] || {})[st.spy]))}</div>
         <div>${head}<h1>${sp ? `Si ${av(sp)} ${esc(sp.name)}` : 'Nihawa na'} ang impostor!</h1>
-        <p class="stamp">${caught ? 'Dakop ka!' : 'Nakalusot!'}</p>
+        <p class="stamp">${STAMP[got]}</p>
         <p class="lede">Word sa tanan: <b>${esc(w.all)}</b>. Word sa impostor: <b>${esc(w.spy)}</b>.</p>${bars}</div></div>`;
-      const show = () => { race(); later(1250, () => { document.querySelectorAll('.unmask .big').forEach((e, i) => boom(`.unmask figure:nth-child(${i + 1}) .big, .unmask > .big`, 70, 2)); sfx.play(caught ? 'caught' : 'away'); }); };
+      const show = () => { race(); later(1250, () => { document.querySelectorAll('.unmask .big').forEach((e, i) => boom(`.unmask figure:nth-child(${i + 1}) .big, .unmask > .big`, 70, 2)); sfx.play(got === 'none' ? 'time' : got); }); };
       if (hold) unmask(el.firstChild, hold, show); else show();
     }
   } else if (s.type === 'board') {
@@ -432,7 +449,7 @@ function buildPodium(box, rk, play, loud) {
   const h = box.querySelector('h2'), say = (t) => { h.textContent = t; if (!calm) h.animate([{ transform: 'scale(1.3)', opacity: 0 }, { transform: 'none', opacity: 1 }], 350); }, champ = G3[0].length > 1 ? 'Sila ang champions!' : any ? `Champion si ${G3[0][0].p.name}!` : '';
   const up = (i, fall) => { const e = box.querySelector(`.p${i}`); e.classList.add('on'); if (fall && !calm) e.querySelectorAll('.fig').forEach((f, n) => f.animate([{ transform: 'translateY(-90vh)', easing: 'cubic-bezier(.5,0,.9,.6)' }, { transform: 'none', offset: .55, easing: 'ease-out' }, { transform: 'translateY(-9%)', offset: .74, easing: 'ease-in' }, { transform: 'none' }], { duration: 850, delay: n * 110, fill: 'backwards' })); };
   buildPodium.list = () => {
-    box.innerHTML = `<h1 class="all">Final scores</h1><div class="bars two" id="bars"></div>`; boardBars();
+    box.innerHTML = `<h1 class="all">Final scores</h1><div class="bars two" id="bars"></div>`; boardBars(null, true);
   };
   if (!play) { [1, 2, 3].forEach((i) => up(i)); podium = 2; if (any) { h.textContent = champ; fx.rain(true); if (loud) sfx.play('fanfare'); later(300, () => boom('.p1 .figs', 90, 2)); } return; }
   podium = 1;
@@ -548,10 +565,11 @@ function barsHTML(rows, maxV) {
   return rows.map((r, i) => `<div class="bar" style="--i:${i}"${r.pid ? ` data-who="${esc(r.pid)}"` : ''}><div class="bl"><span>${r.label}</span><b>${r.count ? `<span data-n="${r.v}">0</span>` : r.valText}</b></div>
     <div class="bt"><i style="--w:${maxV ? (r.v / maxV) * 100 : 0}%;background:${r.color || 'var(--barfill)'}"></i></div></div>`).join('');
 }
-// Top ten, in two columns: 1 to 5, then 6 to 10.
-function boardBars(before) {
-  const rk = ranking(players, points).slice(0, 10), max = Math.max(1, ...rk.map((r) => r.score));
+// Top ten, in two columns: 1 to 5, then 6 to 10. The final scores show everyone, so nobody goes home without seeing their name.
+function boardBars(before, all) {
+  const every = ranking(players, points), rk = all ? every : every.slice(0, 10), rows = Math.max(5, Math.ceil(rk.length / 2)), max = Math.max(1, ...rk.map((r) => r.score));
   $('bars').innerHTML = barsHTML(rk.map((r) => ({ label: `<span class="rk">${(r.score && ['🥇', '🥈', '🥉'][r.place - 1]) || `${r.place}.`}</span> ${av(r.p)} ${esc(r.p.name)}`, v: r.score, count: true, pid: r.pid })), max);
+  $('bars').style.setProperty('--rows', rows); $('bars').classList.toggle('many', rows > 6);
   if (rk.some((r) => r.score)) $('bars').insertAdjacentHTML('afterend', '<p class="hint bd-hint">I-click ang ngalan para makita asa gikan ang points</p>');
   boardBefore = points; if (!before || !climb(rk, before)) race();
 }
@@ -734,6 +752,7 @@ const signIn = hostAuth((u) => {
 $('signin').onclick = () => signIn().catch((e) => { $('gateMsg').textContent = e.message; });
 
 /* ---------- data (subscribed last, so everything above is ready) ---------- */
+goOutside(true); // out of Viber or Messenger, into the real browser
 keepAwake(); watchConnection(net); noZoom();
 stayFresh(() => !!st && cur().type === 'tap' && st.phase === 'go');
 // Tell the phones which version this screen runs, and point out phones that are behind.

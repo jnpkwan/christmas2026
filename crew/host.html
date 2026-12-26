@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#5C1520">
 <title>Bayfront Noodle House · Big Screen</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=aa8f4ac4f9">
+<link rel="stylesheet" href="theme.css?v=612183f954">
 <style>
 /* The projector. One thing to look at per screen, big enough for the back of the room.
    Color and type live in theme.css. A thin dock at the bottom is for the host. */
@@ -34,6 +34,8 @@ h1{font-size:clamp(40px,5.4vw,110px)}
 .bar-ctl .gap{flex:1}
 .bar-ctl #snd{white-space:nowrap;padding:0 10px}.bar-ctl #vol{width:84px;flex:none;accent-color:#FFF8EC}
 @media (max-width:1250px){.bar-ctl #where{display:none}}
+/* On a phone the controls slide sideways and Next stays put. */
+@media (max-width:900px){.bar-ctl{overflow-x:auto}.bar-ctl>*{flex:none}.bar-ctl .gap{display:none}.bar-ctl #next{position:sticky;right:0;box-shadow:0 0 0 6px rgba(43,10,17,.9)}}
 
 #timerWrap{position:absolute;top:2.4vh;right:2.2vw;width:clamp(76px,min(7.4vw,13.4vh),140px);height:clamp(76px,min(7.4vw,13.4vh),140px);display:grid;place-items:center;z-index:4}
 #timerWrap svg{position:absolute;top:0;left:0;width:100%;height:100%;transform:rotate(-90deg)}#timerWrap circle{fill:none;stroke-width:7;stroke:var(--tint)}#timerWrap #ring{stroke:var(--cream);stroke-linecap:round;stroke-dasharray:100;transition:stroke-dashoffset .3s linear}
@@ -46,10 +48,13 @@ body[data-theme=mlt] .bar-ctl{background:rgba(255,253,248,.72);color:#4B2A25}bod
 
 /* lobby */
 .lobby{height:100%;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);gap:4vw;align-items:center}
-.join h1{font-size:clamp(36px,4.4vw,90px)}
-.qr{width:min(31vw,54vh);aspect-ratio:1;background:#fff;border-radius:clamp(22px,2.4vw,42px);padding:clamp(16px,1.7vw,30px);margin-top:3vh;box-shadow:var(--shadow)}
-.qr svg{width:100%;height:100%;display:block}
-.url{margin-top:2vh;font-weight:600;letter-spacing:-.015em;font-size:clamp(18px,1.7vw,34px);color:var(--cream);word-break:break-all}
+.join h1{font-size:clamp(32px,min(4.4vw,8.4vh),90px)}
+/* The QR gives way, so the address under it always shows, whatever the window's shape. */
+.join{height:100%;min-height:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center}.join>*{flex:none}
+.join .qr{flex:0 1 min(31vw,54vh,600px);min-height:0;max-width:100%}
+.qr{--p:clamp(16px,1.7vw,30px);position:relative;aspect-ratio:1;background:#fff;border-radius:clamp(22px,2.4vw,42px);margin-top:3vh;box-shadow:var(--shadow)}
+.qr svg{position:absolute;left:var(--p);top:var(--p);width:calc(100% - 2*var(--p));height:calc(100% - 2*var(--p));display:block}
+.url{margin-top:2vh;font-weight:600;letter-spacing:-.015em;font-size:clamp(18px,min(1.7vw,3.3vh),34px);color:var(--cream);word-break:break-all}
 .demo-note{margin-top:.6em;color:var(--gold);font-size:clamp(14px,1vw,20px)}
 .count-all{color:var(--cream);font-weight:700;letter-spacing:-.02em;font-size:clamp(22px,2.3vw,46px);margin-bottom:1.6vh}
 
@@ -238,8 +243,8 @@ body[data-theme=mlt] .bar-ctl{background:rgba(255,253,248,.72);color:#4B2A25}bod
 .bd .none{font-size:30px}
 
 /* leaderboards: 1 to 5, then 6 to 10 */
-.bars.two{grid-template-rows:repeat(5,auto);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:1.8vh 4vw;max-width:none}
-.final .bars.two{gap:1vh 4vw}
+.bars.two{grid-template-rows:repeat(var(--rows,5),auto);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:1.8vh 4vw;max-width:none}
+.final .bars.two{gap:1vh 4vw}.final .bars.two.many{gap:calc(5vh/var(--rows)) 4vw}.final .many .bl{font-size:clamp(13px,min(2vw,calc(25vh/var(--rows))),40px);line-height:1.2;margin-bottom:0}.final .many .bt{height:clamp(3px,calc(5vh/var(--rows)),12px)}
 .bar .bl span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 
 /* tap race: one lane per player */
@@ -422,8 +427,8 @@ body[data-theme=mlt] .bar-ctl{background:rgba(255,253,248,.72);color:#4B2A25}bod
   <button id="next" type="button" title="Next (→ or Space)">Next ›</button>
 </div>
 <div id="gate" hidden><div><h1>Bayfront Noodle House</h1><p>Sign in as the host to run the big screen.</p><button id="signin" type="button">Sign in with Google</button><p id="gateMsg"></p></div></div>
-<script src="content.js?v=aa8f4ac4f9"></script>
-<script src="config.js?v=aa8f4ac4f9"></script>
-<script src="js/host.js?v=aa8f4ac4f9"></script>
+<script src="content.js?v=612183f954"></script>
+<script src="config.js?v=612183f954"></script>
+<script src="js/host.js?v=612183f954"></script>
 </body>
 </html>

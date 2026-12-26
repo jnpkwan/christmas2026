@@ -2,8 +2,12 @@
 // Nothing here may ever stop the game: if sound isn't available, every call does nothing.
 const KEY = 'crewgame-sound';
 let vol = .7, muted = false, ctx = null, out = null, hiss = null, onChange = () => {}, last = {};
-try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); if (s.vol >= 0 && s.vol <= 1) vol = s.vol; muted = !!s.muted; } catch { /* private mode */ }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ vol, muted })); } catch { /* private mode */ } };
+try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); if (s.vol >= 0 && s.vol <= 1) vol = s.vol; } catch { /* private mode */ }
+// A mute lasts through a refresh, but a new tab always starts with sound.
+try { muted = sessionStorage.getItem(KEY) === 'muted'; } catch { /* private mode */ }
+// On an iPhone this plays even with the ring switch on silent, like a video does.
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* fine */ }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ vol })); sessionStorage.setItem(KEY, muted ? 'muted' : ''); } catch { /* private mode */ } };
 const level = () => (muted ? 0 : vol * vol * 1.1);
 
 function unlock() {

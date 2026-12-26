@@ -1,6 +1,7 @@
 // Phone screen. Everyone types a name and picks an avatar, then the phone follows the projector.
 import { net } from './net.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
+import { goOutside } from './outside.js';
 import { santa, flyingHat } from './santa.js';
 import { makePanel } from './breakdown.js';
 import { makePad, linesOf, drawingSVG, readPiece, PAGE } from './draw.js';
@@ -56,7 +57,7 @@ function render() {
   // The big screen is still holding the result back: so do I.
   const wait = drum(); if (wait) { clearTimeout(drumT); drumT = setTimeout(render, wait + 40); }
   const posing = joined && (shot || camNote) && !playing(); // a new photo, waiting for a yes
-  const key = posing ? `shot|${shot.length}|${camNote}` : !joined ? `join|${joinName || ''}|${shot.length}|${camNote}|${noCam ? 1 : ''}` : `${st && st.run}|${st && st.step}|${st && st.phase}|${st && st.at}|${!!myAns}|${drawn()}|${((s.type === 'mlt' && st.phase === 'open') || (s.type === 'spy' && st.phase === 'vote')) && !myAns ? (s.type === 'spy' ? artists() : roster()).map(([pid, p]) => pid + p.name).join() : ''}|${!!draws}|${myPts}|${wait ? 1 : 0}|${st && st.cut ? 1 : 0}`;
+  const key = posing ? `shot|${shot.length}|${camNote}` : !joined ? `join|${joinName || ''}|${shot.length}|${camNote}|${noCam ? 1 : ''}` : `${st && st.run}|${st && st.step}|${st && st.phase}|${st && st.at}|${!!myAns}|${drawn()}|${((s.type === 'mlt' && st.phase === 'open') || (s.type === 'spy' && st.phase === 'vote')) && !myAns ? (s.type === 'spy' ? artists() : roster()).map(([pid, p]) => pid + p.name).join() : ''}|${!!draws}|${myPts}|${wait ? 1 : 0}|${st && st.cut ? 1 : 0}|${(st && st.got) || ''}`;
   const theme = joined ? themeOf(s) : 'home';
   if (document.body.dataset.theme !== theme) { document.body.dataset.theme = theme; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.body).getPropertyValue('--dark').trim(); }
   if (key !== builtKey) { builtKey = key; const y = scrollY, at = st && st.phase === 'vote' ? `${st.run}|${st.step}` : ''; if (posing) buildPhoto(); else if (joined) build(s); else buildJoin(); refit();
@@ -184,7 +185,7 @@ function join(name) {
 
 const mineBtn = (r) => (r && r.score ? '<button class="how" data-mine>Tan-awa asa gikan ang akong points</button>' : '');
 // A picture on the first line gets drawn big.
-function waiting(big, small) { return `<div class="wait"><div class="big">${big.replace(/^(<span class="av"[^>]*>.*?<\/span>|[^\w<&]{1,9})<br>/, '<span class="em">$1</span>')}</div><p>${small || duo('Tan-aw sa big screen')}</p></div>`; }
+function waiting(big, small) { return `<div class="wait"><div class="big">${big.replace(/^(<span class="av"[^>]*>.*?<\/span>|[^\w<&]{1,9})<br>/, '<span class="em">$1</span>')}</div><p>${small || duo('Tan-aw sa big screen', 'Tumingin sa big screen')}</p></div>`; }
 
 // How much screen is really visible. Browser bars, Display Zoom and page zoom all eat into it, and 100vh ignores the bars.
 const root = document.documentElement, vv = window.visualViewport;
@@ -253,7 +254,7 @@ function build(s) {
     else if (ph === 'ready') body = waiting(s.tie ? `⚡<br>Tabla ka sa ${NTH[st.tp || 1]}!` : `🎅<br>Round ${s.n}: ${esc(v.name)}`, bi(v.rule)) .replace('</div><p>', `</div>${v.bare ? `<div class="which"><span>${santa(true)}<b>Hapak!</b></span><span class="no">${santa(false)}<b>Ayaw!</b></span></div>` : ''}<p>`);
     else if (ph === 'go') body = `<div class="whack"><div class="wh"><span id="tapLbl">Ready na…</span><b id="tapN">${taps}</b></div>
       <div class="holes" id="holes" style="--across:${v.across}">${Array.from({ length: n }, (_, i) => `<button class="hole" data-h="${i}" aria-label="Hole ${i + 1}"><span class="santa">${santa(true)}</span></button>`).join('')}</div>${v.bare ? '<p class="hint mid">Walay kalo? Ayaw hapaka!</p>' : ''}</div>`;
-    else body = waiting(`${av(myself)}<br>${taps} ang imong score sa race!`, roundPts() && !s.tie ? `+${fmt(roundPts())} points. ${duo('Tan-awa sa big screen kung kinsa’y nakadaog', duo('Tan-awa sa big screen kung kinsa’y nakadaog', 'Tingnan sa big screen kung sino ang nanalo'))}` : duo('Tan-awa sa big screen kung kinsa’y nakadaog', 'Tingnan sa big screen kung sino ang nanalo'));
+    else body = waiting(`${av(myself)}<br>${taps} ang imong score sa race!`, roundPts() && !s.tie ? `+${fmt(roundPts())} points. ${duo('Tan-awa sa big screen kung kinsa’y nakadaog', 'Tingnan sa big screen kung sino ang nanalo')}` : duo('Tan-awa sa big screen kung kinsa’y nakadaog', 'Tingnan sa big screen kung sino ang nanalo'));
   } else if (s.type === 'mlt') {
     if (pickedSpy && !players[pickedSpy]) pickedSpy = null; // they left
     if (ph === 'open' && !myAns) body = `<div class="vote"><p class="qtext">${bi(s.prompt)}</p>
@@ -280,8 +281,9 @@ function build(s) {
     } else if (ph === 'vote') body = waiting(`${av(players[myAns.c])}<br>Giboto nimo si ${esc((players[myAns.c] || {}).name || '')}`, duo('Hapit na mabuking ang impostor', 'Malapit nang mabuking ang impostor'));
     else {
       const p = (points[k] || {})[me], sp = players[st.spy] || {};
-      body = spy ? waiting(p ? `😎<br>+${fmt(p)}<br><small>Nakalusot ka!</small>` : '🚨<br>Dakop ka!', duo('Tan-awa ang mga boto sa big screen', 'Tingnan ang mga boto sa big screen'))
-        : waiting(p ? `🎯<br>+${fmt(p)}<br><small>Nadakpan nimo ang impostor!</small>` : myAns ? '😅<br>Dili siya ang impostor!' : '🗳️<br>Wala ka moboto', `Si ${av(sp)} ${esc(sp.name || '')} ang impostor`);
+      body = spy && st.got === 'none' ? waiting('🤷<br>Walay niboto!', duo('Walay points karon', 'Walang points ngayon'))
+        : spy ? waiting((st.got ? st.got === 'away' : p) ? `😎<br>${p ? `+${fmt(p)}<br>` : ''}<small>Nakalusot ka!</small>` : '🚨<br>Dakop ka!', duo('Tan-awa ang mga boto sa big screen', 'Tingnan ang mga boto sa big screen'))
+        : waiting(p ? `🎯<br>+${fmt(p)}<br><small>Nadakpan nimo ang impostor!</small>` : myAns ? '😅<br>Dili siya ang impostor!' : '🗳️<br>Wala ka moboto', sp.name ? `Si ${av(sp)} ${esc(sp.name)} ang impostor` : 'Nihawa na ang impostor');
     }
   }
   el.innerHTML = header() + `<main class="body">${body}</main>`;
@@ -448,6 +450,7 @@ let leaveArmed = 0;
 function confirmLeave() { if (Date.now() - leaveArmed < 2500) return true; leaveArmed = Date.now(); const n = document.querySelector('.me .nm'); if (n) { const o = n.innerHTML; n.textContent = 'I-tap usab para mohawa'; setTimeout(() => { if (n.isConnected) n.innerHTML = o; }, 2500); } return false; }
 
 /* ---------- data (subscribed last, so everything above is ready) ---------- */
+goOutside(); // out of Viber or Messenger, into the real browser
 keepAwake(); watchConnection(net); noZoom();
 stayFresh(() => !!st && cur().type === 'tap' && st.phase === 'go');
 // The projector is on another version for more than a moment: say so instead of playing half a game.
