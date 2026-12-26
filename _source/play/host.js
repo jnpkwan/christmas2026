@@ -469,8 +469,8 @@ function build(s) {
         ${net.live ? '' : '<p class="demo-note">Demo mode: open this link in another tab to play along.</p>'}</div>
       <div class="crowd"><p class="count-all" id="joinCount"></p><div class="arena" id="arena"></div></div></div>`;
     const url = linkTo('./'), code = net.live ? roomCode() : '';
-    $('url').innerHTML = `${esc(url.replace(/^https?:\/\//, '').replace(/\?.*/, ''))}${code && !tv ? `<small>Host code <b>${code}</b></small>` : ''}`;
-    $('code').innerHTML = code && !tv ? `Host code <b>${code}</b>` : ''; // players only need the QR; the host needs this to open the projector
+    $('url').innerHTML = `${esc(url.replace(/^https?:\/\//, '').replace(/\?.*/, ''))}${code && !tv ? `<small>Projector code <b>${code}</b></small>` : ''}`;
+    $('code').innerHTML = code && !tv ? `Projector code <b>${code}</b>` : ''; // players only need the QR; the host needs this to open the projector
     if ($('send')) $('send').onclick = (e) => share('Christmas games', url, e.target);
     QRCode.toString(url, { type: 'svg', margin: 1, color: { dark: '#0A0B1E', light: '#FFFFFF' } }).then((svg) => { if ($('qr')) $('qr').innerHTML = svg; });
   } else if (s.type === 'menu') {
@@ -1158,7 +1158,10 @@ function gate(title, text, button, go, was) {
   const f = $('gate').querySelector('form'), i = $('codeIn'); if (i) { i.oninput = () => { i.value = i.value.toUpperCase().replace(/[^A-Z]/g, ''); }; i.focus(); }
   f.onsubmit = (e) => { e.preventDefault(); f.querySelector('button').disabled = true; go(i ? i.value : ''); };
 }
-const askCode = (title, was) => gate(title, 'Type the code from the host’s phone.', 'Show the game', (c) => { location.href = `${location.pathname}?tv=${c}`; }, was || '');
+// Landed on the projector's page but wanted to run the game? The way to the host's page is always right there.
+const hostHere = `<a class="alt" href="host.html">${small.matches ? 'Host from this phone instead' : 'Host a game here instead'}</a>`;
+const askCode = (title, was) => { gate(title, 'This screen only shows the game. Type the projector code from the host’s screen.', 'Show the game', (c) => { location.href = `${location.pathname}?tv=${c}`; }, was || ''); $('gate').querySelector('form').insertAdjacentHTML('beforeend', hostHere); };
+if (tv) document.body.insertAdjacentHTML('beforeend', `<div id="onlyShows"><span>This is the projector view</span>${hostHere}</div>`);
 async function begins() {
   if (tv) {
     const c = (asked.get('tv') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
