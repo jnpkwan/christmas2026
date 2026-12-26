@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#5C1520">
 <title>Game Night · Big Screen</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=4f7b153387">
+<link rel="stylesheet" href="theme.css?v=ae92fe9a61">
 <style>
 /* The big screen. One thing to look at per screen, big enough for the back of the room.
    Color and type live in theme.css. A thin dock at the bottom is for the host.
@@ -41,7 +41,11 @@ h1{font-size:clamp(40px,5.4vw,110px)}
 #sheet,#sheet .in{display:contents}.bar-ctl .gap{order:1}.bar-ctl #mode,.bar-ctl .late{order:2}.bar-ctl #more,.bar-ctl #merge{order:3}.bar-ctl #dots{order:4}.bar-ctl #next{order:5;margin-left:0!important}
 #sheet .ex{position:absolute;right:14px;bottom:calc(100% + 10px);width:330px;display:none;gap:8px;padding:12px;border-radius:22px;background:#2A0C13;box-shadow:0 12px 40px rgba(20,6,4,.5)}
 .menu-on #sheet .ex{display:grid}.bar-ctl #sheet #reset{margin-top:10px;background:none;color:#E9B4A8;font-weight:500}#sheet .ex button{width:100%;height:48px;border-radius:14px;text-align:left}
-.bar-ctl #sheet button,.bar-ctl #sheet select{color:#FFF8EC}.bar-ctl button.ask{background:#D8203A!important;color:#fff!important}
+.bar-ctl #sheet button,.bar-ctl #sheet select{color:#FFF8EC}
+/* wide: one line of buttons, the round picker gives way first, and dark words on the light game */
+@media (min-width:701px) and (min-height:481px){.bar-ctl button{white-space:nowrap;flex:none}.bar-ctl select{flex:0 1 240px;min-width:90px}.bar-ctl #where{flex:0 1 auto;min-width:0}body[data-theme=mlt] .bar-ctl #sheet .in button,body[data-theme=mlt] .bar-ctl #sheet .in select{color:#4B2A25}}
+@media (min-width:701px) and (max-width:1020px){body:not([data-type=lobby]) .bar-ctl #bots{display:none}}
+@media (min-width:701px) and (max-width:860px) and (min-height:481px){body:not(.tv) .bar-ctl #vol{display:none}}.bar-ctl button.ask{background:#D8203A!important;color:#fff!important}
 #note{padding:6px 6px 10px;font-size:16px;line-height:1.35;color:#E3D8C3}#note b{display:block;color:#FFF8EC;font-size:19px;margin:2px 0 8px;overflow-wrap:anywhere}#note .big{font-size:46px;line-height:1;letter-spacing:.08em;margin:4px 0 0}
 .view{display:none}.url small{display:none;margin-top:.3em;font-size:14px;font-weight:500;color:var(--soft)}
 #code{display:none;flex:none;white-space:nowrap;font-size:14px;color:#E9DCCB;margin-left:6px}body[data-type=lobby] #code{display:block}body[data-type=lobby] #where{display:none}body[data-type=lobby] #jump{min-width:0;flex:0 1 240px}@media (max-width:900px){body[data-type=lobby] #sheet:not(.x) #jump{display:none}}@media (max-width:820px){body[data-type=lobby] .bar-ctl #vol{display:none}}.send{display:none}
@@ -109,6 +113,7 @@ body[data-theme=mlt] .bar-ctl{background:rgba(255,253,248,.72);color:#4B2A25}bod
 .float:nth-child(4n+3) .pill{background:var(--p3);color:var(--i3)}
 .float:nth-child(4n+4) .pill{background:var(--p4);color:var(--i4)}
 .pill i{font-style:normal;font-size:1.35em;line-height:1}
+.voter{padding:.22em .8em .22em .24em}.pill.voter i{font-size:2.1em}
 .pill [data-noface]{display:inline-block;white-space:nowrap;margin-top:.25em;text-decoration:none;margin-left:.5em;padding:.3em .7em;border-radius:1.4em;background:#2A1714;color:#FFF8EC;cursor:pointer}
 .pill b{font-weight:600;letter-spacing:-.02em;line-height:1.05;overflow-wrap:anywhere}
 .pill em{font-style:normal;font-weight:700;letter-spacing:-.022em;min-width:1.5em;text-align:center;border-radius:1em;padding:.1em .35em;color:#2A1714;background:#FFF8EC}
@@ -538,8 +543,8 @@ body[data-theme=mlt] .bar-ctl{background:#F0E6D6}
   <button id="next" type="button" title="Next (→ or Space)">Next ›</button>
 </div>
 <div id="gate" class="wait"></div>
-<script src="content.js?v=4f7b153387"></script>
-<script src="config.js?v=4f7b153387"></script>
-<script src="js/host.js?v=4f7b153387"></script>
+<script src="content.js?v=ae92fe9a61"></script>
+<script src="config.js?v=ae92fe9a61"></script>
+<script src="js/host.js?v=ae92fe9a61"></script>
 </body>
 </html>

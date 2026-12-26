@@ -695,9 +695,9 @@ function live(s) {
   const hid = (pid) => ({ id: pid, cls: 'pill', html: `<i>${av(players[pid])}</i><b>…</b>` });
   if ($('arena') && s.type === 'cat') arena.set($('arena'), Object.entries(ans[s.key] || {}).filter(([pid, v]) => players[pid] && v && v.c)
     .map(([pid, v]) => (showLive ? { id: pid, cls: 'pill', html: `<i>${av(players[pid])}</i><b>${esc(v.c)}</b>` } : hid(pid))));
-  // Whose vote it was stays secret.
+  // Hidden, a bubble shows who has voted. Showing, it shows who the vote is for, as a new bubble somewhere else. Never both: who voted for whom stays secret.
   if ($('arena') && s.type === 'mlt') arena.set($('arena'), Object.entries(ans[s.key] || {}).filter(([pid, v]) => players[pid] && v && v.c)
-    .map(([pid, v]) => ({ id: pid, cls: 'pill word', html: `<b>${showLive ? `${av(players[v.c])} ${esc(votedFor(v, players))}` : '…'}</b>` })));
+    .map(([pid, v]) => (showLive ? { id: `for-${pid}`, cls: 'pill word', html: `<b>${av(players[v.c])} ${esc(votedFor(v, players))}</b>` } : { id: pid, cls: 'pill voter', html: `<i>${av(players[pid])}</i><b>✓</b>` })));
   if ($('arena') && s.type === 'spy') {
     arena.set($('arena'), Object.entries(draws[s.key] || {}).filter(([pid, v]) => players[pid] && v && v.done).map(([pid, v]) => (showLive
       ? { id: pid, cls: 'snap', html: `<div class="card">${drawingSVG(linesOf(v))}</div><b>${av(players[pid])} ${esc(players[pid].name)}</b>` }
@@ -764,7 +764,8 @@ function drawPiles(from) {
   box.innerHTML = gs.length ? gs.map((g, i) => `<div class="pile${g.top ? ' top' : ''}" style="--i:${i};--r:${Math.min(gs.length - 1 - i, 8)}"><div class="ph">${g.top ? '<u>👑</u>' : ''}<i>${g.who ? av(players[g.who]) : '👋'}</i><b>${esc(g.name)}</b><em>${g.items.length}</em></div>
     <div class="ws">${g.items.map((it) => `<span data-w="${esc(it.pid)}">💛</span>`).join('')}</div></div>`).join('') : '<p class="lede">No votes!</p>';
   fitPiles();
-  if (from) flyFrom([...box.querySelectorAll('[data-w]')], (e) => from[e.dataset.w]);
+  // The hearts leave from the bubbles in a mixed-up order, so nobody can follow a face to its vote.
+  if (from) { const spots = Object.values(from).sort(() => Math.random() - .5); flyFrom([...box.querySelectorAll('[data-w]')], () => spots.pop()); }
 }
 function fitPiles() {
   const box = $('piles'); if (!box) return;
