@@ -1,10 +1,10 @@
 // Projector sound, made in code (no files, no songs). Browsers keep it off until the host clicks or presses a key.
 // Nothing here may ever stop the game: if sound isn't available, every call does nothing.
 const KEY = 'gamenight-sound';
-let vol = .7, muted = false, ctx = null, out = null, hiss = null, onChange = () => {}, last = {};
+let vol = .7, muted = false, away = false, ctx = null, out = null, hiss = null, onChange = () => {}, last = {};
 try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); if (s.vol >= 0 && s.vol <= 1) vol = s.vol; muted = !!s.muted; } catch { /* private mode */ }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ vol, muted })); } catch { /* private mode */ } };
-const level = () => (muted ? 0 : vol * vol * 1.1);
+const level = () => (muted || away ? 0 : vol * vol * 1.1);
 
 function unlock() {
   try {
@@ -21,7 +21,7 @@ function unlock() {
 }
 ['pointerdown', 'click', 'keydown'].forEach((n) => document.addEventListener(n, unlock, true));
 
-const ok = () => ctx && ctx.state === 'running' && !muted && vol > 0;
+const ok = () => ctx && ctx.state === 'running' && !muted && !away && vol > 0;
 // One note: rises fast, fades out. to = where the pitch slides.
 function note(f, at, len, g = .3, type = 'sine', to = 0, cut = 0) {
   const o = ctx.createOscillator(), a = ctx.createGain(), t = ctx.currentTime + at;
@@ -75,5 +75,7 @@ export const sfx = {
   stop() { if (rolling) { try { rolling.s.stop(); rolling.lfo.stop(); } catch { /* already over */ } rolling = null; } },
   get muted() { return muted; }, get vol() { return vol; }, get waiting() { return !ctx || ctx.state !== 'running'; },
   set(v, m) { vol = Math.max(0, Math.min(1, v)); muted = m; save(); try { if (out) out.gain.setTargetAtTime(level(), ctx.currentTime, .02); } catch { /* fine */ } if (m) this.stop(); onChange(); },
+  // A projector is showing the game: the sound comes from there.
+  away(on) { if (on === away) return; away = on; if (on) this.stop(); try { if (out) out.gain.setTargetAtTime(level(), ctx.currentTime, .02); } catch { /* fine */ } onChange(); }, get gone() { return away; },
   onChange(f) { onChange = f; }
 };

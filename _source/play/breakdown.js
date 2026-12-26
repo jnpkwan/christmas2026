@@ -73,7 +73,7 @@ function why(pid, s, pts, d) {
 
 /* ---------- the panel, on phones and on the projector ---------- */
 // data() gives the latest numbers. all = true adds ‹ › to go through everyone (projector).
-export function makePanel(data, all, onClose) {
+export function makePanel(data, all, onClose, onShow) {
   const box = document.createElement('div'); box.className = `bd${all ? ' wide' : ''}`; box.hidden = true; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Score breakdown'); document.body.appendChild(box);
   let who = null, game = null, sig = '';
   const row = (r) => `<li class="${r.pts ? '' : 'zero'}"><div><h3><b>${esc(r.name)}</b>${r.about ? ` <span>${esc(r.about)}</span>` : ''}</h3><p>${esc(r.why)}</p></div><strong>${r.pts ? `+${fmt(r.pts)}` : '0'}</strong></li>`;
@@ -89,13 +89,14 @@ export function makePanel(data, all, onClose) {
         : `${head}<p class="tip">Tap a game to see each round.</p>${b.games.map((g) => tab(g) + (g === open ? `<ul>${g.rounds.map(row).join('')}</ul>` : '')).join('')}<div class="sum"><b>Total</b><strong>${fmt(b.total)}</strong></div>`;
     if (h !== sig) { sig = h; box.innerHTML = h; }
   }
+  const tell = () => { if (onShow && who) onShow(who, game); };
   function close() { if (!who) return; who = null; sig = ''; box.hidden = true; box.innerHTML = ''; if (onClose) onClose(); }
-  function move(n) { const L = list(), i = L.findIndex((r) => r.pid === who); if (L.length) { who = L[(i + n + L.length) % L.length].pid; draw(); } }
+  function move(n) { const L = list(), i = L.findIndex((r) => r.pid === who); if (L.length) { who = L[(i + n + L.length) % L.length].pid; draw(); tell(); } }
   box.addEventListener('click', (e) => {
     e.stopPropagation(); const b = e.target.closest('button'); if (!b) return;
     if ('close' in b.dataset) return close();
     if (b.dataset.go) return move(+b.dataset.go);
-    game = !all && game === b.dataset.g ? null : b.dataset.g; draw();
+    game = !all && game === b.dataset.g ? null : b.dataset.g; draw(); tell();
   });
-  return { open(pid) { who = pid; game = null; box.hidden = false; box.scrollTop = 0; draw(); }, draw, close, move, get on() { return !!who; } };
+  return { open(pid, g) { who = pid; game = g || null; box.hidden = false; box.scrollTop = 0; draw(); tell(); }, draw, close, move, get on() { return !!who; } };
 }

@@ -1,0 +1,41 @@
+// Every host gets a room with a four-letter code, so two groups never meet. Nobody signs in: the device quietly gets an id from
+// Firebase, and the database rules let only that id run the room. Players just need the code (it's in the QR).
+import { getAuth, signInAnonymously, setPersistence, browserLocalPersistence } from 'firebase/auth';
+import { net, useRoom, roomCode, isCode } from './net.js';
+
+// A room nobody has had open for three days is deleted: names, scores, drawings and photos. That leaves time for the keepsakes.
+// database.rules.json holds the same time (259200000).
+const KEY = 'gamenight-room', HOUR = 3600e3, QUIET = 72 * HOUR;
+const LETTERS = 'BCDFGHJKLMNPQRSTVWXZ'; // no vowels, so no words
+const mem = { get: () => { try { return localStorage.getItem(KEY) || ''; } catch { return ''; } }, set: (v) => { try { localStorage.setItem(KEY, v); } catch { /* private mode: a new room each time */ } } };
+const pick = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => LETTERS[n % LETTERS.length]).join('');
+const touch = (c) => { const t = net.now(); return net.raw({ [`rooms/${c}/at`]: t, [`when/${c}`]: t }); };
+const close = (c) => net.raw({ [`rooms/${c}`]: null, [`when/${c}`]: null });
+
+// The free Firebase plan has no timed jobs, so every big screen sweeps: when it opens, and every ten minutes after that.
+// The rules only show, and only let go of, rooms left alone that long, and only for a time on the full hour.
+async function sweep() { try { for (const c of await net.quiet(Math.floor((net.now() - 60e3) / HOUR) * HOUR - QUIET)) await close(c).catch(() => {}); } catch (e) { console.warn(e); } }
+
+// While the big screen is open, the room stays. If it was swept away, start again with a new one.
+export function stayOpen() {
+  if (!net.live) return; const c = roomCode();
+  net.on('host', (v) => { if (!v) location.reload(); });
+  sweep(); setInterval(() => { touch(c).catch(() => {}); sweep(); }, 600e3);
+}
+// The host's own room: the one this device had, or a new one.
+export async function openRoom() {
+  if (!net.live) { useRoom('DEMO'); return; }
+  const a = getAuth(net.app); await a.authStateReady();
+  if (!a.currentUser) { await setPersistence(a, browserLocalPersistence).catch(() => {}); await signInAnonymously(a); }
+  const me = a.currentUser.uid, old = mem.get();
+  if (isCode(old)) {
+    useRoom(old); const [host, at] = await Promise.all([net.get('host'), net.get('at')]);
+    if (host === me && net.now() - at < QUIET) { await touch(old); return; }
+    if (host === me) await close(old).catch(() => {});
+  }
+  for (let i = 0; ; i++) {
+    const c = pick(), t = net.now(); useRoom(c);
+    // The rules refuse a code that somebody else is using.
+    try { await net.raw({ [`rooms/${c}`]: { host: me, at: t }, [`when/${c}`]: t }); mem.set(c); return; } catch (e) { if (i > 5) throw e; }
+  }
+}

@@ -46,7 +46,7 @@ export function story(pid, d) {
   const say = {
     cat: only.length ? `${some(only.length, 'answer')} nobody else had` : answered ? 'Great minds think alike' : '',
     tap: tapped ? `Whacked ${some(whacks, 'Santa')}` : '',
-    mlt: picked ? `Agreed with the family ${times(picked)}` : '',
+    mlt: picked ? `Agreed with the crowd ${times(picked)}` : '',
     list: stood ? ((ls.win || []).length > 1 ? 'One of the last ones standing' : 'Last one standing') : lists ? `Got ${some(lists, 'list')} right` : '',
     spy: [caught ? `Caught the elf ${times(caught)}` : '', away ? `${caught ? 'got' : 'Got'} away with it ${times(away)}` : ''].filter(Boolean).join(', '),
     rel: race.length ? `My team’s best finish: ${nth(race[0].i + 1)}` : ''
@@ -98,7 +98,7 @@ function cover(x, s, d, up) {
   if (size < 110 && /\s/.test(s.name)) { const b = block(x, s.name, W - M * 2, 240, 150, 60, .98); size = b.s; L = b.L; font(x, size); }
   const top = 862 + (220 - L.length * size * .98) / 2; L.forEach((l, i) => text(x, l, cx, top + size * (.8 + i * .98), CREAM, 'center'));
   font(x, 50, TEXT, 600); text(x, `${s.place <= 3 ? `${s.shared ? 'Tied for ' : ''}${nth(s.place)} place, with ` : ''}${some(s.score, 'point')}`, cx, 1156, GOLD, 'center');
-  font(x, 34, TEXT, 500); text(x, 'Family game night, Christmas Eve 2026', cx, H - M + 8, '#EACFC4', 'center');
+  font(x, 34, TEXT, 500); text(x, 'Christmas game night 2026', cx, H - M + 8, '#EACFC4', 'center');
 }
 function scores(x, s) {
   const big = fmt(s.score), size = fit(x, big, W - M * 2, 270); text(x, big, M - size * .04, M + size * .74, CREAM);
@@ -113,7 +113,7 @@ function scores(x, s) {
 }
 function likely(x, s) {
   const tops = s.voted.filter((v) => v.top), L = (tops.length ? tops : s.voted).slice(0, 5), more = (tops.length ? tops : s.voted).length - L.length;
-  font(x, 52, TEXT, 600); [tops.length ? 'My family says' : 'Someone in my family says', 'I’m the one most likely to…'].forEach((l, i) => text(x, l, M, M + 40 + i * 64, '#6E4B44'));
+  font(x, 52, TEXT, 600); [tops.length ? 'Everybody says' : 'Somebody says', 'I’m the one most likely to…'].forEach((l, i) => text(x, l, M, M + 40 + i * 64, '#6E4B44'));
   const top = 250, tall = H - 200 - top - (more ? 50 : 0), each = tall / L.length, gap = 26;
   const most = L.length === 1 ? 150 : 104, fits = L.map((v) => block(x, v.text, W - M * 2, each - 48 - gap, most, 30, 1.04)), size = Math.min(...fits.map((f) => f.s));
   let y = top; 
@@ -169,8 +169,8 @@ function tree(x, s, d) {
     const cx = W / 2 + (k - (c - 1) / 2) * dx, cy = top + q * dy + rad * .5, p = L[i]; face(x, d, p.pid, cx, cy, rad, Math.max(5, rad * .07));
     font(x, Math.min(25, dx * .17), TEXT, 600); text(x, clip(x, p.p.name, dx - 8), cx, cy + rad + 30, p.pid === s.pid ? GOLD : CREAM, 'center');
   } });
-  font(x, 118); text(x, 'Our family tree', W / 2, H - 178, CREAM, 'center');
-  font(x, 34, TEXT, 500); const w = L.filter((p) => p.place === 1).map((p) => p.p.name); fit(x, `Christmas Eve 2026. Champion: ${w.join(' and ')}`, W - M * 2, 34, TEXT, 500); text(x, `Christmas Eve 2026. Champion: ${w.join(' and ')}`, W / 2, H - M + 8, '#FFE9E2', 'center');
+  font(x, 118); text(x, 'Our Christmas tree', W / 2, H - 178, CREAM, 'center');
+  font(x, 34, TEXT, 500); const w = L.filter((p) => p.place === 1).map((p) => p.p.name); fit(x, `Christmas 2026. Champion: ${w.join(' and ')}`, W - M * 2, 34, TEXT, 500); text(x, `Christmas 2026. Champion: ${w.join(' and ')}`, W / 2, H - M + 8, '#FFE9E2', 'center');
 }
 
 // Everything this player has. getDraw(key) -> everyone's drawings of that round.

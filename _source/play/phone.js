@@ -1,5 +1,5 @@
 // Phone screen. Everyone types a name and picks an avatar, then the phone follows the projector.
-import { net } from './net.js';
+import { net, isCode, joinRoom } from './net.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
 import { PUZZLES, seeded } from './puzzles.js';
 import { santa, flyingHat } from './santa.js';
@@ -15,6 +15,7 @@ const forced = new URLSearchParams(location.search).get('as'); // testing: sever
 const me = forced ? 'p' + forced : (() => { try { let id = localStorage.getItem('gamenight-me'); if (!id) { id = 'p' + Math.random().toString(36).slice(2, 10); localStorage.setItem('gamenight-me', id); } return id; } catch { return 'p' + Math.random().toString(36).slice(2, 10); } })();
 
 let st = null, myself = null, points = {}, players = {}, myAns = null, draws = null;
+let lobbyless = true; // no game yet: still connecting, or asking for a code
 let joinName = null, builtKey = '', offs = [], myRes = null;
 let taps = 0, sentTaps = 0, tapsReady = false;
 let relay = null, lap = null; // Relay: who has each baton, and my challenge { leg, n }
@@ -60,6 +61,7 @@ function fillPics() { document.querySelectorAll('.pic .card').forEach((c) => { c
 /* ---------- screens ---------- */
 const roundPts = () => (st ? (points[ansKey()] || {})[me] || 0 : 0); // what this round just gave me
 function render() {
+  if (lobbyless) return;
   const s = cur();
   const joined = !!(myself && myself.name);
   const myPts = roundPts();
@@ -283,7 +285,7 @@ function build(s) {
       <div class="grid names">${roster().map(([pid, p]) => `<button class="nm-btn voteme${pickedSpy === pid ? ' on' : ''}" data-p="${esc(pid)}"><i>${av(p)}</i><span style="--len:${Math.max(...p.name.split(/\s+/).map((w) => w.length))}">${esc(p.name)}</span></button>`).join('')}</div>
       <button class="cast" id="cast"${pickedSpy ? '' : ' disabled'}>${castLabel()}</button></div>`;
     else if (ph === 'open') body = waiting(`${av(players[myAns.c])}<br>You voted for ${esc(votedFor(myAns, players))}`);
-    else { const p = (points[s.key] || {})[me]; body = waiting(p ? `🎉<br>+${p}<br><small>You picked with the family!</small>` : myAns ? '😅<br>Not this time!' : '🗳️<br>You didn’t vote', 'See the results on the big screen'); }
+    else { const p = (points[s.key] || {})[me]; body = waiting(p ? `🎉<br>+${p}<br><small>You picked with the crowd!</small>` : myAns ? '😅<br>Not this time!' : '🗳️<br>You didn’t vote', 'See the results on the big screen'); }
   } else if (s.type === 'spy') {
     const elves = elvesOf(st), two = elves.length === 2, spy = elves.includes(me), w = G.spy.words[st.pair] || ['?', '?'], word = w[(spy ? 1 : 0) ^ (st.flip ? 1 : 0)];
     // Both roles look alike, so a glance from the next seat gives nothing away.
@@ -629,14 +631,42 @@ stayFresh(() => !!st && ['tap', 'relay'].includes(cur().type) && st.phase === 'g
 const old = document.createElement('div'); old.className = 'offline'; old.hidden = true; old.textContent = 'The big screen is out of date. Refresh it to keep playing.'; document.body.appendChild(old);
 let oldSince = 0;
 setInterval(() => { const off = !!st && st.v !== VERSION; if (!off) oldSince = 0; else oldSince = oldSince || Date.now(); old.hidden = !(off && Date.now() - oldSince > 20000); }, 1000);
-net.on('state', (v) => { st = v; watchKeys(); render(); });
-net.on(`players/${me}`, (v) => { myself = v; if (v) tag({ [me]: v }); if (v && v.name && v.v !== VERSION) net.set(`players/${me}/v`, VERSION); render(); });
-// Tell the big screen this phone is awake.
-const beat = () => { if (myself && myself.name && !document.hidden) net.set(`draw/here/${me}`, { d: '', t: net.now() }); };
-setInterval(beat, 8000); document.addEventListener('visibilitychange', beat);
-let beaten = false;
-net.on('players', (v) => { players = tag(v || {}); render(); if (!beaten && myself && myself.name) { beaten = true; beat(); } });
-let hadFace = false;
-watchFaces(net, () => { if (hasFace(me) !== hadFace) { hadFace = hasFace(me); if (cur().type === 'lobby') builtKey = ''; } render(); });
-net.on('points', (v) => { points = v || {}; render(); });
-render();
+function listen() {
+  net.on('state', (v) => { st = v; watchKeys(); render(); });
+  net.on(`players/${me}`, (v) => { myself = v; if (v) tag({ [me]: v }); if (v && v.name && v.v !== VERSION) net.set(`players/${me}/v`, VERSION); render(); });
+  // Tell the big screen this phone is awake.
+  const beat = () => { if (myself && myself.name && !document.hidden) net.set(`draw/here/${me}`, { d: '', t: net.now() }); };
+  setInterval(beat, 8000); document.addEventListener('visibilitychange', beat);
+  let beaten = false;
+  net.on('players', (v) => { players = tag(v || {}); render(); if (!beaten && myself && myself.name) { beaten = true; beat(); } });
+  let hadFace = false;
+  watchFaces(net, () => { if (hasFace(me) !== hadFace) { hadFace = hasFace(me); if (cur().type === 'lobby') builtKey = ''; } render(); });
+  net.on('points', (v) => { points = v || {}; render(); });
+  if (net.live) net.on('host', (v) => { if (!v && !lobbyless) location.reload(); });
+}
+// The QR code carries the room's code. Without it, or when that game is over, the phone asks for the four letters.
+const kept = { get: () => { try { return localStorage.getItem('gamenight-in') || ''; } catch { return ''; } }, set: (v) => { try { localStorage.setItem('gamenight-in', v); } catch { /* the address has it too */ } } };
+function askCode(title, was, note) {
+  lobbyless = true; builtKey = '';
+  $('app').innerHTML = `<div class="pad mid"><h1>${title}</h1><form id="codeForm" class="write"><input id="codeIn" maxlength="4" placeholder="Code" aria-label="Code" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" value="${esc(was || '')}"><button id="codeGo">Join the game</button><p class="hint" id="codeMsg">${note || 'It’s on the big screen, under the QR code.'}</p></form></div>`;
+  const box = $('codeIn'), go = $('codeGo'), msg = $('codeMsg'); box.oninput = () => { box.value = box.value.toUpperCase().replace(/[^A-Z]/g, ''); };
+  $('codeForm').onsubmit = async (e) => {
+    e.preventDefault(); const c = box.value; if (!isCode(c)) { msg.textContent = 'The code has four letters.'; return; }
+    go.disabled = true; let there = false;
+    try { there = await joinRoom(c); } catch { msg.textContent = 'No connection. Try again.'; go.disabled = false; return; }
+    if (there) enter(c); else { msg.textContent = `There’s no game called ${c}. Check the big screen.`; go.disabled = false; }
+  };
+}
+// The room's code goes into the address, so a refresh or a reopened tab lands in the same game.
+function enter(c) {
+  kept.set(c); const u = new URL(location.href); if (net.live && u.searchParams.get('c') !== c) { u.searchParams.set('c', c); location.replace(u); return; }
+  lobbyless = false; listen(); render();
+}
+async function begins() {
+  const c = (new URLSearchParams(location.search).get('c') || '').toUpperCase(), old = kept.get();
+  if (!net.live) { await joinRoom('DEMO'); enter('DEMO'); return; }
+  if (!c) { if (isCode(old) && await joinRoom(old)) enter(old); else askCode('Join the game'); return; }
+  if (await joinRoom(c)) enter(c); else askCode('That game is over', '', 'Got a new code? Type it here.');
+}
+const slow = setTimeout(() => { if (lobbyless && !$('codeForm')) $('app').innerHTML = '<div class="pad mid"><h1>Still connecting…</h1><p class="hint">Check your internet. This page keeps trying.</p></div>'; }, 6000);
+begins().catch((e) => { console.error(e); askCode('Join the game', new URLSearchParams(location.search).get('c'), 'That didn’t work. Check your internet, then try again.'); }).then(() => clearTimeout(slow));

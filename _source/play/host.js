@@ -1,7 +1,9 @@
-// Projector screen. The host is the referee: it moves the game along and writes the scores.
+// The big screen. The host's is the referee: it moves the game along and writes the scores.
+// It runs on a computer (projector and controls in one) or on a phone. host.html?tv=CODE is a second big screen for a
+// projector: it shows the same game, and never moves it or writes to it.
 import QRCode from 'qrcode';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut, onAuthStateChanged } from 'firebase/auth';
-import { net } from './net.js';
+import { net, isCode, roomCode, joinRoom, linkTo } from './net.js';
+import { openRoom, stayOpen } from './room.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
 import { makeWelcome } from './welcome.js';
 import { makeArena, makeFx, snow, flyFrom, countUp, slam, letters, calm } from './motion.js';
@@ -16,12 +18,18 @@ import { av, tag, watchFaces, hasFace, dropFace } from './faces.js';
 const $ = (id) => document.getElementById(id);
 const steps = buildSteps(), games = gamesOf(steps);
 const MENU = steps.findIndex((s) => s.type === 'menu'), FINAL = steps.length - 1, TIE = FINAL - 1;
+const asked = new URLSearchParams(location.search), tv = asked.has('tv');
+const showOnly = { set: net.set, remove: net.remove, update: net.update };
+if (tv) { Object.keys(showOnly).forEach((k) => { net[k] = () => Promise.resolve(); }); document.body.classList.add('tv'); }
+// A phone, either way up. The same test as the small layout in host.html.
+const small = matchMedia('(max-width:700px),(max-height:480px)');
+const CLICK = small.matches ? 'Tap' : 'Click';
 const demo = !net.live || /[?&]demo\b/.test(location.search);
 
 let st = null, players = {}, points = {}, ans = {}, taps = {}, draws = {}, catfix = {}, meta = {}, hush = {}; // hush = the list everyone has to remember. Phones don't get it until time is up
 let relay = null; // Reindeer Relay: { order: { team: [player per leg] }, words, now: { team: { leg, pid, at, done, place } } }
 let picked = new Set(); // answer groups the host has selected to merge
-let builtKey = '', user = null, bots = false, firstCheck = false, chipSig = '', menuSig = '';
+let builtKey = '', user = null, bots = false, chipSig = '', menuSig = '';
 
 
 const fx = makeFx($('fx')), arena = makeArena((x, y) => { fx.burst(x, y); sfx.play('pop'); });
@@ -35,6 +43,9 @@ let waits = []; const later = (ms, f) => waits.push(setTimeout(f, ms));
 let seen = null, lastSec = -1, podium = 0; // seen = what was on screen before; podium = the finale is playing: 1 before the winner is out, 2 after
 let shout = { text: '', until: 0, last: 0 }, leader = '', guests = null, hello = { text: '', until: 0 }, boardBefore = null;
 const mid = (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+// What the host has opened on top of the screen (one drawing, or one player's points), so a projector shows it too.
+let spot = null;
+const setSpot = (v) => { if (tv || JSON.stringify(v) === JSON.stringify(spot)) return; spot = v; if (v) net.set('spot', v); else net.remove('spot'); };
 function schedule() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); }); }
 
 const cur = () => steps[(st && st.step) || 0] || steps[0];
@@ -194,7 +205,7 @@ let nextAsk = null; // { id, at, text } = the question on the Next button
 const askedNext = () => (nextAsk && nextAsk.id === `${st.at}|${st.phase}` && Date.now() - nextAsk.at < 5000 ? nextAsk : null);
 function tooSoon(s, ph, now) {
   if (s.type !== 'spy' || !['draw', 'vote'].includes(ph)) return false;
-  const zoom = document.querySelector('.zoom'); if (zoom) { zoom.remove(); return true; }
+  const zoom = document.querySelector('.zoom'); if (zoom) { zoom.remove(); setSpot(null); return true; }
   if (now - st.t0 < 3000) return true;
   const left = waitingOn(ph);
   if (left <= 0) return false;
@@ -204,7 +215,7 @@ function tooSoon(s, ph, now) {
 }
 function nextLabel() { const a = st && askedNext(), t = a ? a.text : 'Next ›', b = $('next'); if (b.textContent !== t) { b.textContent = t; b.classList.toggle('ask', !!a); } }
 function next() {
-  if (!ready()) return;
+  if (tv || !ready()) return;
   if (!st) return open(0);
   const s = cur(), ph = st.phase, now = net.now();
   if (tooSoon(s, ph, now)) return;
@@ -220,14 +231,14 @@ function next() {
   if (s.type === 'list' && ph === 'open') return checkList();
   if (s.type === 'list' && ph === 'check') return holdLeft(s, st, now) ? null : nextList();
   // The finale: Next skips ahead to the winner. After that it goes to everyone's scores.
-  if (s.type === 'final' && podium) return podium === 1 ? net.update('state', { cut: true }) : endPodium();
+  if (s.type === 'final' && podium) return podium === 1 ? net.update('state', { cut: true }) : net.update('state', { all: true });
   if (s.type === 'menu') { const g = games.find((x) => progress(x) < x.rounds.length); return g ? startGame(g) : open(FINAL); }
   if (s.type === 'board') return open(MENU); // a game is over: back to the picker
   if (st.step + 1 < steps.length) return open(st.step + 1);
 }
 function back() {
-  if (!st) return;
-  if (!st.step) return greet();
+  if (tv || !st) return;
+  if (!st.step) return small.matches ? null : greet();
   const s = cur();
   open(s.type === 'menu' ? 0 : s.type === 'intro' || s.type === 'final' || s.tie || s.key === 'b-now' ? MENU : st.step - 1);
 }
@@ -244,7 +255,7 @@ function startGame(g) {
 // End this game now: its leaderboard, or straight to the picker if nothing was played.
 // Leaving in the middle of a round drops that round, so it can be played properly later.
 function toMenu() {
-  if (!st || cur().type === 'menu') return;
+  if (tv || !st || cur().type === 'menu') return;
   const s = cur(), g = s.type !== 'board' && s.type !== 'intro' && games.find((x) => x.id === s.game);
   const cutShort = ['teams', 'ready', 'go', 'open', 'draw', 'vote', 'look'].includes(st.phase) || (st.phase === 'check' && !st.ls.over);
   const n = g ? progress(g) - (cutShort && played(s.key) ? 1 : 0) : 0;
@@ -253,6 +264,7 @@ function toMenu() {
 }
 let armedGame = '';
 function pickGame(id) {
+  if (tv) return;
   const g = games.find((x) => x.id === id); if (!g || cur().type !== 'menu') return;
   if (progress(g) >= g.rounds.length && armedGame !== id) { armedGame = id; drawMenu(); setTimeout(() => { if (armedGame === id) { armedGame = ''; drawMenu(); } }, 4000); return; }
   armedGame = ''; startGame(g);
@@ -277,7 +289,7 @@ function good(k) {
 }
 let scored = '';
 function rescore() {
-  const s = cur(); if (!ready() || !st || st.phase !== 'reveal' || !['cat', 'mlt', 'spy'].includes(s.type)) return;
+  const s = cur(); if (tv || !ready() || !st || st.phase !== 'reveal' || !['cat', 'mlt', 'spy'].includes(s.type)) return;
   const sig = st.at + JSON.stringify(good(s.key)); if (sig === scored) return;
   const again = scored.startsWith(String(st.at)); scored = sig; if (!again) return;
   if (s.type === 'cat') scoreCat(); else if (s.type === 'mlt') scoreVotes(); else { scoreSpy(); builtKey = ''; }
@@ -344,9 +356,8 @@ function raceStandings() {
   return racers().map(([pid, p]) => ({ pid, p, n: +t[pid] || 0 })).sort((x, y) => y.n - x.n);
 }
 
-const wiping = () => /[?&]newgame\b/.test(location.search);
 async function reset() {
-  await net.remove('');
+  await net.clear();
   await begin();
 }
 // A brand new database just needs a starting point. Nobody's name gets touched.
@@ -361,7 +372,8 @@ setInterval(() => {
   const t = $('timer');
   if (t) { const sec = Math.ceil(left / 1000); t.textContent = sec > 60 ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : sec; t.classList.toggle('long', sec > 60); $('ring').style.strokeDashoffset = 100 - 100 * Math.min(1, left / (st.limit || 1)); $('timerWrap').classList.toggle('hurry', left > 0 && left <= 5000); }
   lastSeconds(s, left);
-  if (s.type === 'tap' && st.phase === 'go') { tickRace(now); if (now > st.t0 + st.limit + 1200) finishTap(); /* the last whacks need a moment to arrive */ }
+  if (s.type === 'tap' && st.phase === 'go') { tickRace(now); if (!tv && now > st.t0 + st.limit + 1200) finishTap(); /* the last whacks need a moment to arrive */ }
+  if (tv) { if (s.type === 'relay' && st.phase === 'go') placeSleighs(); return; } // the host's screen decides when to move on
   const n = joined().length, k = ansKey();
   const alive = Object.keys(ans[k] || {}).filter((pid) => players[pid]).length;
   if (s.type === 'mlt' && st.phase === 'open' && (left <= 0 || (n && alive >= n))) reveal();
@@ -413,10 +425,10 @@ function render() {
   const s = cur();
   // Only ever over the lobby. Once a game is going, a refresh lands back in the game.
   if (s.type !== 'lobby') greetAgain = false;
-  welcome.show(!!st && s.type === 'lobby' && !wiping() && (greetAgain || (greeted() !== st.run && gone !== st.run)));
+  welcome.show(!tv && !small.matches && !!st && s.type === 'lobby' && (greetAgain || (greeted() !== st.run && gone !== st.run)));
   if (welcome.on) { $('where').textContent = 'Welcome'; snowHard(true); return; }
   followDrawing(st && s.type === 'spy' ? `${s.key}` : '');
-  const key = st ? `${st.run}|${st.step}|${st.phase}|${st.at || 0}|${st.cut ? 1 : ''}|${s.type === 'tap' && st.phase === 'ready' ? racers().length : s.type === 'relay' && st.phase !== 'teams' ? Object.keys((relay && relay.now) || {}).join() : ''}` : 'none';
+  const key = st ? `${st.run}|${st.step}|${st.phase}|${st.at || 0}|${st.cut ? 1 : ''}${st.all ? 2 : ''}|${s.type === 'tap' && st.phase === 'ready' ? racers().length : s.type === 'relay' && st.phase !== 'teams' ? Object.keys((relay && relay.now) || {}).join() : ''}` : 'none';
   if (key !== builtKey) { builtKey = key; build(s); }
   live(s); drawElves();
   $('where').textContent = where(s);
@@ -447,16 +459,18 @@ function build(s) {
   if (moved || !was) leader = '';
   const hold = calm ? 0 : holdLeft(s, st, net.now()), justDone = !!(was && !moved && was.phase === 'go' && ph === 'done');
   snowHard(s.type === 'lobby'); if (moved && was.step !== st.step) { fx.gust(); if (s.type !== 'intro') sfx.play('whoosh'); }
+  if (spot && moved) setSpot(null);
   document.body.dataset.type = s.type;
   document.body.dataset.theme = themeOf(s);
   if (s.type === 'lobby') {
     el.innerHTML = `<div class="lobby">
       <div class="join"><h1>Grab your phone!</h1>
-        <div class="qr" id="qr"></div><p class="url" id="url"></p>
+        <div class="qr" id="qr"></div><p class="url" id="url"></p>${tv ? '' : '<button type="button" class="send" id="send">Send the link</button>'}
         ${net.live ? '' : '<p class="demo-note">Demo mode: open this link in another tab to play along.</p>'}</div>
       <div class="crowd"><p class="count-all" id="joinCount"></p><div class="arena" id="arena"></div></div></div>`;
-    const url = new URL('./', location.href).href;
-    $('url').textContent = url.replace(/^https?:\/\//, '');
+    const url = linkTo('./'), code = net.live ? roomCode() : '';
+    $('url').innerHTML = `${esc(url.replace(/^https?:\/\//, '').replace(/\?.*/, ''))}${code ? `<b>Code ${code}</b>` : ''}`;
+    if ($('send')) $('send').onclick = (e) => share('Christmas games', url, e.target);
     QRCode.toString(url, { type: 'svg', margin: 1, color: { dark: '#0A0B1E', light: '#FFFFFF' } }).then((svg) => { if ($('qr')) $('qr').innerHTML = svg; });
   } else if (s.type === 'menu') {
     armedGame = '';
@@ -519,7 +533,7 @@ function build(s) {
         <p class="lede">${two ? 'Two of you have' : 'One of you has'} a different word. Keep your phone to yourself 🤫</p><div class="arena" id="arena"></div></div>`;
       countIn();
     } else if (ph === 'vote') {
-      el.innerHTML = `<div class="q live"><p class="eyebrow"><b>${NAMES.spy}</b> Round ${s.n} of ${s.of} <span class="tally"><b id="inCount">0</b> voted</span></p><h2 class="prompt sm spyq">${two ? 'Who’s an undercover elf?' : 'Who’s the undercover elf?'} <small${two ? ' class="below"' : ''}>${two ? 'There are two. ' : ''}Click a drawing to enlarge it</small></h2><div class="gallery" id="gallery"></div></div>`;
+      el.innerHTML = `<div class="q live"><p class="eyebrow"><b>${NAMES.spy}</b> Round ${s.n} of ${s.of} <span class="tally"><b id="inCount">0</b> voted</span></p><h2 class="prompt sm spyq">${two ? 'Who’s an undercover elf?' : 'Who’s the undercover elf?'} <small${two ? ' class="below"' : ''}>${two ? 'There are two. ' : ''}${tv ? '' : `${CLICK} a drawing to enlarge it`}</small></h2><div class="gallery" id="gallery"></div></div>`;
       gallery();
       flyFrom([...document.querySelectorAll('.gallery figure')], (e) => came[e.dataset.p]);
     } else {
@@ -592,13 +606,12 @@ function buildPodium(box, rk, play, loud) {
   buildPodium.list = () => {
     box.innerHTML = `<h1 class="all">Final scores</h1><div class="bars two" id="bars"></div>`; boardBars();
   };
+  if (st.all) return buildPodium.list();
   if (!play) { [1, 2, 3].forEach((i) => up(i)); podium = 2; if (any) { h.textContent = champ; fx.rain(true); if (loud) sfx.play('fanfare'); later(300, () => boom('.p1 .figs', 90, 2)); } return; }
   podium = 1;
   const at = [[3, 'Third place…', 300, 1500], [2, 'Second place…', 2800, 4000], [1, G3[0].length > 1 ? 'And the winners are…' : 'And the winner is…', 5300, SUSPENSE.final]];
   at.forEach(([i, t, a, b]) => { if (!G3[i - 1].length) return; later(a, () => { say(t); sfx.roll(b - a); }); later(b, () => { up(i, true); if (i > 1) { later(470, () => { sfx.play('hit'); boom(`.p${i} .figs`, 30, 1.2); }); return; } podium = 2; say(champ); sfx.play('fanfare'); fx.rain(true); [450, 1100, 1800].forEach((w) => later(w, () => boom('.p1 .figs', 90, 2))); }); });
 }
-// Next, once the winner is out: everyone's scores.
-function endPodium() { if (podium !== 2) return; podium = 0; waits.forEach(clearTimeout); waits = []; buildPodium.list(); }
 // The scores as they stood before this game, so the leaderboard can show who climbed.
 function pointsBefore(s) {
   if (!s.game) return boardBefore;
@@ -640,6 +653,9 @@ function fitGallery() {
   const box = $('gallery'); if (!box) return;
   const n = box.childElementCount || 1, W = box.clientWidth, H = box.clientHeight, label = Math.max(22, innerHeight * .034); let size = 0;
   for (let c = 1; c <= n; c++) size = Math.max(size, Math.min(W / c - 12, H / Math.ceil(n / c) - label - 8));
+  // On a phone: big enough to see, and scroll for the rest.
+  const cols = Math.max(3, Math.floor(W / 140)), least = W / cols - 10, roll = small.matches && size < least * .8; if (roll) size = least;
+  box.classList.toggle('roll', roll);
   box.style.setProperty('--s', `${Math.floor(size)}px`); box.style.setProperty('--l', `${Math.floor(label)}px`);
 }
 // A last line that arrives late still gets onto its card.
@@ -649,11 +665,14 @@ addEventListener('resize', fitGallery);
 document.addEventListener('click', (e) => {
   const box = $('gallery'); if (!box || !e.target.closest || e.target.closest('.bar-ctl')) return;
   const open = document.querySelector('.zoom'), f = e.target.closest('.gallery figure');
-  if (open) { open.remove(); return; }
-  if (!f || !players[f.dataset.p]) return;
-  const pid = f.dataset.p, p = players[pid], z = document.createElement('div'); z.className = 'zoom';
-  z.innerHTML = `<div class="card draws">${paper(pid)}</div><h2>${av(p)} ${esc(p.name)}</h2>`; box.appendChild(z);
+  if (open) { open.remove(); setSpot(null); return; }
+  if (f) { enlarge(f.dataset.p); setSpot({ z: f.dataset.p }); }
 });
+function enlarge(pid) {
+  const box = $('gallery'), p = players[pid]; if (!box || !p) return;
+  const z = document.createElement('div'); z.className = 'zoom'; z.dataset.p = pid;
+  z.innerHTML = `<div class="card draws">${paper(pid)}</div><h2>${av(p)} ${esc(p.name)}</h2>`; box.appendChild(z);
+}
 
 // Parts that change while a screen is up: lobby names, answer counts.
 function live(s) {
@@ -703,7 +722,7 @@ function drawChips(s) {
     const label = g.status === 'u' ? `+${G.categories.points}` : g.status === 'd' ? `×${g.items.length}` : (g.items[0].fits ? 'Out' : `Not ${esc(st.letter)}`);
     return `<div class="chip ${g.status}${picked.has(g.key) ? ' sel' : ''}${g.items.length > 3 ? ' crowd' : ''}" style="--d:${(-(i * .37) % 3).toFixed(2)}s" data-p="${esc(g.items[0].pid)}" data-g="${esc(g.key)}"><b>${esc(g.items[0].text)}</b><span class="by">${names}</span>${g.like && g.status !== 'x' ? `<span class="like">Same as “${esc(g.like)}”?</span>` : ''}<span class="tag">${label}</span><button class="x" data-x="${esc(g.key)}" title="${g.status === 'x' ? 'Allow it' : 'Throw it out'}">${g.status === 'x' ? '↺' : '✕'}</button></div>`;
   }).join('') : '<p class="lede">No answers!</p>';
-  $('catHint').textContent = `${nu} unique answer${nu === 1 ? '' : 's'}. To fix one: tap ✕ to throw one out, or select two to mark them the same`;
+  $('catHint').textContent = `${nu} unique answer${nu === 1 ? '' : 's'}.${tv ? '' : ' To fix one: tap ✕ to throw one out, or select two to mark them the same'}`;
   $('merge').hidden = picked.size < 2;
   fitChips();
 }
@@ -711,13 +730,13 @@ function drawChips(s) {
 function fitChips() {
   const box = $('chips'); if (!box) return;
   const stage = $('stage'), c = getComputedStyle(stage), room = stage.clientHeight - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom);
-  let lo = 12, hi = Math.min(96, innerWidth * .05);
+  let lo = small.matches ? 18 : 12, hi = small.matches ? 26 : Math.min(96, innerWidth * .05); // a phone scrolls rather than go any smaller
   for (let i = 0; i < 9; i++) { const f = (lo + hi) / 2; box.style.setProperty('--f', `${f}px`); if (box.parentNode.offsetHeight <= room) lo = f; else hi = f; }
   box.style.setProperty('--f', `${Math.floor(lo)}px`);
 }
 addEventListener('resize', fitChips);
 document.addEventListener('click', (e) => {
-  const s = cur(); if (!st || s.type !== 'cat' || st.phase !== 'reveal') return;
+  const s = cur(); if (tv || !st || s.type !== 'cat' || st.phase !== 'reveal') return;
   const gs = catGroups(good(s.key), st.letter, catfix[s.key]);
   const x = e.target.closest && e.target.closest('[data-x]');
   if (x) {
@@ -760,13 +779,19 @@ function barsHTML(rows, maxV) {
 function boardBars(before) {
   const rk = ranking(players, points).slice(0, 10), max = Math.max(1, ...rk.map((r) => r.score));
   $('bars').innerHTML = barsHTML(rk.map((r) => ({ label: `<span class="rk">${(r.score && ['🥇', '🥈', '🥉'][r.place - 1]) || `${r.place}.`}</span> ${av(r.p)} ${esc(r.p.name)}`, v: r.score, count: true, pid: r.pid })), max);
-  if (rk.some((r) => r.score)) $('bars').insertAdjacentHTML('afterend', '<p class="hint bd-hint">Click a name to see where the points came from</p>');
+  if (rk.some((r) => r.score) && !tv) $('bars').insertAdjacentHTML('afterend', `<p class="hint bd-hint">${CLICK} a name to see where the points came from</p>`);
   boardBefore = points; if (!before || !climb(rk, before)) race();
 }
 /* ---------- one player's points, shown to the room ---------- */
-const panel = makePanel(() => ({ room: true, steps, st, players, points, ans, catfix, meta, taps }), true);
+const panel = makePanel(() => ({ room: true, steps, st, players, points, ans, catfix, meta, taps }), true, () => setSpot(null), (who, g) => setSpot({ who, g: g || '' }));
 let panelAt = '';
-document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-who]'); if (b) { panelAt = `${st.step}|${st.at}`; panel.open(b.dataset.who); } });
+document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-who]'); if (b && st) { panelAt = `${st.step}|${st.at}`; panel.open(b.dataset.who); } });
+// On the projector: open whatever the host has opened.
+function followSpot(v) {
+  spot = v; const z = document.querySelector('.zoom'); if (z && (!v || z.dataset.p !== v.z)) z.remove();
+  if (v && v.z && !document.querySelector('.zoom')) enlarge(v.z);
+  if (v && v.who && st) { panelAt = `${st.step}|${st.at}`; panel.open(v.who, v.g); } else if (panel.on) panel.close();
+}
 function tickPanel() { if (!panel.on) return; if (!st || panelAt !== `${st.step}|${st.at}`) panel.close(); else panel.draw(); }
 function race() { countUp(document.querySelectorAll('[data-n]')); requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('.bt i').forEach((i) => i.classList.add('go')))); }
 
@@ -839,6 +864,7 @@ function startRelay() {
 }
 // The referee: when a runner finishes a leg, the baton moves to the next phone.
 function tickRelay() {
+  if (tv) { if (user && st && cur().type === 'relay') placeSleighs(); return; }
   if (!user || !ready() || !st || cur().type !== 'relay' || st.phase !== 'go' || !relay || !relay.now) return;
   const t = runs();
   Object.entries(relay.now).forEach(([k, b]) => {
@@ -919,7 +945,7 @@ function placeSleighs() {
 }
 function boomLane(k, n) { const e = document.querySelector(`#sl-${k} .sleigh`); if (!e) return; const r = e.getBoundingClientRect(); fx.burst(r.right, r.top + r.height / 2, n, n > 40 ? 1.8 : 1); }
 document.addEventListener('click', (e) => {
-  const b = e.target.closest && e.target.closest('[data-pass],[data-move]'); if (!b || !st) return; b.blur();
+  const b = e.target.closest && e.target.closest('[data-pass],[data-move]'); if (tv || !b || !st) return; b.blur();
   if (b.dataset.pass) return passBaton(b.dataset.pass);
   const p = players[b.dataset.move], t = teamOf(p), n = RL.teams.length; if (p) net.set(`players/${b.dataset.move}/rt`, t === null ? 0 : (t + 1) % n);
 });
@@ -994,14 +1020,14 @@ function botTick(s, now) {
 $('next').onclick = () => { next(); $('next').blur(); };
 $('games').onclick = () => toMenu();
 document.addEventListener('click', (e) => {
-  const b = e.target.closest && e.target.closest('[data-game],[data-go],[data-level],[data-share],[data-elves]'); if (!b) return;
+  const b = e.target.closest && e.target.closest('[data-game],[data-go],[data-level],[data-share],[data-elves]'); if (tv || !b) return;
   if (b.dataset.elves) { b.blur(); return setElves(+b.dataset.elves); }
   if (b.dataset.level) return open(+b.dataset.level);
   if ('share' in b.dataset) return shareTie();
   if (b.dataset.game) return pickGame(b.dataset.game);
   open(b.dataset.go === 'final' ? FINAL : steps.findIndex((s) => s.key === 'b-now'));
 });
-$('peek').onclick = () => { showLive = !showLive; peekLabel(); $('peek').blur(); schedule(); };
+$('peek').onclick = () => { showLive = !showLive; peekLabel(); net.set('meta/peek', { on: showLive }); $('peek').blur(); schedule(); };
 const peekLabel = () => { $('peek').textContent = showLive ? 'Answers showing' : 'Answers hidden'; };
 peekLabel();
 $('more').onclick = () => { if (st && st.limit) net.update('state', { limit: st.limit + 30000 }); $('more').blur(); };
@@ -1013,15 +1039,15 @@ $('again').onclick = () => {
 // Lobby: tap a name twice to take someone out (a double, or someone who went home).
 let out = '';
 document.addEventListener('click', (e) => {
-  const f = e.target.closest && e.target.closest('.crowd .float'); if (!f || !st || cur().type !== 'lobby') return;
+  const f = e.target.closest && e.target.closest('.crowd .float'); if (tv || !f || !st || cur().type !== 'lobby') return;
   const pid = f.dataset.id;
   if (e.target.closest('[data-noface]')) { out = ''; dropFace(net, pid); schedule(); return; }
   if (out === pid) { out = ''; net.remove(`players/${pid}`); dropFace(net, pid); return; }
   out = pid; schedule(); setTimeout(() => { if (out === pid) { out = ''; schedule(); } }, 4000);
 });
 // Sound: click to mute, drag for volume. Browsers keep it off until the first click or key.
-const drawSound = () => { $('snd').textContent = sfx.muted || !sfx.vol ? '🔇' : sfx.waiting ? '🔈 Click for sound' : '🔊'; $('snd').setAttribute('aria-pressed', String(sfx.muted)); $('vol').value = Math.round(sfx.vol * 100); };
-let asleep = true; $('snd').addEventListener('pointerdown', () => { asleep = $('snd').textContent.includes('Click'); }, true);
+const drawSound = () => { $('snd').textContent = sfx.gone ? 'Sound’s on the projector' : sfx.muted || !sfx.vol ? '🔇' : sfx.waiting ? `🔈 ${CLICK} for sound` : '🔊'; $('snd').setAttribute('aria-pressed', String(sfx.muted)); $('vol').value = Math.round(sfx.vol * 100); };
+let asleep = true; $('snd').addEventListener('pointerdown', () => { asleep = $('snd').textContent.includes('for sound'); }, true);
 const mute = () => { sfx.set(sfx.vol || .7, !sfx.muted); sfx.play('beep'); };
 $('snd').onclick = () => { if (asleep && !sfx.muted) { asleep = false; setTimeout(() => sfx.play('beep'), 150); } else mute(); $('snd').blur(); };
 $('vol').oninput = (e) => sfx.set(e.target.value / 100, false); $('vol').onchange = (e) => { sfx.play('pop'); e.target.blur(); };
@@ -1029,20 +1055,48 @@ sfx.onChange(drawSound); drawSound();
 $('merge').onclick = () => mergePicked();
 $('back').onclick = () => back();
 $('bots').onclick = () => (bots ? null : addBots());
-let armed = false;
-// Wiping everything is only possible from host.html?newgame, so it can't be hit by accident. Once it's done, the button goes away.
-if (!wiping()) $('reset').remove(); else $('reset').hidden = false;
-if ($('reset')) $('reset').onclick = () => {
-  if (!armed) { armed = true; $('reset').textContent = 'Tap again to wipe everything'; setTimeout(() => { armed = false; if ($('reset')) $('reset').textContent = 'New game'; }, 3000); return; }
-  armed = false; $('reset').textContent = 'New game'; bots = false; $('bots').textContent = 'Add pretend players'; reset();
-  history.replaceState(null, '', location.pathname); $('reset').remove();
+/* ---------- the ••• menu, and the phone's two views ---------- */
+const menu = (on) => { document.body.classList.toggle('menu-on', on); $('dots').setAttribute('aria-expanded', String(on)); $('note').hidden = true; };
+$('dots').onclick = () => { menu(!document.body.classList.contains('menu-on')); $('dots').blur(); };
+document.addEventListener('pointerdown', (e) => { if (document.body.classList.contains('menu-on') && !e.target.closest('#sheet,#dots')) menu(false); });
+$('games').addEventListener('click', () => menu(false));
+$('again').addEventListener('click', () => { if (!sure) menu(false); });
+// Clears every name and score in this room, so it's the last thing in the menu and asks on a screen of its own first.
+$('reset').onclick = () => {
+  menu(false); const n = joined().length;
+  $('gate').hidden = false; $('gate').className = 'warn';
+  $('gate').innerHTML = `<form><h1>Clear everything?</h1><p>This deletes every name, score, drawing and photo in this game${n ? `, for ${n === 1 ? 'the 1 player' : `all ${n} players`}` : ''}. You can’t get them back.</p><button type="button" id="keepOn">Keep the scores</button><button type="button" id="wipeAll">Clear everything</button></form>`;
+  $('keepOn').onclick = () => { $('gate').hidden = true; }; $('keepOn').focus();
+  $('wipeAll').onclick = async () => {
+    $('wipeAll').disabled = true; bots = false; $('bots').textContent = 'Add pretend players';
+    try { await reset(); $('gate').hidden = true; } catch { $('wipeAll').disabled = false; $('wipeAll').textContent = 'That didn’t work. Try again'; }
+  };
 };
+// A link goes out through the phone's own share menu. Where there isn't one, it's copied.
+async function share(title, url, btn) {
+  try { if (navigator.share && small.matches) { await navigator.share({ title, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  const was = btn.textContent, say = (t) => { btn.textContent = t; setTimeout(() => { btn.textContent = was; }, 2500); };
+  try { await navigator.clipboard.writeText(url); say('Link copied'); } catch { say(bare(url)); }
+}
+const bare = (url) => url.replace(/^https?:\/\//, '').replace(/\?.*/, '');
+$('keep').onclick = (e) => share('Christmas game pictures', linkTo('memories.html'), e.target);
+$('cast').onclick = () => { $('note').hidden = !$('note').hidden; $('note').innerHTML = `On the computer, open<b>${esc(bare(new URL('tv', location.href).href))}</b>and type<b class="big">${roomCode()}</b>`; };
+// The host can play too: their own phone screen opens over this one, and this one keeps running the game underneath.
+let mine = null;
+function view(play) {
+  if (play && !mine) { mine = document.createElement('iframe'); mine.id = 'mine'; mine.title = 'My phone screen'; mine.allow = 'camera; screen-wake-lock'; mine.src = linkTo('./'); document.body.appendChild(mine); }
+  document.body.classList.toggle('playing', play); $('vHost').setAttribute('aria-pressed', String(!play)); $('vPlay').setAttribute('aria-pressed', String(play));
+}
+$('vHost').onclick = () => view(false); $('vPlay').onclick = () => view(true);
+small.addEventListener('change', () => { if (!small.matches) view(false); });
 $('jump').innerHTML = steps.map((s, i) => `<option value="${i}">${i + 1}. ${esc(where(s))}${s.type === 'intro' ? ' (intro)' : ''}</option>`).join('');
-$('jump').onchange = (e) => { open(+e.target.value); e.target.blur(); };
+$('jump').onchange = (e) => { open(+e.target.value); e.target.blur(); menu(false); };
 document.addEventListener('keydown', (e) => {
+  if (!$('gate').hidden) return; // a message is up: its own buttons only
   if (panel.on && ['Escape', 'ArrowLeft', 'ArrowRight'].includes(e.key)) { e.preventDefault(); if (e.key === 'Escape') panel.close(); else panel.move(e.key === 'ArrowRight' ? 1 : -1); return; }
   if (welcome.on && e.key !== 'f') { if (['ArrowRight', ' ', 'Enter', 'PageDown'].includes(e.key)) { e.preventDefault(); document.querySelector('#welcome button').click(); } return; }
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (tv) { if (e.key === 'm') mute(); if (e.key === 'f') document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); return; }
   if (e.key === 'w' && cur().type === 'lobby') return greet();
   if (e.target.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return; // the button handles it
   if (/^[1-9]$/.test(e.key) && cur().type === 'menu' && games[e.key - 1]) return pickGame(games[e.key - 1].id);
@@ -1055,31 +1109,27 @@ document.addEventListener('keydown', (e) => {
 $('bots').hidden = !demo;
 $('mode').textContent = net.live ? '' : 'Demo mode';
 
-function hostAuth(cb) {
-  if (!net.live) { cb({ email: 'demo' }); return async () => {}; }
-  const a = getAuth(net.app);
-  // Only the host account may write. Try one write, so a wrong account is told here and not mid-game.
-  onAuthStateChanged(a, async (u) => {
-    if (u) {
-      try { await net.set('hostCheck', net.now()); } catch (e) {
-        $('gateMsg').textContent = `${u.email} can’t run the game. Sign in with the host email from the database rules.`;
-        await signOut(a); return;
-      }
-      $('gateMsg').textContent = '';
-    }
-    cb(u);
-  });
-  return async () => {
-    const pr = new GoogleAuthProvider();
-    try { await signInWithPopup(a, pr); } catch (e) { if (e.code === 'auth/popup-blocked') signInWithRedirect(a, pr); else throw e; }
-  };
+/* ---------- getting in ---------- */
+// One message over the whole screen, with a button. was = a code box too, for a projector that has to be told what to show.
+function gate(title, text, button, go, was) {
+  const box = was !== undefined;
+  $('gate').hidden = false; $('gate').className = '';
+  $('gate').innerHTML = `<form><h1>${title}</h1><p>${text}</p>${box ? `<input id="codeIn" maxlength="4" placeholder="Code" aria-label="Code" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" value="${esc(was)}">` : ''}<button>${button}</button></form>`;
+  const f = $('gate').querySelector('form'), i = $('codeIn'); if (i) { i.oninput = () => { i.value = i.value.toUpperCase().replace(/[^A-Z]/g, ''); }; i.focus(); }
+  f.onsubmit = (e) => { e.preventDefault(); f.querySelector('button').disabled = true; go(i ? i.value : ''); };
 }
-const signIn = hostAuth((u) => {
-  user = u; $('gate').hidden = !!u;
-  if (u && !firstCheck) { firstCheck = true; let seen = false; net.on('state', (v) => { if (seen) return; seen = true; if (!v) begin(); }); }
-  builtKey = ''; schedule();
-});
-$('signin').onclick = () => signIn().catch((e) => { $('gateMsg').textContent = e.message; });
+const askCode = (title, was) => gate(title, 'Type the code from the host’s phone.', 'Show the game', (c) => { location.href = `${location.pathname}?tv=${c}`; }, was || '');
+async function begins() {
+  if (tv) {
+    const c = (asked.get('tv') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+    if (net.live && !isCode(c)) { askCode(c ? 'The code has four letters' : 'Show a game here', c); return; }
+    if (!(await joinRoom(c))) { askCode(`There’s no game called ${c}`, c); return; }
+    if (net.live) net.on('host', (v) => { if (!v) askCode('That game is over'); });
+    // Says "I'm here" the way phones do, so the host's phone knows the sound is coming from this screen.
+    const hello = () => showOnly.set('draw/here/tv', { d: '', t: net.now() }).catch(() => {}); hello(); setInterval(hello, 8000);
+  } else { await openRoom(); stayOpen(); }
+  user = true; $('gate').hidden = true; listen();
+}
 
 /* ---------- data (subscribed last, so everything above is ready) ---------- */
 keepAwake(); watchConnection(net); noZoom();
@@ -1091,14 +1141,32 @@ setInterval(() => {
   const behind = joined().filter(([pid, p]) => p.v !== VERSION && !pid.startsWith('bot-')).map(([, p]) => p.name), el = $('behind');
   el.hidden = !behind.length; if (behind.length) el.textContent = `Please refresh your phone: ${behind.slice(0, 6).join(', ')}${behind.length > 6 ? ` and ${behind.length - 6} more` : ''}`;
 }, 2000);
-net.on('state', (v) => { arrived.add('state'); st = v; schedule(); });
-net.on('draw/here', (v) => { here = v || {}; });
-net.on('players', (v) => { arrived.add('players'); players = tag(v || {}); schedule(); });
-watchFaces(net, () => schedule());
-net.on('points', (v) => { arrived.add('points'); points = v || {}; schedule(); });
-net.on('ans', (v) => { arrived.add('ans'); ans = v || {}; rescore(); schedule(); });
-net.on('hush', (v) => { arrived.add('hush'); hush = v || {}; if (st && st.phase === 'look') builtKey = ''; schedule(); });
-net.on('meta', (v) => { arrived.add('meta'); meta = v || {}; schedule(); });
-net.on('tap', (v) => { arrived.add('tap'); taps = v || {}; tickRelay(); });
-net.on('relay', (v) => { arrived.add('relay'); relay = v; schedule(); });
-net.on('catfix', (v) => { arrived.add('catfix'); catfix = v || {}; schedule(); });
+let begun = false;
+function listen() {
+  net.on('state', (v) => { arrived.add('state'); st = v; if (!v && !tv && !begun) begin(); begun = true; schedule(); });
+  net.on('draw/here', (v) => { here = v || {}; });
+  if (tv) net.on('spot', followSpot);
+  net.on('players', (v) => { arrived.add('players'); players = tag(v || {}); schedule(); });
+  watchFaces(net, () => schedule());
+  net.on('points', (v) => { arrived.add('points'); points = v || {}; schedule(); });
+  net.on('ans', (v) => { arrived.add('ans'); ans = v || {}; rescore(); schedule(); });
+  net.on('hush', (v) => { arrived.add('hush'); hush = v || {}; if (st && st.phase === 'look') builtKey = ''; schedule(); });
+  net.on('meta', (v) => { arrived.add('meta'); meta = v || {}; if (meta.peek) { showLive = !!meta.peek.on; peekLabel(); } schedule(); });
+  net.on('tap', (v) => { arrived.add('tap'); taps = v || {}; tickRelay(); });
+  net.on('relay', (v) => {
+    if (tv && v && v.now && relay && relay.now && relay.id === v.id) Object.keys(v.now).forEach((k) => { const a = relay.now[k], b = v.now[k]; if (a && b.leg > a.leg) { boomLane(k, b.done ? 70 : 14); sfx.play(b.done ? 'bells' : 'baton'); } });
+    arrived.add('relay'); relay = v; schedule();
+  });
+  net.on('catfix', (v) => { arrived.add('catfix'); catfix = v || {}; schedule(); });
+}
+// Nobody signs in. Until the room is open there's only the game's background; if that takes long, say so.
+const again = () => location.reload(), slow = setTimeout(() => { if (!user && $('gate').className === 'wait') gate('Still connecting…', 'Check the internet, then try again.', 'Try again', again); }, 9000);
+begins().catch((e) => { console.error(e); gate('That didn’t work', 'Check the internet, then try again.', 'Try again', again); }).then(() => clearTimeout(slow));
+// A projector is showing this game for as long as it keeps saying so.
+if (!tv) setInterval(() => { const on = net.now() - ((here.tv || {}).t || 0) < 20000; sfx.away(on); document.body.classList.toggle('cast', on); }, 1000);
+// On the projector, the sound button only shows when it's needed.
+else {
+  let idle = 0;
+  const stir = () => { document.body.classList.add('awake'); clearTimeout(idle); idle = setTimeout(() => document.body.classList.toggle('awake', sfx.waiting), 3000); };
+  ['mousemove', 'click', 'keydown'].forEach((n) => document.addEventListener(n, stir)); stir();
+}

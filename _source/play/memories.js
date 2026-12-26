@@ -1,5 +1,5 @@
 // The keepsake page: find yourself, swipe through your pictures, save or share them.
-import { net } from './net.js';
+import { net, isCode, joinRoom } from './net.js';
 import { esc } from './common.js';
 import { cardsFor } from './cards.js';
 import { initial } from './faces.js';
@@ -14,20 +14,24 @@ function bringBack(d) {
 }
 let d = null, set = null, tall = false, files = [], turn = 0;
 
+// Which game: the link says so, or it's the last one this phone played in.
+const code = () => { const c = (new URLSearchParams(location.search).get('c') || '').toUpperCase(); if (c) return c; try { return localStorage.getItem('gamenight-in') || ''; } catch { return ''; } };
 async function load() {
+  if (!(await joinRoom(code()))) return false;
   const [players, points, ans, catfix, meta, taps, pics] = await Promise.all(['players', 'points', 'ans', 'catfix', 'meta', 'tap', 'draw/pics'].map(once));
   d = { players: players || {}, points: points || {}, ans: ans || {}, catfix: catfix || {}, meta: meta || {}, taps: taps || {}, pics: pics || {}, faces: {} };
   bringBack(d);
   await Promise.all(Object.keys(d.players).map(async (p) => { d.faces[p] = await pic((d.pics[p] || {}).d); }));
   const F = [new FontFace('Keep Display', 'url(../fonts/bricolage.woff2) format("woff2")', { weight: '200 800' }), new FontFace('Keep Text', 'url(../fonts/inter.woff2) format("woff2")', { weight: '100 900' })];
   await Promise.all(F.map((f) => f.load().then((q) => document.fonts.add(q)).catch(() => 0)));
+  return true;
 }
 const drawings = {}; // each round is fetched once
 const getDraw = (k, pid) => { const p = pid ? `draw/${k}/${pid}` : `draw/${k}`; drawings[p] = drawings[p] || once(p); return drawings[p].then((v) => (pid ? { [pid]: v } : v)); };
 
 function choose() {
   turn++; const L = Object.entries(d.players).filter(([, p]) => p && p.name).sort((a, b) => a[1].name.localeCompare(b[1].name));
-  $('app').innerHTML = L.length ? `<h1>Who are you?</h1><p class="lead">Tap your name to see your pictures from Christmas Eve.</p><div class="names">${L.map(([pid, p]) => `<button data-p="${esc(pid)}">${d.faces[pid] ? `<img src="${d.faces[pid].src}" alt="">` : `<i>${esc(p.av || '🎄')}</i>`}<span>${esc(p.name)}</span></button>`).join('')}</div>`
+  $('app').innerHTML = L.length ? `<h1>Who are you?</h1><p class="lead">Tap your name to see your pictures from the games.</p><div class="names">${L.map(([pid, p]) => `<button data-p="${esc(pid)}">${d.faces[pid] ? `<img src="${d.faces[pid].src}" alt="">` : `<i>${esc(p.av || '🎄')}</i>`}<span>${esc(p.name)}</span></button>`).join('')}</div>`
     : '<h1>These pictures are gone</h1><p class="lead">The game has been cleared. Merry Christmas!</p>';
   scrollTo(0, 0);
 }
@@ -78,7 +82,7 @@ document.addEventListener('click', (e) => {
 // Messenger, Facebook and Instagram open links in a browser of their own, where pictures don't save. Hand the page to the real one.
 const UA = navigator.userAgent, inApp = /FBAN|FBAV|FB_IAB|FBIOS|Instagram/.test(UA), android = /Android/.test(UA);
 function outside() {
-  const u = new URL(location.href), p = u.searchParams.get('p') || mine(); if (p) u.searchParams.set('p', p); u.hash = ''; // so their own pictures open there
+  const u = new URL(location.href), p = u.searchParams.get('p') || mine(); if (p) u.searchParams.set('p', p); if (isCode(code())) u.searchParams.set('c', code()); u.hash = ''; // so their own pictures open there
   const bare = u.href.replace(/^https?:\/\//, ''), how = u.protocol.slice(0, -1);
   return android ? `intent://${bare}#Intent;scheme=${how};action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end` : `x-safari-${how}://${bare}`;
 }
@@ -91,6 +95,6 @@ function leave() {
 function start() {
   $('app').innerHTML = '<p class="wait">Getting your pictures…</p>';
   const slow = setTimeout(() => { const w = document.querySelector('.wait'); if (w && !d) w.textContent = 'Still loading. Check your connection…'; }, 9000);
-  load().then(() => { clearTimeout(slow); const p = new URLSearchParams(location.search).get('p') || mine(); if (d.players[p] && d.players[p].name) open(p); else choose(); });
+  load().then((there) => { clearTimeout(slow); if (!there) { $('app').innerHTML = '<h1>These pictures are gone</h1><p class="lead">A game’s pictures are kept for three days. Still playing? Ask the host for the link again.</p>'; return; } const p = new URLSearchParams(location.search).get('p') || mine(); if (d.players[p] && d.players[p].name) open(p); else choose(); });
 }
 if (inApp) leave(); else start();

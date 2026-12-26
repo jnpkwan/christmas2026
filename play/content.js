@@ -12,7 +12,7 @@ window.GAME = {
     lines: [
       'Charge your phones. You’ll need them.',
       'Six games. One champion. Zero mercy.',
-      'Family first. Except during games.',
+      'Friends first. Except during games.',
       'Someone here is an undercover elf.',
       'Stretch your thumbs. Santa’s fast.',
       'Be nice. The naughty votes are coming.',
@@ -168,7 +168,7 @@ window.GAME = {
       'Who’s most likely to ask for the Wi-Fi password first?',
       'Who’s most likely to make a guest feel at home?',
       'Who’s most likely to sing karaoke until the neighbors complain?',
-      'Who’s most likely to keep the family together?',
+      'Who’s most likely to keep the group together?',
       'Who’s most likely to wrap leftovers to take home before dinner is over?',
       'Who’s most likely to make you laugh on your worst day?'
     ]
