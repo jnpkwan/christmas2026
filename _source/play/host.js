@@ -164,7 +164,7 @@ function liveList() {
   const c = $('inCount'); if (c && c.textContent !== String(n)) c.textContent = n;
 }
 function startTie(t) {
-  net.remove('tap/tie');
+  net.remove('tap/tie'); net.remove('draw/tie');
   return net.set('state', { step: TIE, v: VERSION, run: (st && st.run) || newRun(), phase: 'ready', t0: net.now(), limit: 0, at: net.now(), tied: t.pids, tp: t.place });
 }
 function shareTie() {
@@ -427,7 +427,7 @@ function render() {
   if (s.type !== 'lobby') greetAgain = false;
   welcome.show(!tv && !small.matches && !!st && s.type === 'lobby' && (greetAgain || (greeted() !== st.run && gone !== st.run)));
   if (welcome.on) { $('where').textContent = 'Welcome'; snowHard(true); return; }
-  followDrawing(st && s.type === 'spy' ? `${s.key}` : '');
+  followDrawing(st && s.type === 'spy' ? `${s.key}` : ''); followTie(!!(st && s.tie && st.phase === 'go'));
   const key = st ? `${st.run}|${st.step}|${st.phase}|${st.at || 0}|${st.cut ? 1 : ''}${st.all ? 2 : ''}|${s.type === 'tap' && st.phase === 'ready' ? racers().length : s.type === 'relay' && st.phase !== 'teams' ? Object.keys((relay && relay.now) || {}).join() : ''}` : 'none';
   if (key !== builtKey) { builtKey = key; build(s); }
   live(s); drawElves();
@@ -469,7 +469,8 @@ function build(s) {
         ${net.live ? '' : '<p class="demo-note">Demo mode: open this link in another tab to play along.</p>'}</div>
       <div class="crowd"><p class="count-all" id="joinCount"></p><div class="arena" id="arena"></div></div></div>`;
     const url = linkTo('./'), code = net.live ? roomCode() : '';
-    $('url').innerHTML = `${esc(url.replace(/^https?:\/\//, '').replace(/\?.*/, ''))}${code ? `<b>Code ${code}</b>` : ''}`;
+    $('url').innerHTML = `${esc(url.replace(/^https?:\/\//, '').replace(/\?.*/, ''))}${code && !tv ? `<small>Host code <b>${code}</b></small>` : ''}`;
+    $('code').innerHTML = code && !tv ? `Host code <b>${code}</b>` : ''; // players only need the QR; the host needs this to open the projector
     if ($('send')) $('send').onclick = (e) => share('Christmas games', url, e.target);
     QRCode.toString(url, { type: 'svg', margin: 1, color: { dark: '#0A0B1E', light: '#FFFFFF' } }).then((svg) => { if ($('qr')) $('qr').innerHTML = svg; });
   } else if (s.type === 'menu') {
@@ -494,7 +495,8 @@ function build(s) {
   } else if (s.type === 'tap') {
     const rs = racers();
     const cols = rs.length > 12 ? 2 : 1;
-    el.innerHTML = `<div class="race"><div class="race-head"><h2>${s.tie ? '⚡ Tiebreaker' : `${NAMES.tap} <span>${esc(s.level.name)}</span>`}</h2><p class="race-msg" id="raceMsg"></p><div class="count" id="count"></div></div>
+    if (s.tie && rs.length <= 6) buildBoards(el, rs, s.level.across);
+    else el.innerHTML = `<div class="race"><div class="race-head"><h2>${s.tie ? '⚡ Tiebreaker' : `${NAMES.tap} <span>${esc(s.level.name)}</span>`}</h2><p class="race-msg" id="raceMsg"></p><div class="count" id="count"></div></div>
       <div class="lanes" style="--rows:${Math.ceil(rs.length / cols) || 1};--cols:${cols}">${rs.map(([pid, p]) => `<div class="lane" id="lane-${esc(pid)}"><span class="ln">${esc(p.name)}</span><div class="track"><div class="run"><span class="racer" id="r-${esc(pid)}"><i>${av(p)}</i></span></div></div><span class="lt" id="lt-${esc(pid)}"></span></div>`).join('')}</div></div>`;
     if (ph === 'done') showRaceResult(justDone);
   } else if (s.type === 'relay') {
@@ -801,7 +803,7 @@ function placeRacers(rs) {
 }
 function tickRace(now) {
   const rs = raceStandings(), c = $('count'), m = $('raceMsg'), toGo = st.t0 - now;
-  placeRacers(rs);
+  placeRacers(rs); tickBoards(rs, now);
   const was = c && c.textContent;
   if (c) c.textContent = toGo > 0 ? Math.ceil(toGo / 1000) : Math.max(0, Math.ceil((st.t0 + st.limit - now) / 1000));
   count(toGo);
@@ -812,11 +814,50 @@ function tickRace(now) {
   const say = toGo > 0 ? 'Get ready…' : now >= st.t0 + st.limit ? 'Time!' : shouting() ? shout.text : rs[0] && rs[0].n ? `${av(rs[0].p)} ${esc(rs[0].p.name)} leads` : 'Whack those Santas!';
   if (m && m._h !== say) { m._h = say; m.innerHTML = say; }
 }
+/* The tiebreaker: everyone's board from their own phone, live, side by side. phone.js sends them (draw/tie/<player>). */
+let boards = {}, tieOff = null, lastAct = {};
+function followTie(on) {
+  if (on === !!tieOff) return;
+  if (!on) { tieOff(); tieOff = null; return; }
+  boards = {}; tieOff = net.on('draw/tie', (v) => { boards = v || {}; Object.keys(boards).forEach(drawBoard); });
+}
+function buildBoards(el, rs, across) {
+  lastAct = {}; const n = rs.length;
+  el.innerHTML = `<div class="race"><div class="race-head"><h2>⚡ Tiebreaker</h2><p class="race-msg" id="raceMsg"></p><div class="count" id="count"></div></div>
+    <div class="duels${n > 3 ? ' many' : ''}" style="--n:${n};--rows:${Math.ceil(n / 2)}">${rs.map(([pid, p]) => `<figure class="duelist" id="lane-${esc(pid)}"><figcaption><b>${esc(p.name)}</b><span id="lt-${esc(pid)}">0</span></figcaption>
+      <div class="board" id="bo-${esc(pid)}" style="--across:${across}">${`<div class="bh"><span></span></div>`.repeat(across * across)}<div class="face">${av(p)}</div></div></figure>`).join('')}</div></div>`;
+  Object.keys(boards).forEach(drawBoard);
+}
+function drawBoard(pid) {
+  const box = $(`bo-${pid}`), m = /^([.hbf]+)\|([\d:+x,-]*)$/.exec((boards[pid] || {}).d || ''); if (!box || !m || !st || st.phase !== 'go') return;
+  box.parentNode.classList.add('on');
+  const holes = box.querySelectorAll('.bh');
+  [...m[1]].forEach((c, i) => {
+    const h = holes[i]; if (!h || h._c === c) return; const was = h._c; h._c = c;
+    if (c === '.') { h.classList.remove('up'); return; } // it ducks as it is, then the next one comes up
+    if (c !== 'f' || was !== 'h') h.firstChild.innerHTML = santa(c === 'h');
+    if (c === 'f') h.firstChild.innerHTML = santa(false) + flyingHat;
+    h.classList.toggle('bare', c !== 'h'); h.classList.add('up');
+  });
+  const fresh = lastAct[pid] === undefined ? -1 : lastAct[pid];
+  m[2].split(',').forEach((t) => {
+    const a = /^(\d+):(\d+)([+x-])$/.exec(t); if (!a || +a[1] <= fresh) return; lastAct[pid] = Math.max(lastAct[pid] || 0, +a[1]);
+    const h = holes[+a[2]]; if (!h) return; const cls = { '+': 'hit', '-': 'bad', x: 'miss' }[a[3]];
+    clearTimeout(h._t); h.classList.remove('hit', 'bad', 'miss'); void h.offsetWidth; h.classList.add(cls); h._t = setTimeout(() => h.classList.remove(cls), 420);
+    if (cls === 'hit') { sfx.play('pop'); if (!calm) fx.burst(...mid(h), 7, .6); }
+  });
+}
+// Who's ahead, and whose phone is quiet: their face shows until their board arrives.
+function tickBoards(rs, now) {
+  if (!document.querySelector('.duels')) return;
+  if (now > st.t0 + st.limit) document.querySelectorAll('.duelist').forEach((e) => e.classList.remove('on'));
+  rs.forEach((r) => { const e = $(`lane-${r.pid}`); if (e) e.classList.toggle('lead', r.n > 0 && rs.every((q) => q === r || q.n < r.n)); });
+}
 // Snow behind whoever moved since the last look.
 function kickSnow(L) { if (calm) return; L.forEach(([n, e]) => { if (!e) return; if (e._s !== undefined && e._s !== n) { const r = e.getBoundingClientRect(); fx.spray(r.left + r.width * .2, r.bottom - 4); } e._s = n; }); }
 function showRaceResult(live) {
   document.body.classList.remove('racing');
-  const rs = raceStandings(); placeRacers(rs);
+  const rs = raceStandings(); placeRacers(rs); document.querySelectorAll('.duelist').forEach((e) => { e.classList.remove('on', 'lead'); });
   // Close enough to need the camera.
   if (live && !calm && rs[1] && rs[1].n && rs[0].n - rs[1].n <= Math.max(1, rs[0].n * .05)) {
     $('raceMsg').textContent = '📸 Photo finish!'; slam($('stage'), '📸 Photo finish!', 1500, 'full words'); sfx.roll(1500); later(1500, () => showRaceResult()); later(1510, () => sfx.play('bells')); return;
@@ -824,7 +865,7 @@ function showRaceResult(live) {
   if (live) sfx.play(rs[0] && rs[0].n ? 'bells' : 'time');
   // People with the same count share a place.
   const marks = [...new Set(rs.map((r) => r.n))].filter(Boolean).slice(0, 3);
-  later(350, () => document.querySelectorAll('.lane.won .racer').forEach((e) => { const q = e.getBoundingClientRect(); fx.burst(q.left + q.width / 2, q.top + q.height / 2, 60, 1.8); }));
+  later(350, () => document.querySelectorAll('.lane.won .racer,.duelist.won .face').forEach((e) => { const q = e.getBoundingClientRect(); fx.burst(q.left + q.width / 2, q.top + q.height / 2, 60, 1.8); }));
   rs.forEach((r) => { const i = marks.indexOf(r.n), l = $(`lt-${r.pid}`), q = $(`lane-${r.pid}`); if (i >= 0 && l) l.textContent = `${['🥇', '🥈', '🥉'][i]} ${r.n}`; if (i === 0 && q) q.classList.add('won'); });
   const w = rs.filter((r) => r.n && r.n === marks[0]);
   if (cur().tie) {

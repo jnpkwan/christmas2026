@@ -259,7 +259,7 @@ function build(s) {
     body += mineBtn(r);
   } else if (s.type === 'tap') {
     const v = s.level, out = s.tie && !((st.tied || []).includes(me)), n = v.across * v.across;
-    if (out) body = ph === 'done' ? waiting('⚡<br>Tiebreaker over!', 'See who won on the big screen') : waiting('⚡<br>Tiebreaker!', `${(st.tied || []).map((pid) => esc((players[pid] || {}).name || '')).filter(Boolean).join(' vs ')}. Cheer for your favorite!`);
+    if (out) body = ph === 'done' ? waiting('⚡<br>Tiebreaker over!', 'See who won on the big screen') : waiting('⚡<br>Tiebreaker!', `${(st.tied || []).map((pid) => esc((players[pid] || {}).name || '')).filter(Boolean).join(' vs ')}. Watch them play on the big screen, and cheer!`);
     else if (ph === 'ready') body = waiting(s.tie ? `⚡<br>You’re tied for ${NTH[st.tp || 1]}!` : `🎅<br>${esc(v.name)}`, `${s.tie ? 'One last race decides it. ' : ''}${esc(v.rule)}`) .replace('</div><p>', `</div>${v.bare ? `<div class="which"><span>${santa(true)}<b>Whack!</b></span><span class="no">${santa(false)}<b>Don’t!</b></span></div>` : ''}<p>`);
     else if (ph === 'go') body = `<div class="whack"><div class="wh"><span id="tapLbl">Get ready…</span><b id="tapN">${taps}</b></div>
       <div class="holes" id="holes" style="--across:${v.across}">${Array.from({ length: n }, (_, i) => `<button class="hole" data-h="${i}" aria-label="Hole ${i + 1}"><span class="santa">${santa(true)}</span></button>`).join('')}</div>${v.bare ? '<p class="hint mid">No hat? Don’t whack!</p>' : ''}</div>`;
@@ -402,7 +402,7 @@ let ups = {}, stunned = 0, fakeNo = 0; // ups = hole -> { until, hat, flip }, fa
 const GRACE_MS = 220; // a whack that lands just after the hat comes off still counts: the finger was already on its way
 const racing = (now) => st && cur().type === 'tap' && st.phase === 'go' && now >= st.t0 && now <= st.t0 + st.limit;
 function bindWhack(box) {
-  ups = {}; rest = {}; left = {}; stunned = 0;
+  acts = []; sentBoard = ''; ups = {}; rest = {}; left = {}; stunned = 0;
   fakeNo = fakeTimes().filter((t) => net.now() > t + 400).length;
   box.addEventListener('pointerdown', (e) => {
     e.preventDefault();
@@ -412,12 +412,21 @@ function bindWhack(box) {
     if (m) {
       if (m.flip) m.hat = now < m.flip + GRACE_MS;
       const was = taps; taps = Math.max(0, taps + (m.hat ? 1 : -G.tapRace.penalty)); $('tapN').textContent = taps; delete ups[h.dataset.h]; left[h.dataset.h] = now; rest[h.dataset.h] = now + 160;
-      h.classList.remove('up', 'fake'); const c = m.hat ? 'hit' : 'bad'; h.classList.add(c); setTimeout(() => h.classList.remove(c), m.hat ? 180 : 420);
+      h.classList.remove('up', 'fake'); const c = m.hat ? 'hit' : 'bad'; h.classList.add(c); setTimeout(() => h.classList.remove(c), m.hat ? 180 : 420); act(now, h.dataset.h, m.hat ? '+' : '-');
       if (!m.hat && was) $('tapN').animate([{ color: '#FF9C8A', transform: 'scale(1.4)' }, { transform: 'none' }], 400);
       popSantas(box, now, +h.dataset.h);
-    } else if (now - (left[h.dataset.h] || 0) > LATE_MS) { stunned = now + STUN_MS; missed(h); }
+    } else if (now - (left[h.dataset.h] || 0) > LATE_MS) { stunned = now + STUN_MS; missed(h); act(now, h.dataset.h, 'x'); }
   });
 }
+// The tiebreaker shows on the big screen as it's played: what's in each hole, then my last few taps with when they landed.
+// "h..b…|1840:3+,2310:7x": h = hat, b = no hat, f = just whipped it off; + a whack, - a wrong one, x an empty hole.
+let acts = [], sentBoard = '';
+const act = (now, h, what) => { acts.push(`${Math.round(now - st.t0)}:${h}${what}`); acts = acts.slice(-8); };
+setInterval(() => {
+  const box = $('holes'); if (!box || !st || !cur().tie || net.now() < st.t0) return;
+  const d = `${[...box.children].map((_, h) => { const m = ups[h]; return !m ? '.' : m.off ? 'f' : m.hat ? 'h' : 'b'; }).join('')}|${acts.join()}`;
+  if (d !== sentBoard) { sentBoard = d; net.set(`draw/tie/${me}`, { d }); }
+}, 100);
 // There are always enough hats up, so the Santas with no hat never slow a good player down.
 function popSantas(box, now, justHit) {
   const v = cur().level; if (!v) return;
@@ -647,13 +656,13 @@ function listen() {
 const kept = { get: () => { try { return localStorage.getItem('gamenight-in') || ''; } catch { return ''; } }, set: (v) => { try { localStorage.setItem('gamenight-in', v); } catch { /* the address has it too */ } } };
 function askCode(title, was, note) {
   lobbyless = true; builtKey = '';
-  $('app').innerHTML = `<div class="pad mid"><h1>${title}</h1><form id="codeForm" class="write"><input id="codeIn" maxlength="4" placeholder="Code" aria-label="Code" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" value="${esc(was || '')}"><button id="codeGo">Join the game</button><p class="hint" id="codeMsg">${note || 'It’s on the big screen, under the QR code.'}</p></form></div>`;
+  $('app').innerHTML = `<div class="pad mid"><h1>${title}</h1><form id="codeForm" class="write"><input id="codeIn" maxlength="4" placeholder="Code" aria-label="Code" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" value="${esc(was || '')}"><button id="codeGo">Join the game</button><p class="hint" id="codeMsg">${note || 'Scan the QR code on the big screen, or ask the host for the code.'}</p></form></div>`;
   const box = $('codeIn'), go = $('codeGo'), msg = $('codeMsg'); box.oninput = () => { box.value = box.value.toUpperCase().replace(/[^A-Z]/g, ''); };
   $('codeForm').onsubmit = async (e) => {
     e.preventDefault(); const c = box.value; if (!isCode(c)) { msg.textContent = 'The code has four letters.'; return; }
     go.disabled = true; let there = false;
     try { there = await joinRoom(c); } catch { msg.textContent = 'No connection. Try again.'; go.disabled = false; return; }
-    if (there) enter(c); else { msg.textContent = `There’s no game called ${c}. Check the big screen.`; go.disabled = false; }
+    if (there) enter(c); else { msg.textContent = `There’s no game called ${c}. Ask the host for the code.`; go.disabled = false; }
   };
 }
 // The room's code goes into the address, so a refresh or a reopened tab lands in the same game.
