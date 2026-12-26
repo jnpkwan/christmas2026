@@ -271,21 +271,25 @@ function good(k) {
 }
 let scored = '';
 function rescore() {
-  const s = cur(); if (tv || !ready() || !st || st.phase !== 'reveal' || !['cat', 'mlt', 'spy'].includes(s.type)) return;
+  const s = cur(); if (!ready() || !st || st.phase !== 'reveal' || !['cat', 'mlt', 'spy'].includes(s.type)) return;
   const sig = st.at + JSON.stringify(good(s.key)); if (sig === scored) return;
   const again = scored.startsWith(String(st.at)); scored = sig; if (!again) return;
-  if (s.type === 'cat') scoreCat(); else if (s.type === 'mlt') scoreVotes(); else { scoreSpy(); builtKey = ''; }
+  if (tv) { if (s.type === 'spy') builtKey = ''; return; } // the projector only redraws; the host's screen keeps the score
+  if (s.type === 'cat') scoreCat(); else if (s.type === 'mlt') scoreVotes(); else { scoreSpy(); const got = verdict(); if (got !== st.got) { net.update(`meta/${s.key}`, { got }); net.update('state', { got }); } builtKey = ''; }
 }
 // A reveal remembers when it happened, so opening the round again later shows the same answers.
 function showAnswers(score) {
   const k = cur().key, end = net.now() + 250; st = Object.assign({}, st, { phase: 'reveal', end }); scored = st.at + JSON.stringify(good(k));
-  score(); net.update(`meta/${k}`, { end }); return net.update('state', { phase: 'reveal', end });
+  score(); const more = cur().type === 'spy' ? { end, got: verdict() } : { end }; net.update(`meta/${k}`, more); return net.update('state', { phase: 'reveal', ...more });
 }
 function tally(a) { const t = {}; Object.entries(a || {}).forEach(([pid, v]) => { if (v && v.c && v.c !== pid) t[v.c] = (t[v.c] || 0) + 1; }); return t; }
 // Caught = the elf has more votes than anyone else, or is in the top two when there are two elves.
 // A tie for the last of those places lets the elf slip away.
 function spyCaught(t, elf) { const mine = t[elf] || 0; return mine > 0 && Object.values(t).filter((v) => v >= mine).length <= elvesOf(st).length; }
 
+// How the round ended, decided once here and sent along with the reveal, so the elf's phone always says the same as this screen.
+function verdict() { const t = tally(good(cur().key)), elves = elvesOf(st); return !Object.keys(t).length ? 'none' : elves.length && elves.every((e) => spyCaught(t, e)) ? 'caught' : 'away'; }
+const STAMP = { none: 'Nobody voted!', caught: 'Caught!', away: 'Got away!' };
 function reveal() { picked = new Set(); return showAnswers(cur().type === 'mlt' ? scoreVotes : scoreSpy); }
 function scoreSpy() {
   const k = cur().key, a = good(k), t = tally(a), pts = {}, elves = elvesOf(st);
@@ -521,7 +525,7 @@ function build(s) {
       gallery();
       flyFrom([...document.querySelectorAll('.gallery figure')], (e) => came[e.dataset.p]);
     } else {
-      const elves = elvesOf(st), sp = players[st.spy], w = words(), t = tally(good(s.key)), caught = elves.length > 0 && elves.every((e) => spyCaught(t, e));
+      const elves = elvesOf(st), sp = players[st.spy], w = words(), t = tally(good(s.key)), got = verdict(); if (tv) scored = st.at + JSON.stringify(good(s.key));
       const rows = Object.entries(t).filter(([pid]) => players[pid]).sort((a, b) => b[1] - a[1]).slice(0, 4)
         .map(([pid, v]) => ({ label: `${av(players[pid])} ${esc(players[pid].name)}${elves.includes(pid) ? ' 🧝' : ''}`, v, valText: `${v} vote${v === 1 ? '' : 's'}`, color: elves.includes(pid) ? 'var(--barfill)' : 'var(--dim)' }));
       const bars = `<div class="bars" id="bars">${rows.length ? barsHTML(rows, rows[0].v) : ''}</div>`;
@@ -529,9 +533,9 @@ function build(s) {
         <div>${head}<h1>Meet the undercover elves!</h1>
         <p class="lede">Everyone drew <b>${esc(w.all)}</b>. The elves drew <b>${esc(w.spy)}</b>.</p>${bars}</div></div>` : `<div class="unmask"><div class="card big draws">${drawingSVG(linesOf((draws[s.key] || {})[st.spy]))}</div>
         <div>${head}<h1>${sp ? `${av(sp)} ${esc(sp.name)}` : 'Nobody'} was the undercover elf!</h1>
-        <p class="stamp">${caught ? 'Caught!' : 'Got away!'}</p>
+        <p class="stamp">${STAMP[got]}</p>
         <p class="lede">Everyone drew <b>${esc(w.all)}</b>. The elf drew <b>${esc(w.spy)}</b>.</p>${bars}</div></div>`;
-      const show = () => { race(); later(1250, () => { document.querySelectorAll('.unmask .big').forEach((e, i) => boom(`.unmask figure:nth-child(${i + 1}) .big, .unmask > .big`, 70, 2)); sfx.play(caught ? 'caught' : 'away'); }); };
+      const show = () => { race(); later(1250, () => { document.querySelectorAll('.unmask .big').forEach((e, i) => boom(`.unmask figure:nth-child(${i + 1}) .big, .unmask > .big`, 70, 2)); sfx.play(got === 'none' ? 'time' : got); }); };
       if (hold) unmask(el.firstChild, hold, show); else show();
     }
   } else if (s.type === 'board') {

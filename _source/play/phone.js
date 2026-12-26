@@ -68,7 +68,7 @@ function render() {
   // The big screen is still holding the result back: so do I.
   const wait = drum(); if (wait) { clearTimeout(drumT); drumT = setTimeout(render, wait + 40); }
   const posing = joined && (shot || camNote) && !playing(); // a new photo, waiting for a yes
-  const key = posing ? `shot|${shot.length}|${camNote}` : !joined ? `join|${joinName || ''}|${shot.length}|${camNote}|${noCam ? 1 : ''}` : `${st && st.run}|${st && st.step}|${st && st.phase}|${st && st.at}|${!!myAns}|${drawn()}|${s.type === 'relay' ? relayKey() : ((s.type === 'mlt' && st.phase === 'open') || (s.type === 'spy' && st.phase === 'vote')) && !myAns ? (s.type === 'spy' ? artists() : roster()).map(([pid, p]) => pid + p.name).join() : ''}|${!!draws}|${myPts}|${myRes || ''}|${wait ? 1 : 0}|${st && st.cut ? 1 : 0}`;
+  const key = posing ? `shot|${shot.length}|${camNote}` : !joined ? `join|${joinName || ''}|${shot.length}|${camNote}|${noCam ? 1 : ''}` : `${st && st.run}|${st && st.step}|${st && st.phase}|${st && st.at}|${!!myAns}|${drawn()}|${s.type === 'relay' ? relayKey() : ((s.type === 'mlt' && st.phase === 'open') || (s.type === 'spy' && st.phase === 'vote')) && !myAns ? (s.type === 'spy' ? artists() : roster()).map(([pid, p]) => pid + p.name).join() : ''}|${!!draws}|${myPts}|${myRes || ''}|${wait ? 1 : 0}|${st && st.cut ? 1 : 0}|${(st && st.got) || ''}`;
   const theme = joined ? themeOf(s) : 'home';
   if (document.body.dataset.theme !== theme) { document.body.dataset.theme = theme; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.body).getPropertyValue('--dark').trim(); }
   if (key !== builtKey) { builtKey = key; const y = scrollY, at = st && st.phase === 'vote' ? `${st.run}|${st.step}` : ''; if (posing) buildPhoto(); else if (joined) build(s); else buildJoin(); refit();
@@ -304,7 +304,8 @@ function build(s) {
     } else if (ph === 'vote') body = waiting(`${av(players[myAns.c])}<br>You voted for ${esc((players[myAns.c] || {}).name || '')}`, two ? 'The elves are about to be unmasked' : 'The elf is about to be unmasked');
     else {
       const p = (points[k] || {})[me], sp = players[st.spy] || {};
-      body = spy ? waiting(p ? `😎<br>+${fmt(p)}<br><small>You got away with it!</small>` : '🚨<br>Caught!', 'See the votes on the big screen')
+      body = spy && !two && st.got === 'none' ? waiting('🤷<br>Nobody voted!', 'No points this time')
+        : spy ? waiting((!two && st.got ? st.got === 'away' : p) ? `😎<br>${p ? `+${fmt(p)}<br>` : ''}<small>You got away with it!</small>` : '🚨<br>Caught!', 'See the votes on the big screen')
         : waiting(p ? `🎯<br>+${fmt(p)}<br><small>You found ${two ? 'an' : 'the'} elf!</small>` : myAns ? (two ? '😅<br>Not an elf!' : '😅<br>Not the elf!') : '🗳️<br>You didn’t vote', two ? `It was ${elves.map((e) => `${av(players[e] || {})} ${esc((players[e] || {}).name || '')}`).join(' and ')}` : `It was ${av(sp)} ${esc(sp.name || '')}`);
     }
   }
